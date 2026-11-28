@@ -35,3 +35,21 @@ Validity: sampling is uniform within strata with sizes fixed after the pilot, so
 - The gain comes from the proxy (meta-features), not from the allocation: Neyman vs proportional allocation is within 3%.
 - `lambda <= 0.5` costs nothing in width and raises the top-20%-OOD audit share from 0.20 to ~0.23-0.29; `lambda = 1` lets OOD dominate and widens the CI 1.5-3x.
 - With a small budget the 50-item pilot is the bottleneck; use a smaller `K`/`pilot` or better meta-features.
+
+## Real datasets (`python3 -m ood_eval.realdata [--mode hist]`)
+
+Task: a HistGradientBoosting model is trained on a source slice, the pool is a shifted slice (adult: age<=35 -> >35; bank: age<=40 -> rest; electricity: first 8k rows -> rows 30k+; magic: feature-0 median split; california: south -> north). Audit = loss of the item (0/1 error, squared error for california). 100-300 repeated audit draws, pool fixed. Feature sets: Judge (model confidence/prediction), Ctx (raw features), +OOD (kNN distance to train), +DC (domain-classifier score), All.
+
+- `--mode pilot` (`results_ood_real/summary.csv`): proxy fitted only on the current pilot audits (50). Width vs SRS is 1.0-1.2x at budgets <= 400 even where the oracle OOF variance saving is 30-45%: 50 labels cannot learn the proxy.
+- `--mode hist` (`hist_*.csv`): proxy trained on 1000 previously audited items (free in practice), eval pool = rest. 95% CI width relative to SRS, budget 100 / 400:
+
+| | adult | bank | california | electricity | magic |
+|---|---|---|---|---|---|
+| PPI[Judge] | 0.93 | 0.93 | 1.02 | 0.97 | 0.99 |
+| PPI[Ctx] | 0.97 | 0.91 | 0.83 | 0.83 | 0.87 |
+| PPI[All] | 0.96 | 0.91 | 0.83 | 0.82 | 0.76 |
+| ActiveInf-v[All] (learned variance model) | 0.90 | 0.72 | 0.71 | 0.75 | 0.67 |
+
+Audits saved to match SRS's width at 200 audits (`hist_savings.csv`): ActiveInf-v 22% / 48% / 50% / 42% / 53%; PPI[All] 7% / 17% / 33% / 32% / 40%.
+Coverage stays 0.92-0.97 at 95%; mean calibration gap over {50,80,90,95,99}% is 0.012-0.016 vs 0.020 for SRS.
+Adding OOD / DC on top of Ctx changes width by <=0.01; the gain of `All` over `Ctx` comes from the model's own confidence/prediction (Judge). The OOD regulariser does not help estimation.

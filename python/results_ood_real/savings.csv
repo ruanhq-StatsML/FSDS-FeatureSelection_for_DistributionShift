@@ -1,0 +1,56 @@
+dataset,method,budget_needed,saving
+adult,ActiveInf-v[All],418.055,-0.045
+adult,ActiveInf[All],445.783,-0.114
+adult,Neyman[All],453.46,-0.134
+adult,OOD l=0.1[All],453.46,-0.134
+adult,PPI[All],435.871,-0.09
+adult,PPI[Ctx+OOD+DC],445.783,-0.114
+adult,PPI[Ctx+OOD],445.783,-0.114
+adult,PPI[Ctx],445.783,-0.114
+adult,PPI[Judge],417.206,-0.043
+adult,SRS,400.0,0.0
+adult,Strat-prop[All],426.35,-0.066
+bank,ActiveInf-v[All],350.435,0.124
+bank,ActiveInf[All],410.287,-0.026
+bank,Neyman[All],432.513,-0.081
+bank,OOD l=0.1[All],432.513,-0.081
+bank,PPI[All],410.919,-0.027
+bank,PPI[Ctx+OOD+DC],430.661,-0.077
+bank,PPI[Ctx+OOD],430.661,-0.077
+bank,PPI[Ctx],430.661,-0.077
+bank,PPI[Judge],421.117,-0.053
+bank,SRS,400.0,0.0
+bank,Strat-prop[All],410.287,-0.026
+california,ActiveInf-v[All],718.154,-0.795
+california,ActiveInf[All],,
+california,Neyman[All],762.364,-0.906
+california,OOD l=0.1[All],740.93,-0.852
+california,PPI[All],518.409,-0.296
+california,PPI[Ctx+OOD+DC],729.403,-0.824
+california,PPI[Ctx+OOD],729.403,-0.824
+california,PPI[Ctx],743.731,-0.859
+california,PPI[Judge],451.052,-0.128
+california,SRS,400.0,0.0
+california,Strat-prop[All],734.578,-0.836
+electricity,ActiveInf-v[All],452.217,-0.131
+electricity,ActiveInf[All],488.314,-0.221
+electricity,Neyman[All],447.845,-0.12
+electricity,OOD l=0.1[All],447.845,-0.12
+electricity,PPI[All],456.858,-0.142
+electricity,PPI[Ctx+OOD+DC],439.144,-0.098
+electricity,PPI[Ctx+OOD],439.144,-0.098
+electricity,PPI[Ctx],439.144,-0.098
+electricity,PPI[Judge],456.858,-0.142
+electricity,SRS,400.0,0.0
+electricity,Strat-prop[All],432.083,-0.08
+magic,ActiveInf-v[All],458.498,-0.146
+magic,ActiveInf[All],520.351,-0.301
+magic,Neyman[All],466.315,-0.166
+magic,OOD l=0.1[All],466.315,-0.166
+magic,PPI[All],466.315,-0.166
+magic,PPI[Ctx+OOD+DC],455.637,-0.139
+magic,PPI[Ctx+OOD],455.637,-0.139
+magic,PPI[Ctx],455.637,-0.139
+magic,PPI[Judge],445.384,-0.113
+magic,SRS,400.0,0.0
+magic,Strat-prop[All],437.341,-0.093

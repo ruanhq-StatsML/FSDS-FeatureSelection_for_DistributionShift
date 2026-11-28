@@ -51,18 +51,22 @@ class Plan:
     resid_var: float
     ood: np.ndarray
     M: np.ndarray
+    Xf: np.ndarray = None
+    cv_resid: np.ndarray = None
 
     @property
     def W(self):
         return self.M / self.N
 
 
-def pilot_stage(X, ood_score, audit, K=10, pilot=5, seed=0, proxies=None, margin=0.05, nu_prior=3.0):
+def pilot_stage(X, ood_score, audit, K=10, pilot=5, seed=0, proxies=None, margin=0.05, nu_prior=3.0,
+                append_ood=True):
     """Stratify by OOD score, audit `pilot` random items per stratum, select and fit the proxy."""
     rng = np.random.default_rng(seed)
     s = np.asarray(ood_score, float).ravel()
     N = len(s)
-    Xf = np.column_stack([np.asarray(X, float).reshape(N, -1), s])
+    X = np.asarray(X, float).reshape(N, -1)
+    Xf = np.column_stack([X, s]) if append_ood else X
 
     groups = [rng.permutation(g) for g in np.array_split(np.argsort(s, kind="stable"), K)]
     if min(len(g) for g in groups) <= pilot + 1:
@@ -91,7 +95,7 @@ def pilot_stage(X, ood_score, audit, K=10, pilot=5, seed=0, proxies=None, margin
     ood = np.array([s[g].mean() for g in groups])
     ood = (ood - ood.min()) / max(np.ptp(ood), 1e-12)
     return Plan(N, groups, pools, idx_p, y_p, proxy, best, scores, sigma2, pooled, ood,
-                np.array([len(p) for p in pools]))
+                np.array([len(p) for p in pools]), Xf, resid)
 
 
 def allocate(plan: Plan, budget: int, ood_lambda: float = 0.0, mode: str = "acq", min_per_stratum: int = 2):
