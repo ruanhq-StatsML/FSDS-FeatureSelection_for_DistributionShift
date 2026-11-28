@@ -1,0 +1,41 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[data] mmlu_stem2hum: train_A=2000, eval_A=150, probe_B=200, eval_B=400
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 8626.95it/s]
+[eval] step   0 acc_B=0.390 p_B=0.342 acc_A=0.367 p_A=0.327 wall=66s
+[train] step 5 reward=0.156 zero_adv=0.38 wall=72s
+[train] step 10 reward=0.438 zero_adv=0.25 wall=79s
+[eval] step  10 acc_B=0.355 p_B=0.351 acc_A=0.387 p_A=0.325 wall=108s
+[train] step 15 reward=0.219 zero_adv=0.38 wall=117s
+[train] step 20 reward=0.188 zero_adv=0.62 wall=124s
+[eval] step  20 acc_B=0.345 p_B=0.341 acc_A=0.347 p_A=0.327 wall=153s
+[train] step 25 reward=0.172 zero_adv=0.50 wall=160s
+[train] step 30 reward=0.328 zero_adv=0.25 wall=167s
+[eval] step  30 acc_B=0.360 p_B=0.351 acc_A=0.353 p_A=0.346 wall=198s
+[train] step 35 reward=0.344 zero_adv=0.50 wall=205s
+[train] step 40 reward=0.219 zero_adv=0.50 wall=211s
+[eval] step  40 acc_B=0.350 p_B=0.346 acc_A=0.360 p_A=0.340 wall=241s
+[train] step 45 reward=0.500 zero_adv=0.62 wall=247s
+[train] step 50 reward=0.188 zero_adv=0.25 wall=253s
+[eval] step  50 acc_B=0.345 p_B=0.348 acc_A=0.387 p_A=0.363 wall=283s
+[train] step 55 reward=0.109 zero_adv=0.62 wall=290s
+[train] step 60 reward=0.453 zero_adv=0.50 wall=298s
+[eval] step  60 acc_B=0.357 p_B=0.343 acc_A=0.373 p_A=0.359 wall=328s
+[train] step 65 reward=0.484 zero_adv=0.50 wall=335s
+[train] step 70 reward=0.375 zero_adv=1.00 wall=342s
+[eval] step  70 acc_B=0.320 p_B=0.328 acc_A=0.320 p_A=0.335 wall=372s
+[train] step 75 reward=0.203 zero_adv=0.50 wall=379s
+[train] step 80 reward=0.109 zero_adv=0.62 wall=386s
+[eval] step  80 acc_B=0.318 p_B=0.318 acc_A=0.313 p_A=0.335 wall=415s
+[train] step 85 reward=0.000 zero_adv=1.00 wall=421s
+[train] step 90 reward=0.625 zero_adv=1.00 wall=427s
+[eval] step  90 acc_B=0.300 p_B=0.299 acc_A=0.313 p_A=0.318 wall=457s
+[train] step 95 reward=0.391 zero_adv=0.88 wall=463s
+[train] step 100 reward=0.203 zero_adv=0.38 wall=470s
+[eval] step 100 acc_B=0.360 p_B=0.354 acc_A=0.353 p_A=0.378 wall=506s
+[train] step 105 reward=0.344 zero_adv=0.38 wall=512s
+[train] step 110 reward=0.484 zero_adv=0.38 wall=519s
+[eval] step 110 acc_B=0.378 p_B=0.375 acc_A=0.440 p_A=0.421 wall=552s
+[train] step 115 reward=0.250 zero_adv=0.62 wall=559s
+[train] step 120 reward=0.469 zero_adv=0.62 wall=568s
+[eval] step 120 acc_B=0.412 p_B=0.396 acc_A=0.447 p_A=0.435 wall=599s
+[done] wrote ../results/rlvr/mmlu_stem2hum/uniform_seed0.json
