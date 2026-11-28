@@ -34,3 +34,10 @@ python -m gen_fsds.report results_gen      # -> results_gen/REPORT.md + figures
 * Not implemented / known limitations: discrete or mixed-type features, `p` in the hundreds,
   real-data runs, finite-sample guarantee under sampler misspecification (the paper's GOF
   step is replaced here by the C2ST sampler benchmark).
+
+## Single entry point
+
+`python/fsds_gen.py` wraps everything: pick `--task covshift|concept`, `--method`, `--sampler`, and either
+simulate (`--n --p --kind --delta`) or pass `--data file.csv` (columns: features, `T`, and `Y` for concept).
+It prints per-feature score, one-sided p-value, rank and BH rejection; `--out res.csv` saves it.
+`diagnose(X, T, Y, task=..., method=..., sampler=...)` is the same thing from Python.
