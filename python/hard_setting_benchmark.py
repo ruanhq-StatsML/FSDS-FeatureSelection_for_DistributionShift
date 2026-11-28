@@ -58,6 +58,22 @@ def screens(X0, y0, X1, y1, D, K, rng, use_dc=True):
     return out, t
 
 
+def pkg_selectors(X0, y0, X1, y1, K, hsic):
+    """Off-the-shelf packages (screening_methods.py): per-batch support / score, two-batch union at budget K."""
+    import screening_methods as sm
+
+    Xs, ys = [X.astype(np.float64) for X in (X0, X1)], [y.astype(np.float64) for y in (y0, y1)]
+    jobs = {
+        "ip_union": lambda: sf.union(*[sm.interaction_pursuit(X, y) for X, y in zip(Xs, ys)], K),
+        "enet_union": lambda: np.union1d(*[sm.elastic_net(X, y, K // 2) for X, y in zip(Xs, ys)]),
+        "abess_union": lambda: np.union1d(*[sm.abess_select(X, y, K // 2) for X, y in zip(Xs, ys)]),
+        "tppis_union": lambda: np.union1d(*[sm.tppis_select(X, y, K // 2) for X, y in zip(Xs, ys)]),
+    }
+    if hsic:
+        jobs["hsic_union"] = lambda: np.union1d(*[sm.hsic_select(X, y, K // 2) for X, y in zip(Xs, ys)])
+    return jobs
+
+
 def embed(v, S, p):
     full = np.full(p, -np.inf)
     full[S] = v
@@ -94,6 +110,9 @@ def main():
     ap.add_argument("--methods", nargs="+", default=bu.ALL_METHODS, choices=bu.ALL_METHODS)
     ap.add_argument("--skip_full", nargs="*", default=[], help="methods not run on the full p features")
     ap.add_argument("--no_dc", action="store_true")
+    ap.add_argument(
+        "--hsic", action="store_true", help="also run block HSIC-Lasso (about 3.5 min per batch at p=15000)"
+    )
     ap.add_argument("--n_estimators", type=int, default=100)
     ap.add_argument("--n_perm", type=int, default=25)
     ap.add_argument("--n_neighbors", type=int, default=20)
@@ -105,10 +124,8 @@ def main():
     json.dump(vars(a), open(os.path.join(a.out, "config.json"), "w"), indent=2)
     csv = os.path.join(a.out, "results_long.csv")
     rows = pd.read_csv(csv).to_dict("records") if os.path.exists(csv) else []
-    done = {r["rep"] for r in rows}
     for rep in range(a.rep0, a.rep0 + a.reps):
-        if rep in done:
-            continue
+        stages = {r["stage"] for r in rows if r["rep"] == rep}
         seed = a.seed + 1000 * rep
         X1, Y1, X2, Y2, D = bu.make_quant_concept_pair(
             a.n,
@@ -138,16 +155,8 @@ def main():
                 )
             )
 
-        gargs = copy.copy(a)
-        gargs.methods = [m for m in a.methods if m not in a.skip_full]
-        t0 = time.perf_counter()
-        scores, _, times, errors, _ = bu.run_one(X1, Y1, X2, Y2, D, gargs, seed)
-        for m, v in scores.items():
-            add("full_p", m, v, times.get(m, np.nan))
-        print(f"  full-p benchmark {time.perf_counter() - t0:.0f}s errors={errors}", flush=True)
-        sel, ts = screens(X1, Y1, X2, Y2, D, a.K, np.random.default_rng(seed), use_dc=not a.no_dc)
-        for name, S in sel.items():
-            S = np.sort(S)
+        def with_stage2(name, S):
+            S = np.sort(np.asarray(S))
             add(f"screen:{name}", "retention_only", np.where(np.isin(np.arange(p), S), 1.0, 0.0), np.nan, S)
             Dl = np.flatnonzero(np.isin(S, D))
             sargs = copy.copy(a)
@@ -162,7 +171,34 @@ def main():
                 f"  screen {name}: retained {len(Dl)}/{len(D)} drift, stage-2 {time.perf_counter() - t0:.0f}s {er2}",
                 flush=True,
             )
-        new.append(dict(rep=rep, stage="screen_time", method="sec", sec=np.nan, n_drift=len(D), p=p, **ts))
+
+        if "full_p" not in stages:
+            gargs = copy.copy(a)
+            gargs.methods = [m for m in a.methods if m not in a.skip_full]
+            t0 = time.perf_counter()
+            scores, _, times, errors, _ = bu.run_one(X1, Y1, X2, Y2, D, gargs, seed)
+            for m, v in scores.items():
+                add("full_p", m, v, times.get(m, np.nan))
+            print(f"  full-p benchmark {time.perf_counter() - t0:.0f}s errors={errors}", flush=True)
+        if "screen_time" not in stages:
+            sel, ts = screens(X1, Y1, X2, Y2, D, a.K, np.random.default_rng(seed), use_dc=not a.no_dc)
+            for name, S in sel.items():
+                with_stage2(name, S)
+            new.append(dict(rep=rep, stage="screen_time", method="sec", sec=np.nan, n_drift=len(D), p=p, **ts))
+        for name, job in pkg_selectors(X1, Y1, X2, Y2, a.K, a.hsic).items():
+            if f"screen:{name}" in stages:
+                continue
+            t0 = time.perf_counter()
+            try:
+                S = job()
+            except Exception as e:
+                print(f"  {name} FAILED {e!r}", flush=True)
+                continue
+            print(f"  {name}: {time.perf_counter() - t0:.0f}s, size {len(S)}", flush=True)
+            with_stage2(name, S)
+            new.append(
+                dict(rep=rep, stage="screen_time", method=name, sec=time.perf_counter() - t0, n_drift=len(D), p=p)
+            )
         rows += new
         pd.DataFrame(rows).to_csv(csv, index=False)
         summ = ", ".join(f"{r['method']}:{r['AUC']:.2f}" for r in new if r["stage"] == "full_p")
