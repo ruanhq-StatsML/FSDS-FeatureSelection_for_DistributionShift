@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 from sklearn.linear_model import lasso_path
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -60,6 +60,8 @@ def metrics(score, D, dec, p, rng, K):
     cand = np.union1d(D, fill)
     within = roc_auc_score(np.isin(cand, D).astype(int), s[cand])
     return dict(
+        ap=average_precision_score(y, s),
+        within_ap=average_precision_score(np.isin(cand, D).astype(int), s[cand]),
         auc=roc_auc_score(y, s),
         prec=np.isin(top, D).mean(),
         decoy=np.isin(top, dec).mean() if len(dec) else np.nan,
@@ -127,8 +129,8 @@ def run_rep(setting, rep, a):
     return rows
 
 
-def summarize(d):
-    out = ["# Paired attribution comparison (p=15000, n=750, 38 drifting alphas, 15 replicates)\n"]
+def summarize(d, title="Paired attribution comparison (p=15000, n=750, 38 drifting alphas)"):
+    out = [f"# {title}\n"]
     for st, g in d.groupby("setting"):
         R = g.rep.nunique()
         out.append(f"## {st}: {R} replicates\n")
@@ -141,16 +143,26 @@ def summarize(d):
                 decoy_share=("decoy", "mean"),
                 within_oracle_AUC=("within_auc", "mean"),
                 within_se=("within_auc", lambda x: x.std(ddof=1) / np.sqrt(len(x))),
+                AUPRC=("ap", "mean"),
+                AUPRC_se=("ap", lambda x: x.std(ddof=1) / np.sqrt(len(x))),
+                oracle_set_AUPRC=("within_ap", "mean"),
             )
             .reindex(METHODS)
-            .round(3)
+            .round(4)
         )
         out += [t.to_markdown(), ""]
         piv = g.pivot(index="rep", columns="method", values="auc")
         wpiv = g.pivot(index="rep", columns="method", values="within_auc")
+        apiv = g.pivot(index="rep", columns="method", values="ap")
+        wapiv = g.pivot(index="rep", columns="method", values="within_ap")
         rows = []
         for a_, b_ in PAIRS:
-            for label, pv in (("all p AUC", piv), ("oracle set AUC", wpiv)):
+            for label, pv in (
+                ("all p AUC", piv),
+                ("oracle set AUC", wpiv),
+                ("all p AUPRC", apiv),
+                ("oracle set AUPRC", wapiv),
+            ):
                 diff = (pv[a_] - pv[b_]).dropna()
                 n = len(diff)
                 se = diff.std(ddof=1) / np.sqrt(n)
@@ -159,8 +171,8 @@ def summarize(d):
                     [
                         f"{a_} - {b_}",
                         label,
-                        f"{diff.mean():+.3f}",
-                        f"[{diff.mean() - tcrit * se:+.3f}, {diff.mean() + tcrit * se:+.3f}]",
+                        f"{diff.mean():+.4f}",
+                        f"[{diff.mean() - tcrit * se:+.4f}, {diff.mean() + tcrit * se:+.4f}]",
                         f"{(diff > 0).sum()}/{n}",
                     ]
                 )
