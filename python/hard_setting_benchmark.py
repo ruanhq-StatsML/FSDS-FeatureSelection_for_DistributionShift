@@ -22,6 +22,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import benchmark_ultrahigh_dim as bu  # noqa: E402
 import screening_fsds as sf  # noqa: E402
+from semisyn_inject import make_semisyn_pair  # noqa: E402
 
 warnings.filterwarnings("ignore")
 STAGE2 = ["rf_domain", "permucate", "loco_r_risk", "sgshift_l1_spec", "sgshift_l1_misspec", "grf", "delta_shap"]
@@ -47,6 +48,10 @@ def screens(X0, y0, X1, y1, D, K, rng, use_dc=True):
         np.union1d(np.union1d(sf.union(*sc["lin"], K // 3), sf.union(*sc["np"], K // 3)), sf.union(*sc["sq"], K // 3)),
         *sc["np"],
         K,
+    )
+    dd = [np.abs(sc[k][1] - sc[k][0]) for k in ("lin", "np", "sq")]
+    out["diff_nl"] = sf.fill(
+        np.union1d(np.union1d(sf.top(dd[0], K // 3), sf.top(dd[1], K // 3)), sf.top(dd[2], K // 3)), dd[0], dd[0], K
     )
     if use_dc:
         t0 = time.perf_counter()
@@ -74,24 +79,69 @@ def pkg_selectors(X0, y0, X1, y1, K, hsic):
     return jobs
 
 
+def messify(X1, X2, alpha, seed, shift=0.5, sd_mult=1.5):
+    """Messy non-signal columns: 25% binary, 10% cubed (heavy tails), 5% 4-level, 0.2% outlier cells, and 10% covariate-shift
+    decoys (mean +shift, sd x sd_mult in batch 2, no concept drift). Alpha columns are left untouched."""
+    rng = np.random.default_rng(seed)
+    p = X1.shape[1]
+    noise = rng.permutation(np.setdiff1d(np.arange(p), alpha))
+    q = lambda f: noise[int(f[0] * len(noise)) : int(f[1] * len(noise))]  # noqa: E731
+    X = [X1.astype(np.float32), X2.astype(np.float32)]
+    for Z in X:
+        Z[:, q((0.0, 0.25))] = np.sign(Z[:, q((0.0, 0.25))])
+        Z[:, q((0.25, 0.35))] = Z[:, q((0.25, 0.35))] ** 3
+        c = q((0.35, 0.40))
+        Z[:, c] = np.floor(np.clip(Z[:, c], -1.99, 1.99) + 2.0)
+        m = rng.random(Z.shape) < 0.002
+        Z[m] = rng.choice([-8.0, 8.0], size=int(m.sum()))
+    pooled = np.vstack(X)
+    mu, sd = pooled.mean(0), pooled.std(0) + 1e-6
+    X = [((Z - mu) / sd).astype(np.float32) for Z in X]
+    decoy = np.sort(q((0.40, 0.40 + 0.10 * p / len(noise))))
+    X[1][:, decoy] = X[1][:, decoy] * sd_mult + shift
+    return X[0], X[1], decoy
+
+
 def embed(v, S, p):
     full = np.full(p, -np.inf)
     full[S] = v
     return full
 
 
-def row_metrics(full, D, p, S=None):
+def row_metrics(full, D, p, S=None, decoy=None, alpha=None, dom=None):
     r = bu.metrics_from_scores(full, D, p)
     keep = {k: r[k] for k in ("precision", "lift", "recall@2k", "AUC", "AP")}
+    if decoy is not None:
+        top = np.argsort(-np.nan_to_num(full, nan=-np.inf, posinf=1e300), kind="stable")[: len(D)]
+        keep["decoy_in_top"] = float(np.isin(top, decoy).mean())
+    if dom is not None and len(dom):
+        keep["dom_AUC"] = roc_auc_score(
+            np.isin(np.arange(p), dom)[~np.isin(np.arange(p), np.setdiff1d(D, dom))],
+            np.nan_to_num(full, nan=-1e300, posinf=1e300)[~np.isin(np.arange(p), np.setdiff1d(D, dom))],
+        )
+        keep["dom_recall_top2k"] = float(
+            np.isin(dom, np.argsort(-np.nan_to_num(full, nan=-1e300, posinf=1e300), kind="stable")[: 2 * len(D)]).mean()
+        )
+        if S is not None:
+            keep["dom_retained"] = float(np.isin(dom, S).mean())
     if S is not None:
         inS = np.isin(S, D)
         keep["retained_recall"] = inS.sum() / len(D)
+        if alpha is not None:
+            keep["stable_recall"] = np.isin(np.setdiff1d(alpha, D), S).mean()
         keep["mech_auc"] = roc_auc_score(np.isin(np.arange(p), D), np.isin(np.arange(p), S))
         v = full[S]
         ok = 0 < inS.sum() < len(S)
         keep["within_auc"] = roc_auc_score(inS, v) if ok else np.nan
         keep["within_ap"] = average_precision_score(inS, v) if ok else np.nan
     return keep
+
+
+def load_pool(kind):
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "pbmc3k")
+    if kind == "real":
+        return np.load(os.path.join(d, "pbmc_p10000.npz"), allow_pickle=True)["X"]
+    return np.load(os.path.join(d, "tabddpm_samples_p10000.npy"))
 
 
 def main():
@@ -111,6 +161,22 @@ def main():
     ap.add_argument("--skip_full", nargs="*", default=[], help="methods not run on the full p features")
     ap.add_argument("--no_dc", action="store_true")
     ap.add_argument(
+        "--xsource", choices=["real", "tabddpm"], help="semi-synthetic: PBMC3k rows or TabDDPM samples as X"
+    )
+    ap.add_argument(
+        "--inject",
+        choices=["quant", "user"],
+        default="quant",
+        help="user: synthetic_DGP complex injector (needs --xsource)",
+    )
+    ap.add_argument("--n_prop", type=float, default=0.0025, help="share of features hit by the user injector")
+    ap.add_argument("--dom_k", type=int, default=0, help="drift features whose loading is multiplied by dom_mult")
+    ap.add_argument("--dom_mult", type=float, default=5.0)
+    ap.add_argument(
+        "--min_det", type=float, default=0.2, help="alpha genes are drawn among genes detected in >= this share"
+    )
+    ap.add_argument("--messy", action="store_true", help="messy non-signal features + covariate-shift decoys")
+    ap.add_argument(
         "--hsic", action="store_true", help="also run block HSIC-Lasso (about 3.5 min per batch at p=15000)"
     )
     ap.add_argument("--n_estimators", type=int, default=100)
@@ -127,16 +193,36 @@ def main():
     for rep in range(a.rep0, a.rep0 + a.reps):
         stages = {r["stage"] for r in rows if r["rep"] == rep}
         seed = a.seed + 1000 * rep
-        X1, Y1, X2, Y2, D = bu.make_quant_concept_pair(
-            a.n,
-            a.p,
-            a.rho,
-            seed,
-            frac_signal=a.frac_signal,
-            snr=a.snr,
-            shift_ratio=a.shift_ratio,
-            frac_drift=a.frac_drift,
-        )
+        xg, pool_kw = None, {}
+        if a.xsource:
+            pool = load_pool(a.xsource)
+            idx = np.random.default_rng(seed).permutation(len(pool))[: 2 * a.n]
+            xg = (pool[idx[: a.n]].astype(np.float64), pool[idx[a.n :]].astype(np.float64))
+            a.p = xg[0].shape[1]
+            pool_kw = dict(alpha_pool=np.flatnonzero(((np.vstack(xg) > 0).mean(0) >= a.min_det)))
+        if a.inject == "user":
+            X1, Y1, X2, Y2, D, alpha = make_semisyn_pair(
+                *xg, seed, n_prop=a.n_prop, snr=a.snr, shift_ratio=a.shift_ratio, frac_signal=a.frac_signal, **pool_kw
+            )
+        else:
+            X1, Y1, X2, Y2, D, alpha = bu.make_quant_concept_pair(
+                a.n,
+                a.p,
+                a.rho,
+                seed,
+                frac_signal=a.frac_signal,
+                snr=a.snr,
+                shift_ratio=a.shift_ratio,
+                frac_drift=a.frac_drift,
+                return_alpha=True,
+                dom_k=a.dom_k,
+                dom_mult=a.dom_mult,
+                X_given=xg,
+                **pool_kw,
+            )
+        decoy = None
+        if a.messy:
+            X1, X2, decoy = messify(X1, X2, alpha, seed + 77)
         p = a.p
         print(f"[rep {rep}] p={p} n={a.n} |D|={len(D)}", flush=True)
         new = []
@@ -150,7 +236,7 @@ def main():
                     sec=sec,
                     n_drift=len(D),
                     p=p,
-                    **row_metrics(full, D, p, S),
+                    **row_metrics(full, D, p, S, decoy, alpha, D[: a.dom_k] if a.dom_k else None),
                     **(extra or {}),
                 )
             )

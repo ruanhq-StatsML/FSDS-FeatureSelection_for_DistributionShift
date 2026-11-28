@@ -10,9 +10,11 @@ import pandas as pd
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results", "hard_setting")
 OURS = [("full_p", "permucate"), ("screen:nl_union", "permucate"), ("screen:dc_union", "permucate")]
 NAMES = {
-    "main": "main (75 alphas, 38 drifting = 0.25% of p)",
+    "main": "clean features, drift strength x1 (75 alphas, 38 drifting = 0.25% of p)",
     "easier": "easier (30 alphas, 15 drifting)",
     "harder": "harder (150 alphas, 75 drifting)",
+    "messy_sr0.25": "messy features, drift strength x0.25",
+    "messy_sr0.06": "messy features, drift strength x0.06",
 }
 
 
@@ -56,6 +58,7 @@ def one(name):
                 ms(g.precision),
                 ms(g.lift),
                 ms(g["recall@2k"]),
+                ms(g.decoy_in_top) if "decoy_in_top" in g and g.decoy_in_top.notna().any() else "",
                 f"{g.sec.mean():.0f}",
             ]
         )
@@ -63,7 +66,16 @@ def one(name):
         "### All p features (mean (s.e.) over replicates)\n",
         table(
             pd.DataFrame(rows).sort_values(1, ascending=False),
-            ["method", "AUC", "t vs 0.5", "precision@|D|", "lift", "recall@2|D|", "sec"],
+            [
+                "method",
+                "AUC",
+                "t vs 0.5",
+                "precision@|D|",
+                "lift",
+                "recall@2|D|",
+                "decoy share of top-|D| (chance .10)",
+                "sec",
+            ],
         ),
         "",
     ]
@@ -75,6 +87,7 @@ def one(name):
                 st[7:],
                 m,
                 ms(g.retained_recall),
+                ms(g.stable_recall) if "stable_recall" in g and g.stable_recall.notna().any() else "",
                 ms(g.AUC),
                 f"{t_stat(g.AUC, g.mech_auc.mean()):+.1f}",
                 ms(g.mech_auc),
@@ -90,6 +103,7 @@ def one(name):
                 "screen",
                 "method",
                 "retained D",
+                "retained stable alphas",
                 "AUC",
                 "t vs retention-only",
                 "retention-only AUC",
@@ -101,25 +115,27 @@ def one(name):
     ]
     piv = d.assign(k=d.stage + "|" + d.method).pivot_table(index="rep", columns="k", values="AUC")
     rows = []
-    for st, mo in OURS:
-        ko = f"{st}|{mo}"
+    pairs = []
+    for ko in ("full_p|permucate", "screen:nl_union|permucate"):
         if ko not in piv:
             continue
-        for k in piv.columns:
-            if k == ko or k.endswith("retention_only") or k.split("|")[0] in ("screen:oracle", "screen:random"):
-                continue
-            diff = (piv[ko] - piv[k]).dropna()
-            rows.append(
-                [
-                    ko.replace("|", " / "),
-                    k.replace("|", " / "),
-                    f"{diff.mean():+.3f}",
-                    f"{diff.std(ddof=1) / np.sqrt(len(diff)):.3f}" if len(diff) > 1 else "",
-                    f"{(diff > 0).sum()}/{len(diff)}",
-                ]
-            )
+        pre = ko.split("|")[0]
+        pairs += [(ko, k) for k in piv.columns if k.startswith(pre + "|") and k != ko]
+    if "screen:nl_union|permucate" in piv and "full_p|permucate" in piv:
+        pairs.append(("screen:nl_union|permucate", "full_p|permucate"))
+    for ko, k in pairs:
+        diff = (piv[ko] - piv[k]).dropna()
+        rows.append(
+            [
+                ko.replace("|", " / "),
+                k.replace("|", " / "),
+                f"{diff.mean():+.3f}",
+                f"{diff.std(ddof=1) / np.sqrt(len(diff)):.3f}" if len(diff) > 1 else "",
+                f"{(diff > 0).sum()}/{len(diff)}",
+            ]
+        )
     out += [
-        "### Paired AUC difference, ours minus other (mean, s.e., replicates won)\n",
+        "### Paired AUC difference, PermuCATE minus other method on the same candidate set (mean, s.e., replicates won)\n",
         table(pd.DataFrame(rows), ["ours", "other", "diff", "s.e.", "wins"]),
         "",
     ]

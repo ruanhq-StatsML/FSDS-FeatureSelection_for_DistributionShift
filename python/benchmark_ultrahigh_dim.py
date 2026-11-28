@@ -102,23 +102,29 @@ def make_messy_pair(n, p, rho, seed, frac_signal=0.1, snr=1.0, shift_ratio=1.0, 
                     n_factors=10, transform_frac=0.3):
     """Returns X1, Y1, X2, Y2, shifted (sorted indices of the shifted = signal features)."""
     rng = np.random.default_rng(seed)
-    L = rng.standard_normal((p, n_factors))
-    L /= np.linalg.norm(L, axis=1, keepdims=True)
-    kinds = np.where(rng.uniform(size=p) < transform_frac, rng.integers(0, 4, size=p), -1)
+    if X_given is None:
+        L = rng.standard_normal((p, n_factors))
+        L /= np.linalg.norm(L, axis=1, keepdims=True)
+        kinds = np.where(rng.uniform(size=p) < transform_frac, rng.integers(0, 4, size=p), -1)
 
-    def draw():
-        F = rng.standard_normal((n, n_factors))
-        X = np.sqrt(rho) * (F @ L.T) + np.sqrt(1.0 - rho) * rng.standard_normal((n, p))
-        return _column_transforms(X, kinds)
+        def draw():
+            F = rng.standard_normal((n, n_factors))
+            X = np.sqrt(rho) * (F @ L.T) + np.sqrt(1.0 - rho) * rng.standard_normal((n, p))
+            return _column_transforms(X, kinds)
 
-    X1, X2 = draw(), draw()
+        X1, X2 = draw(), draw()
+    else:
+        X1, X2 = X_given
+        n, p = X1.shape
     pooled = np.vstack([X1, X2])
     mu, sd = pooled.mean(0), pooled.std(0) + 1e-8
     del pooled
     X1, X2 = (X1 - mu) / sd, (X2 - mu) / sd
+    if X_given is not None:
+        X1, X2 = np.clip(X1, -5, 5), np.clip(X2, -5, 5)
 
     s = max(2, int(round(frac_signal * p)))
-    S = np.sort(rng.choice(p, size=s, replace=False))
+    S = np.sort(rng.choice(p if alpha_pool is None else alpha_pool, size=s, replace=False))
     kind = rng.integers(0, 6, size=s)
     amp = rng.uniform(0.5, 1.5, size=s) * rng.choice([-1.0, 1.0], size=s)
     perm = rng.permutation(S)
@@ -154,7 +160,7 @@ def make_messy_pair(n, p, rho, seed, frac_signal=0.1, snr=1.0, shift_ratio=1.0, 
 
 
 def make_quant_concept_pair(n, p, rho, seed, frac_signal=0.1, snr=1.0, shift_ratio=1.0, frac_drift=0.5,
-                            n_factors=10, transform_frac=0.3, **_):
+                            n_factors=10, transform_frac=0.3, return_alpha=False, X_given=None, alpha_pool=None, return_f=False, dom_k=0, dom_mult=5.0, **_):
     """Pure concept drift ("alpha decay / regime change") on a factor-characteristic panel.
 
     X1 (estimation window) and X2 (new regime) are i.i.d. draws from the SAME characteristic distribution
@@ -167,23 +173,29 @@ def make_quant_concept_pair(n, p, rho, seed, frac_signal=0.1, snr=1.0, shift_rat
     stable. The size of the drift is calibrated so that Var(drift component of Y) = shift_ratio * snr.
     Returns X1, Y1, X2, Y2, D."""
     rng = np.random.default_rng(seed)
-    L = rng.standard_normal((p, n_factors))
-    L /= np.linalg.norm(L, axis=1, keepdims=True)
-    kinds = np.where(rng.uniform(size=p) < transform_frac, rng.integers(0, 4, size=p), -1)
+    if X_given is None:
+        L = rng.standard_normal((p, n_factors))
+        L /= np.linalg.norm(L, axis=1, keepdims=True)
+        kinds = np.where(rng.uniform(size=p) < transform_frac, rng.integers(0, 4, size=p), -1)
 
-    def draw():
-        F = rng.standard_normal((n, n_factors))
-        X = np.sqrt(rho) * (F @ L.T) + np.sqrt(1.0 - rho) * rng.standard_normal((n, p))
-        return _column_transforms(X, kinds)
+        def draw():
+            F = rng.standard_normal((n, n_factors))
+            X = np.sqrt(rho) * (F @ L.T) + np.sqrt(1.0 - rho) * rng.standard_normal((n, p))
+            return _column_transforms(X, kinds)
 
-    X1, X2 = draw(), draw()
+        X1, X2 = draw(), draw()
+    else:
+        X1, X2 = X_given
+        n, p = X1.shape
     pooled = np.vstack([X1, X2])
     mu, sd = pooled.mean(0), pooled.std(0) + 1e-8
     del pooled
     X1, X2 = (X1 - mu) / sd, (X2 - mu) / sd
+    if X_given is not None:
+        X1, X2 = np.clip(X1, -5, 5), np.clip(X2, -5, 5)
 
     s = max(2, int(round(frac_signal * p)))
-    S = np.sort(rng.choice(p, size=s, replace=False))
+    S = np.sort(rng.choice(p if alpha_pool is None else alpha_pool, size=s, replace=False))
     kind = rng.integers(0, 6, size=s)
     amp = rng.uniform(0.5, 1.5, size=s) * rng.choice([-1.0, 1.0], size=s)
     pos = rng.permutation(s)
@@ -191,6 +203,8 @@ def make_quant_concept_pair(n, p, rho, seed, frac_signal=0.1, snr=1.0, shift_rat
     pair_amp = rng.uniform(0.3, 1.0, size=len(pairs_pos)) * rng.choice([-1.0, 1.0], size=len(pairs_pos))
 
     drift_pos = np.sort(rng.choice(s, size=max(1, int(round(frac_drift * s))), replace=False))
+    if dom_k > 0:
+        amp[drift_pos[:dom_k]] *= dom_mult
     dtype = rng.integers(0, 3, size=len(drift_pos))
     amp2, kind2, mult = amp.copy(), kind.copy(), np.ones(s)
     for pi, t in zip(drift_pos, dtype):
@@ -219,6 +233,10 @@ def make_quant_concept_pair(n, p, rho, seed, frac_signal=0.1, snr=1.0, shift_rat
     noise = lambda m: rng.standard_t(5, size=m) / np.sqrt(5.0 / 3.0)  # noqa: E731
     Y1 = scale * f1 + noise(n)
     Y2 = scale * (f2_old + lam * gap) + noise(n)
+    if return_f:
+        return X1, Y1, X2, Y2, S[drift_pos], S, scale * f2_old
+    if return_alpha:
+        return X1, Y1, X2, Y2, S[drift_pos], S
     return X1, Y1, X2, Y2, S[drift_pos]
 
 
