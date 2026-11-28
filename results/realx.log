@@ -1,0 +1,190 @@
+[pbmc] pool (2700, 8949)
+    permucate: 20s
+    sgshift_l1: 15s
+[pbmc sr1 rep 0] p=8949 37s errors={}
+    permucate: 20s
+    sgshift_l1: 14s
+[pbmc sr0.25 rep 0] p=8949 35s errors={}
+    permucate: 20s
+    sgshift_l1: 13s
+[pbmc sr1 rep 1] p=8949 35s errors={}
+    permucate: 20s
+    sgshift_l1: 16s
+[pbmc sr0.25 rep 1] p=8949 39s errors={}
+    permucate: 20s
+    sgshift_l1: 15s
+[pbmc sr1 rep 2] p=8949 37s errors={}
+    permucate: 12s
+    sgshift_l1: 13s
+[pbmc sr0.25 rep 2] p=8949 26s errors={}
+    permucate: 21s
+    sgshift_l1: 12s
+[pbmc sr1 rep 3] p=8949 35s errors={}
+    permucate: 21s
+    sgshift_l1: 15s
+[pbmc sr0.25 rep 3] p=8949 37s errors={}
+    permucate: 21s
+    sgshift_l1: 16s
+[pbmc sr1 rep 4] p=8949 38s errors={}
+    permucate: 21s
+    sgshift_l1: 14s
+[pbmc sr0.25 rep 4] p=8949 35s errors={}
+    permucate: 22s
+    sgshift_l1: 17s
+[pbmc sr1 rep 5] p=8949 40s errors={}
+    permucate: 22s
+    sgshift_l1: 14s
+[pbmc sr0.25 rep 5] p=8949 38s errors={}
+[isolet] pool (7797, 617)
+    permucate: 12s
+    sgshift_l1: 1s
+[isolet sr1 rep 0] p=617 13s errors={}
+    permucate: 13s
+    sgshift_l1: 1s
+[isolet sr0.25 rep 0] p=617 14s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[isolet sr1 rep 1] p=617 12s errors={}
+    permucate: 7s
+    sgshift_l1: 1s
+[isolet sr0.25 rep 1] p=617 8s errors={}
+    permucate: 6s
+    sgshift_l1: 1s
+[isolet sr1 rep 2] p=617 7s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[isolet sr0.25 rep 2] p=617 12s errors={}
+    permucate: 13s
+    sgshift_l1: 1s
+[isolet sr1 rep 3] p=617 14s errors={}
+    permucate: 13s
+    sgshift_l1: 1s
+[isolet sr0.25 rep 3] p=617 14s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[isolet sr1 rep 4] p=617 13s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[isolet sr0.25 rep 4] p=617 14s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[isolet sr1 rep 5] p=617 14s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[isolet sr0.25 rep 5] p=617 13s errors={}
+[mnist] load failed: TypeError("expected string or bytes-like object, got 'int'")
+[har] load failed: TypeError("expected string or bytes-like object, got 'int'")
+[cnae9] load failed: TypeError("expected string or bytes-like object, got 'int'")
+[pbmc] pool (2700, 8949)
+[isolet] pool (7797, 617)
+[mnist] pool (70000, 719)
+    permucate: 8s
+    sgshift_l1: 1s
+[mnist sr1 rep 0] p=719 9s errors={}
+    permucate: 11s
+    sgshift_l1: 1s
+[mnist sr0.25 rep 0] p=719 12s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr1 rep 1] p=719 12s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr0.25 rep 1] p=719 11s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr1 rep 2] p=719 11s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr0.25 rep 2] p=719 11s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr1 rep 3] p=719 11s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr0.25 rep 3] p=719 11s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr1 rep 4] p=719 11s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr0.25 rep 4] p=719 11s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[mnist sr1 rep 5] p=719 12s errors={}
+    permucate: 11s
+    sgshift_l1: 1s
+[mnist sr0.25 rep 5] p=719 12s errors={}
+[har] pool (10299, 561)
+    permucate: 11s
+    sgshift_l1: 1s
+[har sr1 rep 0] p=561 12s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[har sr0.25 rep 0] p=561 13s errors={}
+    permucate: 11s
+    sgshift_l1: 1s
+[har sr1 rep 1] p=561 13s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[har sr0.25 rep 1] p=561 13s errors={}
+    permucate: 11s
+    sgshift_l1: 1s
+[har sr1 rep 2] p=561 13s errors={}
+    permucate: 11s
+    sgshift_l1: 1s
+[har sr0.25 rep 2] p=561 12s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[har sr1 rep 3] p=561 13s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[har sr0.25 rep 3] p=561 13s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[har sr1 rep 4] p=561 13s errors={}
+    permucate: 12s
+    sgshift_l1: 1s
+[har sr0.25 rep 4] p=561 13s errors={}
+    permucate: 10s
+    sgshift_l1: 1s
+[har sr1 rep 5] p=561 11s errors={}
+    permucate: 8s
+    sgshift_l1: 1s
+[har sr0.25 rep 5] p=561 9s errors={}
+[bioresponse] pool (3751, 1776)
+    permucate: 9s
+    sgshift_l1: 6s
+[bioresponse sr1 rep 0] p=1776 15s errors={}
+    permucate: 13s
+    sgshift_l1: 5s
+[bioresponse sr0.25 rep 0] p=1776 19s errors={}
+    permucate: 14s
+    sgshift_l1: 4s
+[bioresponse sr1 rep 1] p=1776 19s errors={}
+    permucate: 14s
+    sgshift_l1: 5s
+[bioresponse sr0.25 rep 1] p=1776 19s errors={}
+    permucate: 13s
+    sgshift_l1: 6s
+[bioresponse sr1 rep 2] p=1776 19s errors={}
+    permucate: 12s
+    sgshift_l1: 5s
+[bioresponse sr0.25 rep 2] p=1776 18s errors={}
+    permucate: 13s
+    sgshift_l1: 5s
+[bioresponse sr1 rep 3] p=1776 19s errors={}
+    permucate: 13s
+    sgshift_l1: 5s
+[bioresponse sr0.25 rep 3] p=1776 19s errors={}
+    permucate: 13s
+    sgshift_l1: 6s
+[bioresponse sr1 rep 4] p=1776 20s errors={}
+    permucate: 13s
+    sgshift_l1: 5s
+[bioresponse sr0.25 rep 4] p=1776 19s errors={}
+    permucate: 13s
+    sgshift_l1: 5s
+[bioresponse sr1 rep 5] p=1776 19s errors={}
+    permucate: 13s
+    sgshift_l1: 5s
+[bioresponse sr0.25 rep 5] p=1776 20s errors={}

@@ -2,7 +2,7 @@
 
 X1 / X2 are disjoint random row subsets of a real dataset (no natural shift between them); Y is a stable sparse nonlinear
 function with sparse injected concept drift (make_quant_concept_pair with X_given), `--n_alpha` alphas, half drifting.
-Datasets: pbmc (single-cell PBMC3k, p=10000 genes), isolet, mnist, har, cnae9 (OpenML).
+Datasets: pbmc (single-cell PBMC3k, p=10000 genes), isolet, mnist, har, bioresponse (OpenML).
 Output per dataset: results.csv (incremental) and summary.md.
 """
 
@@ -22,7 +22,7 @@ import hard_setting_benchmark as hs  # noqa: E402
 import paired_attribution as pa  # noqa: E402
 from detect_weak_shift import Stats  # noqa: E402
 
-OPENML = {"isolet": ("isolet", 1), "mnist": ("mnist_784", 1), "har": ("har", 1), "cnae9": ("cnae-9", 1)}
+OPENML = {"isolet": ("isolet", 1), "mnist": ("mnist_784", 1), "har": ("har", 1), "bioresponse": ("Bioresponse", 1)}
 SETTINGS = {"sr1": 1.0, "sr0.25": 0.25}
 
 
@@ -33,7 +33,7 @@ def load_pool(name):
         from sklearn.datasets import fetch_openml
 
         nm, ver = OPENML[name]
-        X = fetch_openml(nm, version=ver, as_frame=False, data_home=os.path.join(HERE, "..", "data", "openml")).data
+        X = fetch_openml(nm, version=ver, as_frame=False, data_home=os.path.join(HERE, "..", "data", "openml"), parser="liac-arff").data
     X = np.asarray(X, dtype=np.float32)
     med = np.nanmedian(X, 0)
     X = np.where(np.isnan(X), med, X)
@@ -100,7 +100,7 @@ def run(pool, name, rep, setting, a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--datasets", nargs="+", default=["pbmc", "isolet", "mnist", "har", "cnae9"])
+    ap.add_argument("--datasets", nargs="+", default=["pbmc", "isolet", "mnist", "har", "bioresponse"])
     ap.add_argument("--n", type=int, default=750)
     ap.add_argument("--n_alpha", type=int, default=30)
     ap.add_argument("--reps", type=int, default=8)
