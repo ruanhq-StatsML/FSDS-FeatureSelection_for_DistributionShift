@@ -1,0 +1,137 @@
+# Ultra-high-dimensional feature attribution under distribution shift: consolidated results
+
+All numbers below are regenerated from the raw result files by `python/make_ultrahigh_dim_report.py` (see "Sources").
+Setting unless stated: p = 10000 to 50000 features, n = 500 to 2000 per batch, no PCA on X, weak sparse non-linear drift.
+
+## Take-away
+
+1. **Detecting that something changed works; saying which features changed mostly does not.** At p = 15000, n = 750 with 38 drifting features,
+   a global permutation test has about 83% power at the base drift strength and 30% at a quarter of it (type I error 0%),
+   but localisation is weak: at the base drift strength the best method (slope-change z) reaches 14.7x chance AUPRC, SGShift 4.7x, and PermuCATE 1.4x.
+2. **Variable screening is a recall device, not a localisation device.** Conditional SIS with a two-batch union recovers 52% of the drift support at n = 1000, rho = 0.5
+   (plain SIS: 23%), and cuts FSDS time about 4x. But the AUC after screening equals the AUC of the retained / not-retained indicator alone
+   (largest gap 0.005), so screening is what produced the gain, not the second stage.
+3. **A few dominant drift features change the picture.** When 5 of 38 drifting features carry 5x loadings the same screens retain 60 to 77% of them (vs 6 to 10% of the weak ones).
+4. **In the hardest setting our FSDS (PermuCATE) is not better than SGShift.** Over 15 paired replicates it is at or below SGShift and a plain slope-change z on both AUC and AUPRC (Section 4).
+
+## Pipeline, stage by stage
+
+| stage | what it does | works when | fails when | evidence |
+|---|---|---|---|---|
+| 0 detect | batch-level permutation test on slope-change z (max / HC / sum of squares) | any shift of at least the base size at n = 750 | below about a quarter of base size | Fig. 1 |
+| 1 screen | conditional SIS per batch, union at equal budget K | linear or monotone drift, rho <= 0.5, n >= 1000 | non-linear drift (recall 0.04 to 0.08, chance 0.03), rho >= 0.8, weak drift | Fig. 2 left, `screening_fsds/README.md` |
+| 2 FSDS on retained set | cross-fitted PermuCATE on the K retained columns | always runs (4x faster than on all p) | adds at most r*q/2 AUC over the retention indicator | Fig. 2 right |
+| 3 localise | rank features by importance | dominant drift features | weak sparse drift: AUPRC about 1 to 15x chance | Fig. 3, Section 5 |
+
+Why stage 2 cannot move the AUC: with retention rate r of the drift set, screening ratio q = K/p and within-set AUC W,
+AUC = r(1-q) + r*q*W + (1-r)(1-q)/2 = 0.5 + (r-q)/2 + r*q*(W-0.5), so the part FSDS controls (the last term) is at most r*q/2 (about 0.004 at r = 0.5, q = 0.05).
+
+## 1. Detection (Fig. 1)
+
+![detection](fig1_detection.png)
+
+Power at level 0.05, 30 replicates per shift ratio:
+
+|    sr |   Max |z| |   Higher criticism |   Sum of squares |   Oracle (knows D) |
+|------:|----------:|-------------------:|-----------------:|-------------------:|
+|  0    |      0    |               0    |             0    |               0.03 |
+|  0.25 |      0.13 |               0.3  |             0.33 |               0.57 |
+|  1    |      0.83 |               0.83 |             0.8  |               1    |
+|  4    |      0.97 |               1    |             0.93 |               1    |
+| 16    |      0.97 |               1    |             1    |               1    |
+
+Higher criticism matches or beats Max at the weakest non-null drift, as expected in the sparse-weak regime. The oracle (knows D) is the ceiling.
+
+## 2. Screening and the FSDS AUC decomposition (Fig. 2)
+
+![screening](fig2_screening.png)
+
+Recall of the drift support, p = 10000, K = 500, drift sd = 1.0 (mean over replicates):
+
+|             |   csis_union |   sis_union |
+|:------------|-------------:|------------:|
+| (0.2, 500)  |         0.46 |        0.42 |
+| (0.2, 1000) |         0.58 |        0.56 |
+| (0.2, 2000) |         0.63 |        0.56 |
+| (0.5, 500)  |         0.31 |        0.2  |
+| (0.5, 1000) |         0.52 |        0.23 |
+| (0.5, 2000) |         0.61 |        0.29 |
+| (0.8, 500)  |         0.15 |        0.06 |
+| (0.8, 1000) |         0.38 |        0.12 |
+| (0.8, 2000) |         0.52 |        0.15 |
+
+AUC of FSDS after screening versus the retention indicator alone (p = 10000, K = 500, mean over replicates):
+
+| method        |   fsds_auc |   mech_auc |
+|:--------------|-----------:|-----------:|
+| sis_union     |      0.595 |      0.592 |
+| csis_union    |      0.739 |      0.734 |
+| drift_aware   |      0.754 |      0.751 |
+| csis_np_union |      0.754 |      0.749 |
+
+## 3. What the screens cannot see
+
+* Non-linear drift: linear screens retain 4 to 8% of drifting coordinates (chance 3%); FSDS on their output is no better than no screening (0.50 to 0.53 vs 0.55 AUC).
+  A centred-square scan recovers the even shapes (recall 0.28) but is matched to that DGP. See `results/screening_fsds/README.md`.
+* Weak drift (sd = 0.2): all screens collapse to recall about 0.2 at K = 500.
+* Covariate-shift decoys: in the messy DGP 10% of features carry covariate shift only; the best screens pick them at 0.08 to 0.09 (chance 0.10), i.e. they are not fooled by covariate shift alone.
+
+## 4. Localisation, paired comparison (Fig. 3)
+
+![localisation](fig3_localisation.png)
+
+| setting | method | AUC | AUPRC lift (chance = 1) |
+|---|---|---|---|
+| clean_sr1 | PermuCATE (FSDS) | 0.503 | 1.4 |
+| clean_sr1 | SGShift (BIC, spec.) | 0.535 | 4.2 |
+| clean_sr1 | SGShift (BIC, misspec.) | 0.523 | 4.1 |
+| clean_sr1 | SGShift (lambda-free path) | 0.538 | 4.7 |
+| clean_sr1 | slope-change z | 0.621 | 14.7 |
+| messy_sr0.25 | PermuCATE (FSDS) | 0.519 | 1.3 |
+| messy_sr0.25 | SGShift (BIC, spec.) | 0.506 | 1.8 |
+| messy_sr0.25 | SGShift (BIC, misspec.) | 0.500 | 1.6 |
+| messy_sr0.25 | SGShift (lambda-free path) | 0.513 | 2.3 |
+| messy_sr0.25 | slope-change z | 0.556 | 2.2 |
+
+Paired differences, PermuCATE minus competitor (mean over 15 replicates, 95% t-interval):
+
+| setting | metric | vs SGShift path | vs slope-change z |
+|---|---|---|---|
+| clean x1 | AUC | -0.036 [-0.067, -0.004] | -0.119 [-0.164, -0.073] |
+| clean x1 | AUPRC lift | -3.388 [-6.019, -0.757] | -13.339 [-18.713, -7.965] |
+| messy x0.25 | AUC | +0.007 [-0.020, +0.034] | -0.037 [-0.076, +0.002] |
+| messy x0.25 | AUPRC lift | -0.959 [-2.506, +0.589] | -0.826 [-1.402, -0.250] |
+
+## 5. Dominant drift features (`results/dominant_features_scan.txt`)
+
+| setting | retained (lin screen): dominant / weak | retained (+ non-linear screen): dominant / weak | AUC of simple z: dominant / weak |
+|---|---|---|---|
+| no dominance, x1 | 0.13 / 0.10 | 0.27 / 0.17 | 0.60 / 0.64 |
+| 5 features x5, x1 | 0.60 / 0.06 | 0.77 / 0.10 | 0.81 / 0.57 |
+| 5 features x10, x1 | 0.67 / 0.06 | 0.83 / 0.06 | 0.84 / 0.52 |
+| 5 features x5, x0.25 | 0.53 / 0.06 | 0.73 / 0.09 | 0.69 / 0.53 |
+| 5 features x10, x0.25 | 0.60 / 0.06 | 0.80 / 0.05 | 0.72 / 0.50 |
+
+Caveat: a large loading itself implies a large marginal signal, so retention of dominant features is partly mechanical.
+
+## 6. Ceiling of any within-set ranker (`results/within_set_ceiling.txt`)
+
+Given the oracle candidate set, the simple |z| ranker reaches AUC 0.632 / 0.570 / 0.515 at shift x1 / x0.25 / x0.0625. This bounds what a second stage can gain at these sample sizes.
+
+## 7. Other benchmark families (summaries kept in their own files)
+
+* Messy DGP at p/n = 20 and 100 (concept plus covariate shift on 10% of features): covariate-shift detectors (FSL-Net, DataFix, domain RF) reach AUC 0.74 to 0.75 at p/n = 20 because the shift is also marginal;
+  PermuCATE, LOCO-R and SGShift stay near 0.50 to 0.53 (`ultrahigh_dim_summary.md`). Under pure concept drift (quant formulation) every method is at 0.50 by p/n >= 4 (`quant_concept_pn_scan.md`).
+* Real X with injected drift (TDSRec, PBMC3k, Isolet, MNIST, HAR, Bioresponse): PermuCATE 0.03 to 0.07 AUC below SGShift and z pooled; AUPRC vs SGShift not distinguishable (`results/realx_summary.md`, `results/tdsrec_report.md`).
+* Natural TDSRec day-to-day drift (click label): no detectable concept drift, no method beats random feature removal (`results/tdsrec/natural/summary.md`).
+
+## Scope and limits
+
+* Single DGP family (sparse weak non-linear drift on Gaussian-copula X), 5 to 30 replicates per cell; the grid and the non-linear run are toys, not a theorem.
+* The generic non-linear screen (finer-bin NIS, distance correlation) was only run in the messy p/n=10 setting (`screening_messy/summary.md`, DC-SIS recall 0.33 vs conditional SIS 0.52), not in the full grid.
+* Online-adaptation benchmarks (TDSRec) were not run and are outside this report.
+
+## Sources
+
+`detect_weak_shift/n750/results.csv`, `screening_fsds/grid/grid_{small,large}.csv`, `screening_fsds/fsds_p10000_decomp/*.csv`,
+`paired_attribution_ap/results.csv`, `dominant_features_scan.txt`, `within_set_ceiling.txt`, `screening_messy/summary.md`, `ultrahigh_dim_summary.md`, `quant_concept_pn_scan.md`.
