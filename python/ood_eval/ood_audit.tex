@@ -1,0 +1,104 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,hyperref,enumitem}
+\newtheorem{prop}{Proposition}
+\newcommand{\E}{\mathbb{E}}
+\title{OOD-Regularized Human Auditing for Judge and Model Evaluation\\\large A one-file prototype and its evidence}
+\author{}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We want to estimate the mean human-label score $\mu=\frac1N\sum_i Y_i$ of a pool of $N$ model or LLM-judge outputs under a human-audit budget $B$, when the pool is shifted away from the data on which the proxy was fitted.
+We use prediction-powered inference with a calibrated judge as proxy and a Poisson design whose inclusion probabilities are $\sqrt{\hat v(X)}$ tilted by an out-of-distribution (OOD) rank and mixed with the uniform design.
+The OOD score does \emph{not} reduce overall variance; it moves audits to shifted items. On five tabular benchmarks and three Chatbot-Arena judge/human pairs, this narrows the confidence interval (CI) of the top-20\% OOD subgroup by 10--30\%, equivalent to 15--30\% fewer audits for that subgroup, while overall width and nominal coverage are preserved.
+\end{abstract}
+
+\section{Estimator}
+Let $f_i$ be the proxy (calibrated judge) for item $i$, $r_i=Y_i-f_i$ the residual, and $\pi_i\in(0,1]$ known inclusion probabilities with $\xi_i\sim\mathrm{Bernoulli}(\pi_i)$ independent and $\E\sum_i\xi_i=B$. The IPW-PPI estimator is
+\begin{equation}
+\hat\mu=\frac1N\sum_{i=1}^N f_i+\frac1N\sum_{i=1}^N\frac{\xi_i\,(Y_i-f_i)}{\pi_i}.
+\label{eq:est}
+\end{equation}
+\begin{prop}
+For any proxy $f$ fixed before the audit, $\E\hat\mu=\mu$, $\mathrm{Var}(\hat\mu)=\frac1{N^2}\sum_i\frac{1-\pi_i}{\pi_i}r_i^2$, and $\hat V=\frac1{N^2}\sum_i\xi_i\frac{1-\pi_i}{\pi_i^2}r_i^2$ is an unbiased estimator of $\mathrm{Var}(\hat\mu)$.
+The same holds for any subgroup $G$ with $N$ replaced by $|G|$ and sums restricted to $G$.
+\end{prop}
+Unbiasedness comes from the known $\pi_i$, not from the quality of $f$ or of any OOD score; the proxy and the sampling weights only affect variance. The CI is $\hat\mu\pm z_{1-\alpha/2}\sqrt{\hat V}$ (Wald), which is asymptotic and can be slightly tight when the number of audited items in a subgroup is small.
+
+\section{Sampling design}
+\paragraph{Ingredients (all from history, none from pool labels).}
+(i) calibrated proxy $g(x,f)$: gradient boosting of $Y$ on $[X,f]$ fitted on audited history; (ii) $\hat v(x)$: random forest of the cross-fitted squared residual, $u_i=\sqrt{\hat v(X_i)+0.1\,\overline{\hat v}}$; (iii) OOD rank $\rho_i\in[0,1)$ of the cross-fitted domain-classifier probability $\Pr(\text{pool}\mid X_i)$, history versus pool.
+
+\paragraph{Weights.}
+\begin{equation}
+w_i=u_i\,(1+\lambda\rho_i),\qquad
+\pi_i=B\Big[\frac{\alpha}{N}+(1-\alpha)\frac{w_i}{\sum_j w_j}\Big],
+\label{eq:pi}
+\end{equation}
+followed by clipping to $[0.3\,B/N,\,1]$ and renormalization to $\sum\pi_i=B$. Default $\lambda=1$, $\alpha=0.5$.
+
+\paragraph{Why this form.}
+For a fixed budget, $\mathrm{Var}(\hat\mu)\approx N^{-2}\sum r_i^2/\pi_i$ is minimized by $\pi_i\propto|r_i|$, i.e.\ $\propto\sqrt{\E[r^2\mid x]}$, which $u_i$ estimates. History contains few shifted items, so $\hat v$ extrapolates poorly exactly where the pool is shifted; the factor $1+\lambda\rho_i$ is a prior that residuals are larger there.
+\begin{prop}[Worst-case cost of the mixture]
+Before clipping, $\pi_i\ge\alpha B/N$ and $\pi_i\ge(1-\alpha)\pi^{(w)}_i$, where $\pi^{(w)}\propto w$. Hence
+$\mathrm{Var}_\pi\le\alpha^{-1}\mathrm{Var}_{\mathrm{unif}}$ and $\mathrm{Var}_\pi\le(1-\alpha)^{-1}\mathrm{Var}_{\pi^{(w)}}$ (using $(1-\pi)/\pi\le1/\pi$).
+\end{prop}
+With $\alpha=0.5$ the CI width can be at most $\sqrt2\approx1.41\times$ the uniform design for any residual pattern, so a wrong OOD prior is bounded. This is the formal reason we mix in the uniform design: pure tilting ($\alpha=0$) starves low-OOD deciles (worst-decile coverage 0.61 on \texttt{bank} with $\lambda\ge4$).
+
+\section{Where the gains come from}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Proxy calibration} is the main lever for overall precision. On Arena, calibrating the judge on history cut CI width by 0.043 and terminal variance by $10^{-3}$ in 12/12 pools.
+\item \textbf{Estimator.} The running-average PAI path ignores the finite pool; the LURE estimator (Farquhar et al.) cuts terminal design variance from 0.0035 to 0.0023 ($-34\%$) at $B=50$ of $\approx150$ items, equal to SRS with finite-population correction.
+\item \textbf{Residual-variance weights $u_i$} give small gains where residuals are predictable (tabular benchmarks), none on Arena (binary judge disagreement is barely predictable from metadata).
+\item \textbf{OOD tilt} does not reduce overall variance by itself (on Arena the overall width ratio is 0.98--1.03) but raises the audit rate in the shifted tail to 1.1--1.7$\times$ and shrinks the subgroup CI.
+\item Negative results: PO-risk, MMD and MMD-LOCO row scores gave no reliable gain in the sampling score (Arena risk-model MSE 0.2333 $\to$ 0.2349 with PO; with 100 audits per wave the PO pseudo-outcome learner is too noisy and lags the drift).
+\end{itemize}
+
+\section{Evidence}
+Budget 200 (tabular, 300 replications) or 40 (Arena, prompt-length shift, pools of 138--163, 500 replications). Width ratios are against uniform PPI with the same proxy; ``top-20\%'' is the 20\% of pool items with highest OOD rank.
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{lccccc}\toprule
+Design & top-20\% w. & overall w. & audits top-20\% & top-20\% cov. & worst-dec. cov.\\\midrule
+Uniform PPI (tabular)           & 1.00 & 1.00 & 40 & 0.947 & 0.890\\
+$\lambda{=}1,\alpha{=}0$        & 0.62--0.89 & 0.79--0.96 & 44--69 & 0.939 & 0.859\\
+$\lambda{=}1,\alpha{=}0.5$      & 0.75--0.92 & 0.87--0.97 & 42--54 & 0.940 & 0.881\\
+$\lambda{=}4,\alpha{=}0.5$      & 0.69--0.87 & 0.86--0.99 & 47--60 & 0.937 & 0.861\\
+Uniform PPI (Arena)             & 1.00 & 1.00 & 8 & 0.928 & 0.831\\
+$\lambda{=}1,\alpha{=}0$ (Arena)  & 0.80--0.88 & 1.00--1.03 & 10 & 0.935 & 0.815\\
+$\lambda{=}1,\alpha{=}0.5$ (Arena)  & 0.87--0.93 & 0.98--1.01 & 9 & 0.922 & 0.818\\
+$\lambda{=}4,\alpha{=}0.5$ (Arena)  & 0.81--0.86 & 1.00--1.03 & 10 & 0.938 & 0.819\\
+\bottomrule\end{tabular}
+\caption{Ranges over datasets (tabular: adult, bank, electricity, magic, california; Arena: three model pairs $\times$ two judges); coverage columns are means over datasets, MC s.e.\ $\approx0.013$. The overall-width reduction on tabular data (0.79--0.99) comes from the $\sqrt{\hat v}$ weights, not from OOD.}
+\end{table}
+The no-proxy SRS baseline has top-20\% width $1.05$--$2.29\times$ and Arena worst-decile coverage $0.37$--$0.59$. When the proxy and $\hat v$ are trained only on the low-OOD half (never seeing the shifted half), the same ordering holds: top-20\% width of $\sqrt{\hat v}$ alone is 0.83--0.98 versus 0.66--0.81 with $\lambda=4,\alpha=0$.
+
+\section{Economic argument}
+CI width scales as $n^{-1/2}$, so a width ratio $r<1$ is worth the audit fraction $s=1-r^2$ for the subgroup. Matching the uniform design's top-20\% width by log-log interpolation of the width-versus-budget curve gives:
+\begin{table}[h]\centering\small
+\begin{tabular}{lccc}\toprule
+Setting & $\lambda{=}1,\alpha{=}0.5$ & $\lambda{=}1,\alpha{=}0.3$ & $\lambda{=}4,\alpha{=}0.5$\\\midrule
+Tabular, 5 datasets $\times$ 3 budgets & 22\% (15--39) & 27\% (16--48) & 31\% (23--48)\\
+Tabular, proxy trained on low-OOD only & 20\% (16--29) & 25\% (20--37) & 29\% (24--40)\\
+Arena, prompt-length shift & 9\% (2--16) & 14\% (8--19) & 19\% (13--24)\\\bottomrule
+\end{tabular}
+\caption{Fraction of audits saved to reach the same top-20\% OOD CI width (mean and range).}
+\end{table}
+If a human label costs $c$, a budget $n$ and fraction $s$ saved gives a per-round saving $s\,n\,c$ on the shifted subgroup (e.g.\ $n{=}2000$, $c{=}\$2$, $s{=}0.25$: \$1000). Overall precision is unchanged, so no saving should be claimed for the whole-pool estimate.
+
+\section{Coverage}
+Coverage is design-based and does not rely on the OOD score being informative. Observed (nominal 0.95, tabular, mean over datasets and budgets 100/200/400): overall 0.944--0.948 and top-20\% OOD 0.937--0.943 for the recommended designs (uniform 0.947); on Arena 0.94--0.95 overall and 0.91--0.92 in the top-20\% (with pools of $\approx$150 the Wald interval is tight; uniform PPI is as low as 0.71 there). Worst-decile coverage falls by 0.01--0.02 relative to uniform with $\alpha=0.5$ and more with larger $\lambda$ or smaller $\alpha$, because that decile receives fewer audits.
+
+\section{Usage and limitations}
+{\footnotesize\begin{verbatim}
+python ood_audit.py plan --history h.csv --pool p.csv --features a b c \
+       --judge f --label y --budget 200 --out plan.csv    # audit=True -> humans
+python ood_audit.py estimate --plan plan.csv --labels audited.csv --label y
+python ood_audit.py selftest   # sanity check
+\end{verbatim}}
+\textbf{Limits.} (1) Gains are for the shifted subgroup, not the whole pool. (2) The OOD prior only helps if shifted items are harder for the judge; on Arena the correlation between OOD score and squared residual is $|\rho|\le0.2$ with mixed sign, hence the small 9--19\% savings. (3) Wald intervals are asymptotic; use $\ge$30 audited items per reported subgroup. (4) The proxy and $\hat v$ must be fitted before the audit on history only. (5) The Arena pools are small (138--163 items), so those numbers are an indication, not a benchmark.
+
+\paragraph{Reproducibility.} Tabular: \texttt{python/ood\_eval/realdata.py --mode subgroup}. Arena: \texttt{python/llm\_eval/} (\texttt{run\_arena.py}, \texttt{arena\_ood\_subgroup.py}, \texttt{run\_fsds.py}). Result CSVs are committed.
+\end{document}
