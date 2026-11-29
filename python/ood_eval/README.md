@@ -53,3 +53,17 @@ Task: a HistGradientBoosting model is trained on a source slice, the pool is a s
 Audits saved to match SRS's width at 200 audits (`hist_savings.csv`): ActiveInf-v 22% / 48% / 50% / 42% / 53%; PPI[All] 7% / 17% / 33% / 32% / 40%.
 Coverage stays 0.92-0.97 at 95%; mean calibration gap over {50,80,90,95,99}% is 0.012-0.016 vs 0.020 for SRS.
 Adding OOD / DC on top of Ctx changes width by <=0.01; the gain of `All` over `Ctx` comes from the model's own confidence/prediction (Judge). The OOD regulariser does not help estimation.
+
+### PPI + OOD allocation with the historical proxy (`--mode hist`, 300 reps)
+
+Same 1000-item historical proxy, K=10 OOD strata, budgets 100-800. 95% CI width vs SRS at budget 200:
+
+| | adult | bank | california | electricity | magic |
+|---|---|---|---|---|---|
+| PPI[All] (SRS correction) | 0.96 | 0.91 | 0.82 | 0.82 | 0.76 |
+| Neyman on OOD strata | 0.96 | 0.89 | 0.83 | 0.81 | 0.77 |
+| OOD lambda=0.1 / 0.5 on OOD strata | same (+-0.02) | same | same | same | same |
+| OOD lambda=1.0 | 1.2-3.8x | | | | |
+| ActiveInf-v (Poisson, p ~ sqrt(v(X))) | 0.88 | 0.72 | 0.74 | 0.76 | 0.68 |
+
+OOD-strata allocation = PPI[All] (OOD does not explain residual variance here); lambda <= 0.5 costs nothing and moves the top-20%-OOD audit share from 0.20 to 0.20-0.29; lambda = 1 sends ~88% of audits to the top strata and widens the CI. Coverage 0.947-0.949 for all lambda <= 0.5. The gain over PPI comes from sampling probabilities driven by the learned variance model v(X) (ActiveInf-v); coarse strata on v(X) do not reproduce it.

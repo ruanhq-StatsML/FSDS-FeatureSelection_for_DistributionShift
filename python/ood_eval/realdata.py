@@ -261,11 +261,12 @@ def hist_setup(data, n_hist=1000, seed=0):
                             Xa[h], y[h], cv=KFold(5, shuffle=True, random_state=seed))
     v = RandomForestRegressor(200, min_samples_leaf=10, random_state=seed, n_jobs=1).fit(Xa[h], (y[h] - oof) ** 2)
     vh = np.clip(v.predict(Xa[ev]), 0, None)
-    return ev, out, np.sqrt(vh + 0.1 * vh.mean() + 1e-12)
+    return ev, out, np.sqrt(vh + 0.1 * vh.mean() + 1e-12), s[ev]
 
 
-def hist_rep(name, seed, y, ev, proxies, u_v, budgets):
+def hist_rep(name, seed, y, ev, proxies, u_v, ood, budgets, K=10):
     from types import SimpleNamespace
+    from .active_eval import Plan
     ye, N = y[ev], len(ev)
     truth = ye.mean()
     rng = np.random.default_rng(seed)
@@ -282,6 +283,17 @@ def hist_rep(name, seed, y, ev, proxies, u_v, budgets):
                 row["iscore"] = (hi - lo) + 2 / a * max(lo - truth, 0) + 2 / a * max(truth - hi, 0)
         rows.append(row)
 
+    order = np.argsort(ood, kind="stable")
+    groups = [rng.permutation(g) for g in np.array_split(order, K)]
+    o = np.array([ood[g].mean() for g in groups])
+    o = (o - o.min()) / max(np.ptp(o), 1e-12)
+    planK = Plan(N, groups, groups, np.array([], int), np.array([]), proxies["All"], "hist", {}, 
+                 np.array([np.mean(u_v[g] ** 2) for g in groups]), float(np.mean(u_v ** 2)), o,
+                 np.array([len(g) for g in groups]))
+    gv = [rng.permutation(g) for g in np.array_split(np.argsort(u_v, kind="stable"), K)]
+    planV = Plan(N, gv, gv, np.array([], int), np.array([]), proxies["All"], "hist", {},
+                 np.array([np.mean(u_v[g] ** 2) for g in gv]), float(np.mean(u_v ** 2)), np.zeros(K),
+                 np.array([len(g) for g in gv]))
     for B in budgets:
         idx = rng.choice(N, B, replace=False)
         fpc = 1 - B / N
@@ -291,6 +303,14 @@ def hist_rep(name, seed, y, ev, proxies, u_v, budgets):
             rec(f"PPI[{k}]", B, f.mean() + r.mean(), np.sqrt(fpc * r.var(ddof=1) / B), B - 1, B)
         pl = SimpleNamespace(proxy=proxies["All"], pools=[np.arange(N)], idx_p=np.array([], int), y_p=np.array([]), N=N)
         rec("ActiveInf-v[All]", B, *active_inf(pl, ye, B, rng, u_v)[:3], B)
+        for m, lam, mode in [("Strat-prop", 0.0, "prop"), ("Neyman", 0.0, "acq"), ("OOD l=0.1", 0.1, "acq"),
+                             ("OOD l=0.5", 0.5, "acq"), ("OOD l=1.0", 1.0, "acq")]:
+            cnt = allocate(planK, B, lam, mode)
+            r = finish(planK, lambda i: ye[i], cnt)
+            rec(f"{m}[OOD strata]", B, r["estimate"], r["se"], r["df"], B)
+            rows[-1]["top20"] = float(cnt[-2:].sum() / B)
+        r = finish(planV, lambda i: ye[i], allocate(planV, B, 0.0, "acq"))
+        rec("Neyman[v strata]", B, r["estimate"], r["se"], r["df"], B)
     return rows
 
 
@@ -298,11 +318,11 @@ def main_hist(a):
     rows, abl = [], []
     for name in a.datasets:
         data = load(name)
-        ev, proxies, u_v = hist_setup(data, a.n_hist)
+        ev, proxies, u_v, ood = hist_setup(data, a.n_hist)
         ye = data[2][ev]
         for k, f in proxies.items():
             abl.append(dict(dataset=name, features=k, resid_var=float(np.var(ye - f)), var_y=float(ye.var())))
-        res = Parallel(n_jobs=a.jobs)(delayed(hist_rep)(name, s, data[2], ev, proxies, u_v, [50, 100, 200, 400, 800])
+        res = Parallel(n_jobs=a.jobs)(delayed(hist_rep)(name, s, data[2], ev, proxies, u_v, ood, [100, 200, 400, 800])
                                       for s in range(a.reps))
         rows += [r for rs in res for r in rs]
         print(name, "done", flush=True)
