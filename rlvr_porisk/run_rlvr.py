@@ -43,6 +43,7 @@ from fsds_porisk_rf import (  # noqa: E402
     rf_classifier,
     rf_regressor,
 )
+from porisk_shap import explain_po_regression, summary_row  # noqa: E402
 from tasks import LETTERS, build_pair  # noqa: E402
 
 
@@ -195,6 +196,17 @@ def refresh_weights(arm, policy, data, feats, rng, args, log):
             "vimp": {feats["names"][j]: float(fs["vimp"][j]) for j in order[:8]},
             "mean_tau_A": float(tau.mean()),
         })
+        if getattr(args, "shap_monitor", False):
+            t1 = time.perf_counter()
+            res = explain_po_regression(
+                X, Y, W, names=feats["names"], seed=args.seed, cfg=cfg, n_null=args.shap_null,
+                vimp=fs["vimp"], prev=getattr(refresh_weights, "_shap_prev", None),
+            )
+            refresh_weights._shap_prev = res
+            info["shap"] = summary_row(res)
+            info["shap"]["top_features_shap_tau"] = {
+                feats["names"][j]: float(res["share"][j]) for j in res["rank"][:8]}
+            info["shap_seconds"] = time.perf_counter() - t1
     q = _mix(w, args.uniform_mix)
     info.update({"fsds_seconds": time.perf_counter() - t0, "ess_frac": float(1.0 / np.sum(q ** 2) / len(q))})
     log.append(info)
@@ -231,6 +243,9 @@ def main():
     ap.add_argument("--n_perm", type=int, default=10)
     ap.add_argument("--rf_trees", type=int, default=100)
     ap.add_argument("--top_k", type=int, default=8)
+    ap.add_argument("--shap_monitor", action="store_true",
+                    help="log SHAP of the PO pseudo-outcome regression at each refresh (porisk arm)")
+    ap.add_argument("--shap_null", type=int, default=9)
     ap.add_argument("--eps", type=float, default=0.05)
     ap.add_argument("--uniform_mix", type=float, default=0.2)
     ap.add_argument("--seed", type=int, default=0)
@@ -271,16 +286,22 @@ def main():
     evaluate(policy, data, 0, curve, t_start, train_wall)
     for step in range(1, args.steps + 1):
         t0 = time.perf_counter()
+        skip = 0.0
         if args.arm != "uniform" and (step - 1) % args.refresh_every == 0:
             q = refresh_weights(args.arm, policy, data, feats, rng, args, fsds_log)
             last = fsds_log[-1]
+            skip = last.get("shap_seconds", 0.0)
             print(f"[fsds] step {step - 1} " + " ".join(
                 f"{k}={v:.3f}" for k, v in last.items() if isinstance(v, float)), flush=True)
+            if "shap" in last:
+                sh = last["shap"]
+                print(f"[shap] status={sh['status']} po_r2={sh['po_r2']:.3f} stab={sh['rank_stability']:.2f} "
+                      f"n_sig={sh['n_significant']} top={sh['top']}", flush=True)
             if "selected" in last:
                 print(f"[fsds] selected={last['selected']}", flush=True)
         idx = rng.choice(len(q), size=args.batch, replace=False, p=q)
         stats = policy.grpo_step([data["train_A"][i] for i in idx], args.group, args.temperature)
-        train_wall += time.perf_counter() - t0
+        train_wall += time.perf_counter() - t0 - skip
         stats.update(step=step, wall=time.perf_counter() - t_start, train_wall=train_wall)
         train_log.append(stats)
         if step % 5 == 0:
