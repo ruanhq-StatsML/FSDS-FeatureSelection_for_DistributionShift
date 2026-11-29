@@ -344,18 +344,82 @@ def main_hist(a):
     return summ
 
 
+def _probs(u, B, N):
+    pi = B * u / u.sum()
+    pmin = 0.3 * B / N
+    for _ in range(30):
+        pi = np.clip(pi * B / pi.sum(), pmin, 1.0)
+    return pi
+
+
+def subgroup_rep(name, seed, y, ev, proxies, u_v, ood, budgets):
+    """Coverage of subgroup CIs (OOD deciles, top-20% OOD, overall) under IPW-PPI Poisson designs."""
+    ye, N = y[ev], len(ev)
+    f = proxies["All"]
+    rk = np.argsort(np.argsort(ood)) / N
+    groups = {"all": np.arange(N), "top20": np.where(rk >= 0.8)[0]}
+    groups.update({f"d{k}": np.where((rk >= k / 10) & (rk < (k + 1) / 10))[0] for k in range(10)})
+    truth = {g: ye[ix].mean() for g, ix in groups.items()}
+    designs = {"SRS (no proxy)": (np.ones(N), np.zeros(N)), "PPI uniform": (np.ones(N), f), "PPI sqrt(v)": (u_v, f)}
+    for lam in (1, 4, 16):
+        designs[f"PPI sqrt(v)*(1+{lam}*ood)"] = (u_v * (1 + lam * rk), f)
+    designs["PPI uniform*(1+4*ood)"] = (1 + 4 * rk, f)
+    rng = np.random.default_rng(seed)
+    rows = []
+    for B in budgets:
+        for m, (u, fm) in designs.items():
+            pi = _probs(u, B, N)
+            xi = rng.random(N) < pi
+            r = np.where(xi, ye - fm, 0.0)
+            row = dict(dataset=name, seed=seed, budget=B, method=m)
+            for g, ix in groups.items():
+                Ng = len(ix)
+                est = fm[ix].mean() + np.sum(r[ix] / pi[ix]) / Ng
+                se = np.sqrt(np.sum(xi[ix] * (1 - pi[ix]) / pi[ix] ** 2 * r[ix] ** 2)) / Ng
+                lo, hi = est - 1.96 * se, est + 1.96 * se
+                row[f"cov_{g}"], row[f"w_{g}"], row[f"err_{g}"] = float(lo <= truth[g] <= hi), hi - lo, est - truth[g]
+                row[f"n_{g}"] = int(xi[ix].sum())
+            rows.append(row)
+    return rows
+
+
+def main_subgroup(a):
+    rows = []
+    for name in a.datasets:
+        data = load(name)
+        ev, proxies, u_v, ood = hist_setup(data, a.n_hist)
+        res = Parallel(n_jobs=a.jobs)(delayed(subgroup_rep)(name, s, data[2], ev, proxies, u_v, ood, [100, 200, 400])
+                                      for s in range(a.reps))
+        rows += [r for rs in res for r in rs]
+    df = pd.DataFrame(rows)
+    dec = [f"cov_d{k}" for k in range(10)]
+    df["cov_min_decile"] = df[dec].min(axis=1)
+    g = df.groupby(["dataset", "budget", "method"], sort=False)
+    out = g.agg(cov_all=("cov_all", "mean"), w_all=("w_all", "mean"), cov_top20=("cov_top20", "mean"),
+                w_top20=("w_top20", "mean"), rmse_top20=("err_top20", lambda e: np.sqrt((e ** 2).mean())),
+                n_top20=("n_top20", "mean"), **{f"cov_d{k}": (f"cov_d{k}", "mean") for k in range(10)}).reset_index()
+    out["cov_worst_decile"] = out[dec].min(axis=1)
+    base = out[out.method == "PPI uniform"].set_index(["dataset", "budget"])["w_top20"]
+    out["w_top20_vs_uniform"] = [r.w_top20 / base.loc[(r.dataset, r.budget)] for r in out.itertuples()]
+    out.round(3).to_csv(os.path.join(a.out, "subgroup_summary.csv"), index=False)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--reps", type=int, default=300)
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--datasets", nargs="+", default=["adult", "bank", "electricity", "magic", "california"])
     ap.add_argument("--out", default="results_ood_real")
-    ap.add_argument("--mode", choices=["pilot", "hist"], default="pilot")
+    ap.add_argument("--mode", choices=["pilot", "hist", "subgroup"], default="pilot")
     ap.add_argument("--n-hist", type=int, default=1000)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     if a.mode == "hist":
         main_hist(a)
+        return
+    if a.mode == "subgroup":
+        main_subgroup(a)
         return
     rows = []
     for name in a.datasets:

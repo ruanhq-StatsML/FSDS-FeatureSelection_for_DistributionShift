@@ -81,3 +81,18 @@ Poisson sampling with p_i proportional to w_i, IPW-PPI estimator.
 | (1 + 4*ood_rank) only | 1.08 | 0.94 | 0.86 | 0.92 | 0.82 |
 
 Spearman(OOD score, |residual|) is -0.18 to 0.26 across the five datasets, vs 0.44-0.82 for sqrt(v(X)): the OOD score barely predicts where the proxy is wrong, so tilting weights toward it only costs variance (0.01-0.06 width at tilt 0.5-1). Coverage stays 0.94-0.95. Use it as a "more audits on high-drift items" constraint, not as a variance reducer.
+
+### OOD weight and coverage of the high-OOD subgroup (`--mode subgroup`, budget 200, 300 reps)
+
+Poisson sampling p_i ~ w_i, IPW-PPI estimator, normal CI, hist proxy. Targets: overall mean, top-20% OOD mean, each OOD decile mean.
+
+| w_i | audits in top-20% OOD (of ~40 under uniform) | top-20% CI width vs PPI uniform | overall width vs PPI uniform | top-20% coverage |
+|---|---|---|---|---|
+| uniform | 40 | 1.00 | 1.00 | 0.94-0.96 |
+| sqrt(v) | 35-56 | 0.70-1.00 | 0.77-0.98 | 0.94-0.97 |
+| sqrt(v) * (1 + 1*ood) | 44-68 | 0.61-0.86 | 0.80-1.00 | 0.91-0.96 |
+| sqrt(v) * (1 + 4*ood) | 54-78 | 0.55-0.78 | 0.83-1.00 | 0.92-0.96 |
+| uniform * (1 + 4*ood) | 61 | 0.77-0.82 | 1.01-1.13 | 0.94-0.96 |
+| SRS, no proxy | 40 | 1.08-2.26 | 1.15-1.62 | 0.90-0.93 |
+
+(ranges over adult / bank / california / electricity / magic.) The OOD tilt puts 1.4-2x more audits on the high-OOD items and narrows their CI by 15-45%, with overall coverage 0.91-0.97 and overall width within about +-5% of sqrt(v) alone. Caveat: strong tilt (>=4) starves the lowest-OOD deciles; worst-decile coverage drops from 0.82-0.93 to 0.61-0.70 on bank (normal CI with ~10 audits per decile). Tilt 1-4 with a minimum per-item probability is the usable range.
