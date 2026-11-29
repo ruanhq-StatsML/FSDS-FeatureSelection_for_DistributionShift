@@ -1,0 +1,7 @@
+dataset,pool,domain_auc,ood_resid_corr
+flash/gpt-4o-mini,163,0.467,0.007
+flash/gpt-5.2,163,0.467,-0.028
+pro/gpt-4o-mini,138,0.569,-0.121
+pro/gpt-5.2,138,0.569,-0.118
+qwen/gpt-4o-mini,138,0.466,-0.031
+qwen/gpt-5.2,138,0.466,0.048
