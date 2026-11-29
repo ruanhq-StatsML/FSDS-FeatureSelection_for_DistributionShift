@@ -32,3 +32,12 @@ Same picture under prompt-length shift (domain AUC = 1.0): top-20% width 0.83-0.
 Effect size is modest because pools are tiny (138-163 items) and the unreliable part of the judge is not tied to OOD-ness.
 
 `model_registry_class.py`, `benchmark_config.py`, `ood_vimp_wrapper.py` were not used by this track (the arena path never imports them; `model_registry_class.py` has undefined names in its VIMP closures and a package-relative `.utils` import).
+
+## Follow-up: estimator choice and PO-risk as a sampling score
+
+`run_fsds.py` (new flags `--order`, `--judge-drift`) compares QCut with QCut + {legacy RF domain score, RF, MMD, MMD-LOCO, PO, all}. PO = historical pseudo-outcome score: DR-learned change of E[(y-f)^2 | x] between the labelled reference and the previous audited wave.
+
+- LURE vs PAI estimator (`estimator_ablation.py results/arena`): same sampling path, terminal design variance 0.00350 -> 0.00232 (-34%) for QCut, equal to SRS with finite-population correction (0.00237). PAI's running average ignores the finite pool; at B=50 of ~150 items this is the largest free gain after judge calibration.
+- Arena (`results/fsds_arena_*`): PO and all FSDS scores give no gain (risk-model MSE 0.2333 -> 0.2349 with PO; Spearman(PO, loss) = -0.03).
+- UCI with covariate shift + synthetic judge calibration fault (`results/fsds_uci_drift`, adult/magic/spambase, wave 2-4), risk-model MSE for the current pool: QCut 0.0400, +RF 0.0344, +PO 0.0378, +FSDS 0.0329; terminal variance at B=100: QCut 9.10e-4, +RF 8.58e-4, +PO 8.94e-4, +FSDS 8.42e-4 (oracle 5.45e-4). PO helps in the last wave on magic (0.057 -> 0.046) and spambase (0.074 -> 0.063) but not on adult (propensity overlap 0.32).
+- Pure judge drift without covariate shift (`results/fsds_uci_iid_drift`): domain AUC 0.50, RF score blind (rho -0.06); PO rho 0.09 but risk-MSE unchanged (0.0277 vs 0.0280). With 100 audits per wave PO is too noisy to help.

@@ -6,7 +6,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 from sklearn.ensemble import RandomForestRegressor
 from benchmark import DATASETS, prepare_pools
-from run_arena import PAIRS,JUDGES,load_pair,calibrate_binary
+from run_arena import PAIRS,JUDGES,load_pair,calibrate_binary,reorder
 from ood_ppi import domain_ood_score
 from trajectory_benchmark import qcut
 from path_eval import evaluate_pool,write_results
@@ -64,7 +64,7 @@ def run_uci(a):
     r=Replay(a)
     for di,name in enumerate(a.datasets):
         pastX,pastL=[],[];prev_x=prev_l=None
-        for info,f,sigma,legacy,y,_,ids,extra in prepare_pools(name,Path(a.data_dir),4,600,a.seed,a.scenario,'accuracy',0.,include_fsds=True):
+        for info,f,sigma,legacy,y,_,ids,extra in prepare_pools(name,Path(a.data_dir),4,600,a.seed,a.scenario,'accuracy',a.judge_drift,include_fsds=True):
             w=info['wave'];X0,X1=extra['X_ref'],extra['X_new'];L=(y-f)**2
             d=domain_scores(X0,X1,a.seed+w,ntree=a.ntree,max_n=a.mmd_max_n)
             po=historical_po_score(extra['po_X_ref'],extra['po_L_ref'],prev_x,prev_l,X1,a.seed+w,ntree=a.ntree)
@@ -80,7 +80,7 @@ def run_uci(a):
 def run_arena(a):
     r=Replay(a);names=['prompt_len','claude_len','other_len','len_diff','turns','is_code','english','claude_first']
     for pi,pair in enumerate(PAIRS):
-        df,X,y=load_pair(Path(a.data_dir),pair);N=len(y);ref,initial,*waves=np.split(np.arange(N),[int(.25*N),int(.5*N),int(.75*N)])
+        df,X,y=reorder(*load_pair(Path(a.data_dir),pair),a.order);N=len(y);ref,initial,*waves=np.split(np.arange(N),[int(.25*N),int(.5*N),int(.75*N)])
         pools=[initial,*waves];domain=[]
         for w,idx in enumerate(pools):
             d=domain_scores(X[ref],X[idx],a.seed+pi+w,ntree=a.ntree,max_n=a.mmd_max_n);legacy,_,_=domain_ood_score(X[ref],X[idx],seed=a.seed+pi+w);domain.append((d,legacy));r.attribution(pair,w,d,names)
@@ -101,6 +101,6 @@ def run_arena(a):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--source',choices=['uci','arena'],default='uci');p.add_argument('--data-dir');p.add_argument('--out');p.add_argument('--datasets',nargs='+',choices=list(DATASETS),default=list(DATASETS));p.add_argument('--budget',type=int);p.add_argument('--repeats',type=int,default=30);p.add_argument('--seed',type=int,default=2026);p.add_argument('--eps',type=float,default=.25);p.add_argument('--scenario',choices=['drift','iid'],default='drift');p.add_argument('--ntree',type=int,default=150);p.add_argument('--mmd-max-n',type=int,default=120);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--judge-drift',type=float,default=0.);p.add_argument('--order',default='time');p.add_argument('--source',choices=['uci','arena'],default='uci');p.add_argument('--data-dir');p.add_argument('--out');p.add_argument('--datasets',nargs='+',choices=list(DATASETS),default=list(DATASETS));p.add_argument('--budget',type=int);p.add_argument('--repeats',type=int,default=30);p.add_argument('--seed',type=int,default=2026);p.add_argument('--eps',type=float,default=.25);p.add_argument('--scenario',choices=['drift','iid'],default='drift');p.add_argument('--ntree',type=int,default=150);p.add_argument('--mmd-max-n',type=int,default=120);a=p.parse_args()
     a.budget=a.budget or (100 if a.source=='uci' else 50);a.data_dir=a.data_dir or f'data/{a.source}';a.out=a.out or f'results/{a.source}'
     (run_uci if a.source=='uci' else run_arena)(a)
