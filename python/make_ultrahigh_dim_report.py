@@ -112,19 +112,20 @@ def fig_localisation(
     fig, axs = plt.subplots(1, 2, figsize=(9.6, 3.6))
     stat = {}
     for ax, col, ttl, ref in ((axs[0], "auc", "AUC over all p", 0.5), (axs[1], "lift", "AUPRC lift over chance", 1.0)):
-        w = 0.38
+        w = 0.76 / len(sets)
+        alphas = {2: [1.0, 0.45], 3: [1.0, 0.6, 0.3]}[len(sets)]
         for k, st in enumerate(sets):
             g = d[d.setting == st]
             for i, m in enumerate(LAB):
                 mu, se = mean_se(g[g.method == m][col])
                 stat[(st, m, col)] = (mu, se)
                 ax.bar(
-                    i + (k - 0.5) * w,
+                    i + (k - (len(sets) - 1) / 2) * w,
                     mu,
                     w,
                     yerr=se,
                     color=COL[m],
-                    alpha=1.0 if k == 0 else 0.45,
+                    alpha=alphas[k],
                     capsize=2,
                     ecolor="k",
                     error_kw={"lw": 0.8},
@@ -174,8 +175,19 @@ def main():
         (0.45, 0.85),
         "solid = x1, light = x0.25 (15 paired reps, +-1 s.e.)",
     )
+    stat3, pv3 = fig_localisation(
+        "paired_attribution_nl",
+        ("nl_sr1", "nl_sr0.25", "nl_sr4"),
+        "fig5_localisation_nonlinear.png",
+        "Third DGP (highly non-linear: oscillating terms, products): all methods near chance",
+        (0.45, 0.65),
+        "solid = x1, medium = x0.25, light = x4 (15 paired reps, +-1 s.e.)",
+    )
     f = lambda st, m, c: f"{stat[(st, m, c)][0]:.3f}"  # noqa: E731
     f2 = lambda st, m, c: f"{stat2[(st, m, c)][0]:.3f}"  # noqa: E731
+    f3 = lambda st, m, c: f"{stat3[(st, m, c)][0]:.3f}"  # noqa: E731
+    fl3 = lambda st, m: f"{stat3[(st, m, 'lift')][0]:.1f}"  # noqa: E731
+    ci3 = lambda st, c, b: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*pv3[(st, c, b)])  # noqa: E731
     fl2 = lambda st, m: f"{stat2[(st, m, 'lift')][0]:.1f}"  # noqa: E731
     ci2 = lambda st, c, b: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*pv2[(st, c, b)])  # noqa: E731
     fl = lambda st, m: f"{stat[(st, m, 'lift')][0]:.1f}"  # noqa: E731
@@ -199,6 +211,9 @@ Setting unless stated: p = 10000 to 50000 features, n = 500 to 2000 per batch, n
 5. **On a second DGP (AR(1) design, linear coefficient drift, Gaussian noise) the ordering is more extreme.** SGShift localises well
    (AUC {f2('ar1_sr1', 'sgshift_path', 'auc')}, AUPRC {fl2('ar1_sr1', 'sgshift_path')}x chance at x1) and PermuCATE stays at chance (AUC {f2('ar1_sr1', 'permucate', 'auc')}, {fl2('ar1_sr1', 'permucate')}x).
    This DGP matches SGShift's linear working model by construction, so read it as a boundary check, not as a general ranking (Section 4b).
+
+6. **On a highly non-linear DGP nobody localises** (oscillating signal terms plus products; Section 4c). At x1 every method is within 0.04 of AUC 0.5,
+   PermuCATE ties SGShift on AUC and AUPRC, and only the slope-change z is slightly above chance (AUC {f3('nl_sr1', 'zscore', 'auc')} at x1, {f3('nl_sr4', 'zscore', 'auc')} at x4). The PermuCATE advantage one might expect from a non-parametric outcome model does not appear at n = 750.
 
 ## Pipeline, stage by stage
 
@@ -286,6 +301,43 @@ Reading: here AUPRC is not low for the L1 methods, because a linear working mode
 PermuCATE with random-forest outcome models cannot learn a 75-sparse linear signal in 15000 columns at n = 750, so its importance is uninformative (same failure as in the first DGP).
 Taken with Section 4, SGShift is at or above PermuCATE in both DGPs; the margin is small when the drift is non-linear and weak, and very large when it is linear.
 
+## 4c. Third DGP: highly non-linear drift (Fig. 5)
+
+Same AR(1) design, signal-set size (75), drift-set size (38), n, p and replicates as 4b, but each signal column enters through an oscillating term amp*cos(w x + phi), w = 2 or 3
+(nearly orthogonal to x and x^2) plus random pairwise products. Drift in half of the signal columns is a phase flip or a frequency change (2 <-> 3), and the products involving a drifting column are removed,
+so the marginal linear and quadratic slopes barely move. Settings `nl_sr1`, `nl_sr0.25`, `nl_sr4` in `paired_attribution.py` (the x4 setting is added because nothing is visible at x1).
+
+![localisation nonlinear](fig5_localisation_nonlinear.png)
+
+| method | AUC x0.25 | AUC x1 | AUC x4 | AUPRC lift x0.25 | AUPRC lift x1 | AUPRC lift x4 |
+|---|---|---|---|---|---|---|
+"""
+        + "\n".join(
+            f"| {LAB[m]} | "
+            + " | ".join(f3(st, m, "auc") for st in ("nl_sr0.25", "nl_sr1", "nl_sr4"))
+            + " | "
+            + " | ".join(fl3(st, m) for st in ("nl_sr0.25", "nl_sr1", "nl_sr4"))
+            + " |"
+            for m in LAB
+        )
+        + f"""
+
+Paired differences, PermuCATE minus competitor (15 replicates, 95% t-interval):
+
+| setting | metric | vs SGShift path | vs slope-change z |
+|---|---|---|---|
+"""
+        + "\n".join(
+            f"| {nm} | {lab} | {ci3(st, c, 'sgshift_path')} | {ci3(st, c, 'zscore')} |"
+            for st, nm in (("nl_sr0.25", "x0.25"), ("nl_sr1", "x1"), ("nl_sr4", "x4"))
+            for c, lab in (("auc", "AUC"), ("lift", "AUPRC lift"))
+        )
+        + """
+
+Reading: with oscillating, nearly marginal-free drift at n = 750 and p = 15000, no method has usable power to localise; AUPRC lift is at most about 5x chance for every method, in line with the low-AUPRC expectation.
+PermuCATE is not distinguishable from SGShift (all intervals include 0 on AUPRC; AUC differences within about 0.03), and the slope-change z is the only method with a consistent, small AUC gain at x1 and x4.
+Its edge is probably the quadratic term catching part of the frequency-2 change; this was not isolated. Untested here: larger n, a flexible non-linear screen, and tuned outcome models.
+
 ## 5. Dominant drift features (`results/dominant_features_scan.txt`)
 
 | setting | retained (lin screen): dominant / weak | retained (+ non-linear screen): dominant / weak | AUC of simple z: dominant / weak |
@@ -318,7 +370,7 @@ Given the oracle candidate set, the simple |z| ranker reaches AUC 0.632 / 0.570 
 ## Sources
 
 `detect_weak_shift/n750/results.csv`, `screening_fsds/grid/grid_{{small,large}}.csv`, `screening_fsds/fsds_p10000_decomp/*.csv`,
-`paired_attribution_ap/results.csv`, `paired_attribution_ar1/results.csv`, `dominant_features_scan.txt`, `within_set_ceiling.txt`, `screening_messy/summary.md`, `ultrahigh_dim_summary.md`, `quant_concept_pn_scan.md`.
+`paired_attribution_ap/results.csv`, `paired_attribution_ar1/results.csv`, `paired_attribution_nl/results.csv`, `dominant_features_scan.txt`, `within_set_ceiling.txt`, `screening_messy/summary.md`, `ultrahigh_dim_summary.md`, `quant_concept_pn_scan.md`.
 """
     )
     open(os.path.join(OUT, "report.md"), "w").write(text)

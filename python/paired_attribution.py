@@ -35,6 +35,9 @@ SETTINGS = {
     "messy_sr0.25": dict(shift_ratio=0.25, messy=True),
     "ar1_sr1": dict(shift_ratio=1.0, messy=False, dgp="ar1"),
     "ar1_sr0.25": dict(shift_ratio=0.25, messy=False, dgp="ar1"),
+    "nl_sr1": dict(shift_ratio=1.0, messy=False, dgp="nl"),
+    "nl_sr0.25": dict(shift_ratio=0.25, messy=False, dgp="nl"),
+    "nl_sr4": dict(shift_ratio=4.0, messy=False, dgp="nl"),
 }
 DEFAULT_SETTINGS = ["clean_sr1", "messy_sr0.25"]
 METHODS = ["permucate", "sgshift_spec", "sgshift_misspec", "sgshift_path", "zscore"]
@@ -45,6 +48,60 @@ PAIRS = [
     ("sgshift_path", "zscore"),
     ("sgshift_path", "sgshift_spec"),
 ]
+
+
+def _ar1_draw(rng, n, p, rho):
+    E = rng.standard_normal((n, p)).astype(np.float32)
+    X = np.empty_like(E)
+    X[:, 0] = E[:, 0]
+    c = np.float32(np.sqrt(1.0 - rho**2))
+    for j in range(1, p):
+        X[:, j] = rho * X[:, j - 1] + c * E[:, j]
+    return X
+
+
+def make_nonlinear_pair(n, p, rho, seed, frac_signal=0.005, snr=1.0, shift_ratio=1.0, frac_drift=0.5):
+    """Third DGP: highly non-linear. Same AR(1) design and signal-set size as the linear DGP, but each signal column enters
+    through a high-frequency term amp*cos(w x + phi) (w in {2, 3}; almost orthogonal to x and x^2) plus random pairwise
+    products. Drift in half of the signal columns is a phase flip (sign change of the oscillation) or a frequency change
+    (2 <-> 3), so the marginal linear and quadratic slopes barely move. Var(drift component of Y) = shift_ratio * snr."""
+    rng = np.random.default_rng(seed)
+    X1, X2 = _ar1_draw(rng, n, p, rho), _ar1_draw(rng, n, p, rho)
+    s_ = max(2, int(round(frac_signal * p)))
+    S = np.sort(rng.choice(p, size=s_, replace=False))
+    amp = rng.uniform(0.5, 1.5, size=s_) * rng.choice([-1.0, 1.0], size=s_)
+    w = rng.choice([2.0, 3.0], size=s_)
+    phi = rng.uniform(0, 2 * np.pi, size=s_)
+    pos = rng.permutation(s_)
+    pr = pos[: 2 * (s_ // 2)].reshape(-1, 2)
+    pamp = rng.uniform(0.3, 1.0, size=len(pr)) * rng.choice([-1.0, 1.0], size=len(pr))
+    dpos = np.sort(rng.choice(s_, size=max(1, int(round(frac_drift * s_))), replace=False))
+    amp2, w2, phi2 = amp.copy(), w.copy(), phi.copy()
+    flip = rng.integers(0, 2, size=len(dpos)).astype(bool)
+    for i, f_ in zip(dpos, flip):
+        if f_:
+            phi2[i] = phi[i] + np.pi
+        else:
+            w2[i] = 5.0 - w[i]
+    pm = np.ones(len(pr))
+    drifted = np.zeros(s_, bool)
+    drifted[dpos] = True
+    pm[drifted[pr[:, 0]] | drifted[pr[:, 1]]] = 0.0
+
+    def signal(X, a, ww, ph, pmult):
+        Z = X[:, S].astype(np.float64)
+        f = (a * np.cos(ww * Z + ph)).sum(1)
+        f += (pamp * pmult * Z[:, pr[:, 0]] * Z[:, pr[:, 1]]).sum(1)
+        return f
+
+    f1 = signal(X1, amp, w, phi, 1.0)
+    scale = np.sqrt(snr / (f1.var() + 1e-12))
+    f2_old = signal(X2, amp, w, phi, 1.0)
+    gap = signal(X2, amp2, w2, phi2, pm) - f2_old
+    lam = np.sqrt(shift_ratio * snr / (scale**2 * gap.var() + 1e-12))
+    Y1 = scale * f1 + rng.standard_normal(n)
+    Y2 = scale * (f2_old + lam * gap) + rng.standard_normal(n)
+    return X1, Y1, X2, Y2, S[dpos], S
 
 
 def make_ar1_linear_pair(n, p, rho, seed, frac_signal=0.005, snr=1.0, shift_ratio=1.0, frac_drift=0.5):
@@ -110,7 +167,9 @@ def run_rep(setting, rep, a):
     cfg = SETTINGS[setting]
     seed = a.seed + 1000 * rep
     p = a.p
-    if cfg.get("dgp") == "ar1":
+    if cfg.get("dgp") == "nl":
+        X1, Y1, X2, Y2, D, A = make_nonlinear_pair(a.n, p, 0.5, seed, a.frac_signal, 1.0, cfg["shift_ratio"], 0.5)
+    elif cfg.get("dgp") == "ar1":
         X1, Y1, X2, Y2, D, A = make_ar1_linear_pair(a.n, p, 0.5, seed, a.frac_signal, 1.0, cfg["shift_ratio"], 0.5)
     else:
         X1, Y1, X2, Y2, D, A = bu.make_quant_concept_pair(
