@@ -246,12 +246,17 @@ def plots(df, summ, out):
     fig.savefig(os.path.join(out, "uq_calibration.png"), dpi=130)
 
 
-def hist_setup(data, n_hist=1000, seed=0):
+def hist_setup(data, n_hist=1000, seed=0, region="random"):
     """Proxy trained on `n_hist` previously audited items (free), applied to the held-out eval pool."""
     fs, s, y, kind = data
     r = np.random.default_rng(seed)
     perm = r.permutation(len(y))
-    h, ev = perm[:n_hist], perm[n_hist:]
+    if region == "low_ood":
+        rk = np.argsort(np.argsort(s)) / len(s)
+        h = perm[rk[perm] < 0.5][:n_hist]
+        ev = np.setdiff1d(np.arange(len(y)), h)
+    else:
+        h, ev = perm[:n_hist], perm[n_hist:]
     out = {}
     for k, X in fs.items():
         m = HistGradientBoostingRegressor(random_state=seed, max_iter=150, learning_rate=0.05).fit(X[h], y[h])
@@ -344,8 +349,8 @@ def main_hist(a):
     return summ
 
 
-def _probs(u, B, N):
-    pi = B * u / u.sum()
+def _probs(u, B, N, alpha=0.0):
+    pi = B * (alpha / N + (1 - alpha) * u / u.sum())
     pmin = 0.3 * B / N
     for _ in range(30):
         pi = np.clip(pi * B / pi.sum(), pmin, 1.0)
@@ -360,15 +365,18 @@ def subgroup_rep(name, seed, y, ev, proxies, u_v, ood, budgets):
     groups = {"all": np.arange(N), "top20": np.where(rk >= 0.8)[0]}
     groups.update({f"d{k}": np.where((rk >= k / 10) & (rk < (k + 1) / 10))[0] for k in range(10)})
     truth = {g: ye[ix].mean() for g, ix in groups.items()}
-    designs = {"SRS (no proxy)": (np.ones(N), np.zeros(N)), "PPI uniform": (np.ones(N), f), "PPI sqrt(v)": (u_v, f)}
-    for lam in (1, 4, 16):
-        designs[f"PPI sqrt(v)*(1+{lam}*ood)"] = (u_v * (1 + lam * rk), f)
-    designs["PPI uniform*(1+4*ood)"] = (1 + 4 * rk, f)
+    designs = {"SRS (no proxy)": (np.ones(N), np.zeros(N), 0.0), "PPI uniform": (np.ones(N), f, 0.0),
+               "PPI sqrt(v)": (u_v, f, 0.0)}
+    for lam in (1, 4):
+        designs[f"PPI sqrt(v)*(1+{lam}*ood)"] = (u_v * (1 + lam * rk), f, 0.0)
+        for al in (0.3, 0.5):
+            designs[f"PPI sqrt(v)*(1+{lam}*ood) mix{al}"] = (u_v * (1 + lam * rk), f, al)
+    designs["PPI (1+4*ood) mix0.3"] = (1 + 4 * rk, f, 0.3)
     rng = np.random.default_rng(seed)
     rows = []
     for B in budgets:
-        for m, (u, fm) in designs.items():
-            pi = _probs(u, B, N)
+        for m, (u, fm, al) in designs.items():
+            pi = _probs(u, B, N, al)
             xi = rng.random(N) < pi
             r = np.where(xi, ye - fm, 0.0)
             row = dict(dataset=name, seed=seed, budget=B, method=m)
@@ -387,7 +395,7 @@ def main_subgroup(a):
     rows = []
     for name in a.datasets:
         data = load(name)
-        ev, proxies, u_v, ood = hist_setup(data, a.n_hist)
+        ev, proxies, u_v, ood = hist_setup(data, a.n_hist, region=a.region)
         res = Parallel(n_jobs=a.jobs)(delayed(subgroup_rep)(name, s, data[2], ev, proxies, u_v, ood, [100, 200, 400])
                                       for s in range(a.reps))
         rows += [r for rs in res for r in rs]
@@ -401,7 +409,7 @@ def main_subgroup(a):
     out["cov_worst_decile"] = out[dec].min(axis=1)
     base = out[out.method == "PPI uniform"].set_index(["dataset", "budget"])["w_top20"]
     out["w_top20_vs_uniform"] = [r.w_top20 / base.loc[(r.dataset, r.budget)] for r in out.itertuples()]
-    out.round(3).to_csv(os.path.join(a.out, "subgroup_summary.csv"), index=False)
+    out.round(3).to_csv(os.path.join(a.out, f"subgroup_{a.region}.csv"), index=False)
     return out
 
 
@@ -412,6 +420,7 @@ def main():
     ap.add_argument("--datasets", nargs="+", default=["adult", "bank", "electricity", "magic", "california"])
     ap.add_argument("--out", default="results_ood_real")
     ap.add_argument("--mode", choices=["pilot", "hist", "subgroup"], default="pilot")
+    ap.add_argument("--region", choices=["random", "low_ood"], default="random")
     ap.add_argument("--n-hist", type=int, default=1000)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)

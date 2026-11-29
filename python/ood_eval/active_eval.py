@@ -164,3 +164,18 @@ def active_evaluation(X, ood_score, audit, budget=200, K=10, pilot=5, ood_lambda
     plan = pilot_stage(X, ood_score, audit, K=K, pilot=pilot, seed=seed)
     counts = allocate(plan, budget, ood_lambda, mode=allocation)
     return finish(plan, audit, counts, alpha=alpha, bounded=bounded)
+
+
+def sampling_probs(sd_hat, ood_score, budget, lam=1.0, alpha=0.3, floor=0.3):
+    """Inclusion probabilities p_i ~ sd_hat_i * (1 + lam * ood_rank_i), mixed with uniform (alpha).
+
+    sd_hat: predicted residual sd of the proxy, ood_score: any OOD statistic, expected #audits = budget.
+    Use with Poisson sampling and the IPW-PPI estimator mean(f) + mean(xi_i * (y_i - f_i) / p_i).
+    """
+    N = len(ood_score)
+    rk = np.argsort(np.argsort(ood_score)) / N
+    u = np.asarray(sd_hat, float) * (1 + lam * rk)
+    p = budget * (alpha / N + (1 - alpha) * u / u.sum())
+    for _ in range(30):
+        p = np.clip(p * budget / p.sum(), floor * budget / N, 1.0)
+    return p

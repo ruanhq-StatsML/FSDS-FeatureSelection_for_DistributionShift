@@ -96,3 +96,18 @@ Poisson sampling p_i ~ w_i, IPW-PPI estimator, normal CI, hist proxy. Targets: o
 | SRS, no proxy | 40 | 1.08-2.26 | 1.15-1.62 | 0.90-0.93 |
 
 (ranges over adult / bank / california / electricity / magic.) The OOD tilt puts 1.4-2x more audits on the high-OOD items and narrows their CI by 15-45%, with overall coverage 0.91-0.97 and overall width within about +-5% of sqrt(v) alone. Caveat: strong tilt (>=4) starves the lowest-OOD deciles; worst-decile coverage drops from 0.82-0.93 to 0.61-0.70 on bank (normal CI with ~10 audits per decile). Tilt 1-4 with a minimum per-item probability is the usable range.
+
+### Re-tuned weights: mix with uniform (`ood_eval.sampling_probs`)
+
+`p = budget * [alpha/N + (1-alpha) * w/sum(w)], w = sqrt(v(X)) * (1 + lam * ood_rank). Budget 200, 300 reps; width ratios are vs PPI uniform, range over the 5 datasets.
+
+| design | top-20% OOD width | overall width | audits in top-20% (uniform: 40) | worst-decile coverage (uniform: 0.85-0.93) |
+|---|---|---|---|---|
+| lam=1, alpha=0 | 0.62-0.89 | 0.80-1.00 | 44-69 | 0.73-0.94 |
+| lam=1, alpha=0.3 | 0.69-0.92 | 0.77-1.00 | 43-60 | 0.79-0.92 |
+| lam=1, alpha=0.5 | 0.76-0.92 | 0.77-1.00 | 42-54 | 0.82-0.93 |
+| lam=4, alpha=0.3 | 0.64-0.84 | 0.77-1.04 | 49-68 | 0.75-0.92 |
+
+Top-20% coverage 0.90-0.96 throughout. Mixing with uniform keeps 60-80% of the high-OOD gain and pulls worst-decile coverage back toward the uniform design (bank: 0.71 -> 0.82). Default: lam=1, alpha=0.3-0.5.
+
+Proxy trained only on near-source items (`--region low_ood`, proxy and v(X) never see the high-OOD half): the same ordering holds. Top-20% CI width vs uniform: sqrt(v) alone 0.83-0.98, with OOD tilt (lam=4) 0.66-0.81; coverage of the high-OOD subgroup stays 0.92-0.97, whereas the no-proxy SRS drops to 0.85-0.90 there. The IPW-PPI estimate stays valid because inclusion probabilities are known; OOD weights supply the information the near-source variance model lacks.
