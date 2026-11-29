@@ -67,3 +67,17 @@ Same 1000-item historical proxy, K=10 OOD strata, budgets 100-800. 95% CI width 
 | ActiveInf-v (Poisson, p ~ sqrt(v(X))) | 0.88 | 0.72 | 0.74 | 0.76 | 0.68 |
 
 OOD-strata allocation = PPI[All] (OOD does not explain residual variance here); lambda <= 0.5 costs nothing and moves the top-20%-OOD audit share from 0.20 to 0.20-0.29; lambda = 1 sends ~88% of audits to the top strata and widens the CI. Coverage 0.947-0.949 for all lambda <= 0.5. The gain over PPI comes from sampling probabilities driven by the learned variance model v(X) (ActiveInf-v); coarse strata on v(X) do not reproduce it.
+
+### OOD score directly as a sampling weight (hist proxy, budget 200, width vs SRS)
+
+Poisson sampling with p_i proportional to w_i, IPW-PPI estimator.
+
+| w_i | adult | bank | california | electricity | magic |
+|---|---|---|---|---|---|
+| sqrt(v(X)) | 0.88 | 0.72 | 0.73 | 0.76 | 0.68 |
+| sqrt(v(X)) * (1 + 1*ood_rank) | 0.89 | 0.74 | 0.77 | 0.78 | 0.71 |
+| sqrt(v(X)) * (1 + 4*ood_rank) | 0.94 | 0.80 | 0.83 | 0.83 | 0.75 |
+| (1 + 1*ood_rank) only | 0.98 | 0.90 | 0.83 | 0.84 | 0.78 |
+| (1 + 4*ood_rank) only | 1.08 | 0.94 | 0.86 | 0.92 | 0.82 |
+
+Spearman(OOD score, |residual|) is -0.18 to 0.26 across the five datasets, vs 0.44-0.82 for sqrt(v(X)): the OOD score barely predicts where the proxy is wrong, so tilting weights toward it only costs variance (0.01-0.06 width at tilt 0.5-1). Coverage stays 0.94-0.95. Use it as a "more audits on high-drift items" constraint, not as a variance reducer.

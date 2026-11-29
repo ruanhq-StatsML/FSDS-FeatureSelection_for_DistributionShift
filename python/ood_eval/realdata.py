@@ -303,6 +303,13 @@ def hist_rep(name, seed, y, ev, proxies, u_v, ood, budgets, K=10):
             rec(f"PPI[{k}]", B, f.mean() + r.mean(), np.sqrt(fpc * r.var(ddof=1) / B), B - 1, B)
         pl = SimpleNamespace(proxy=proxies["All"], pools=[np.arange(N)], idx_p=np.array([], int), y_p=np.array([]), N=N)
         rec("ActiveInf-v[All]", B, *active_inf(pl, ye, B, rng, u_v)[:3], B)
+        rk = np.argsort(np.argsort(ood)) / N
+        for lam in (0.5, 1, 2, 4):
+            e_, se_, df_, ix = active_inf(pl, ye, B, rng, u_v * (1 + lam * rk))
+            rec(f"IPW sqrt(v)*(1+{lam}*ood)", B, e_, se_, df_, len(ix))
+        for lam in (1, 4):
+            e_, se_, df_, ix = active_inf(pl, ye, B, rng, 1 + lam * rk)
+            rec(f"IPW (1+{lam}*ood) only", B, e_, se_, df_, len(ix))
         for m, lam, mode in [("Strat-prop", 0.0, "prop"), ("Neyman", 0.0, "acq"), ("OOD l=0.1", 0.1, "acq"),
                              ("OOD l=0.5", 0.5, "acq"), ("OOD l=1.0", 1.0, "acq")]:
             cnt = allocate(planK, B, lam, mode)
@@ -328,8 +335,7 @@ def main_hist(a):
         print(name, "done", flush=True)
     ab = pd.DataFrame(abl)
     ab["R2"] = 1 - ab.resid_var / ab.var_y
-    ab["var_saving_vs_Judge"] = ab.groupby("dataset", group_keys=False).apply(
-        lambda g: 1 - g.resid_var / g.resid_var[g.features == "Judge"].iloc[0])
+    ab["var_saving_vs_Judge"] = 1 - ab.resid_var / ab.dataset.map(ab[ab.features == "Judge"].set_index("dataset").resid_var)
     ab.round(4).to_csv(os.path.join(a.out, "hist_ablation.csv"), index=False)
     df = pd.DataFrame(rows)
     summ = summarize(df)

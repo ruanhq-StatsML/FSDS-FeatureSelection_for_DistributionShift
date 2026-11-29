@@ -1,5 +1,11 @@
 dataset,method,budget_needed,saving
 adult,ActiveInf-v[All],158.171,0.209
+adult,IPW (1+1*ood) only,193.052,0.035
+adult,IPW (1+4*ood) only,232.52,-0.163
+adult,IPW sqrt(v)*(1+0.5*ood),159.628,0.202
+adult,IPW sqrt(v)*(1+1*ood),160.371,0.198
+adult,IPW sqrt(v)*(1+2*ood),165.55,0.172
+adult,IPW sqrt(v)*(1+4*ood),179.056,0.105
 adult,Neyman[OOD strata],186.194,0.069
 adult,Neyman[v strata],187.854,0.061
 adult,OOD l=0.1[OOD strata],186.194,0.069
@@ -8,37 +14,55 @@ adult,OOD l=1.0[OOD strata],628.806,-2.144
 adult,PPI[All],186.194,0.069
 adult,PPI[Ctx+OOD+DC],186.194,0.069
 adult,PPI[Ctx+OOD],186.194,0.069
-adult,PPI[Ctx],186.194,0.069
+adult,PPI[Ctx],189.331,0.053
 adult,PPI[Judge],175.863,0.121
 adult,SRS,200.0,0.0
 adult,Strat-prop[OOD strata],185.947,0.07
-bank,ActiveInf-v[All],104.645,0.477
-bank,Neyman[OOD strata],164.472,0.178
-bank,Neyman[v strata],200.0,0.0
-bank,OOD l=0.1[OOD strata],164.472,0.178
-bank,OOD l=0.5[OOD strata],167.957,0.16
-bank,OOD l=1.0[OOD strata],352.634,-0.763
-bank,PPI[All],166.578,0.167
-bank,PPI[Ctx+OOD+DC],166.578,0.167
-bank,PPI[Ctx+OOD],167.285,0.164
-bank,PPI[Ctx],165.832,0.171
-bank,PPI[Judge],174.72,0.126
+bank,ActiveInf-v[All],106.765,0.466
+bank,IPW (1+1*ood) only,166.53,0.167
+bank,IPW (1+4*ood) only,179.035,0.105
+bank,IPW sqrt(v)*(1+0.5*ood),107.827,0.461
+bank,IPW sqrt(v)*(1+1*ood),109.645,0.452
+bank,IPW sqrt(v)*(1+2*ood),123.533,0.382
+bank,IPW sqrt(v)*(1+4*ood),130.938,0.345
+bank,Neyman[OOD strata],167.909,0.16
+bank,Neyman[v strata],203.116,-0.016
+bank,OOD l=0.1[OOD strata],167.909,0.16
+bank,OOD l=0.5[OOD strata],171.505,0.142
+bank,OOD l=1.0[OOD strata],354.999,-0.775
+bank,PPI[All],167.237,0.164
+bank,PPI[Ctx+OOD+DC],167.237,0.164
+bank,PPI[Ctx+OOD],167.909,0.16
+bank,PPI[Ctx],166.53,0.167
+bank,PPI[Judge],175.213,0.124
 bank,SRS,200.0,0.0
-bank,Strat-prop[OOD strata],166.578,0.167
-california,ActiveInf-v[All],105.191,0.474
-california,Neyman[OOD strata],142.642,0.287
-california,Neyman[v strata],145.69,0.272
-california,OOD l=0.1[OOD strata],142.642,0.287
-california,OOD l=0.5[OOD strata],145.428,0.273
-california,OOD l=1.0[OOD strata],572.257,-1.861
-california,PPI[All],137.159,0.314
-california,PPI[Ctx+OOD+DC],142.083,0.29
-california,PPI[Ctx+OOD],142.083,0.29
-california,PPI[Ctx],145.675,0.272
-california,PPI[Judge],207.806,-0.039
+bank,Strat-prop[OOD strata],170.265,0.149
+california,ActiveInf-v[All],101.444,0.493
+california,IPW (1+1*ood) only,133.161,0.334
+california,IPW (1+4*ood) only,136.842,0.316
+california,IPW sqrt(v)*(1+0.5*ood),106.856,0.466
+california,IPW sqrt(v)*(1+1*ood),117.967,0.41
+california,IPW sqrt(v)*(1+2*ood),120.632,0.397
+california,IPW sqrt(v)*(1+4*ood),137.39,0.313
+california,Neyman[OOD strata],138.249,0.309
+california,Neyman[v strata],141.901,0.29
+california,OOD l=0.1[OOD strata],138.249,0.309
+california,OOD l=0.5[OOD strata],140.904,0.295
+california,OOD l=1.0[OOD strata],567.265,-1.836
+california,PPI[All],135.045,0.325
+california,PPI[Ctx+OOD+DC],140.166,0.299
+california,PPI[Ctx+OOD],140.166,0.299
+california,PPI[Ctx],143.895,0.281
+california,PPI[Judge],207.337,-0.037
 california,SRS,200.0,0.0
-california,Strat-prop[OOD strata],138.494,0.308
-electricity,ActiveInf-v[All],118.134,0.409
+california,Strat-prop[OOD strata],134.058,0.33
+electricity,ActiveInf-v[All],118.746,0.406
+electricity,IPW (1+1*ood) only,140.807,0.296
+electricity,IPW (1+4*ood) only,172.049,0.14
+electricity,IPW sqrt(v)*(1+0.5*ood),117.384,0.413
+electricity,IPW sqrt(v)*(1+1*ood),122.778,0.386
+electricity,IPW sqrt(v)*(1+2*ood),130.563,0.347
+electricity,IPW sqrt(v)*(1+4*ood),142.299,0.289
 electricity,Neyman[OOD strata],134.893,0.326
 electricity,Neyman[v strata],135.624,0.322
 electricity,OOD l=0.1[OOD strata],134.893,0.326
@@ -47,20 +71,26 @@ electricity,OOD l=1.0[OOD strata],568.682,-1.843
 electricity,PPI[All],135.935,0.32
 electricity,PPI[Ctx+OOD+DC],138.156,0.309
 electricity,PPI[Ctx+OOD],138.156,0.309
-electricity,PPI[Ctx],139.444,0.303
+electricity,PPI[Ctx],138.156,0.309
 electricity,PPI[Judge],187.495,0.063
 electricity,SRS,200.0,0.0
 electricity,Strat-prop[OOD strata],134.893,0.326
 magic,ActiveInf-v[All],,
+magic,IPW (1+1*ood) only,120.409,0.398
+magic,IPW (1+4*ood) only,137.14,0.314
+magic,IPW sqrt(v)*(1+0.5*ood),,
+magic,IPW sqrt(v)*(1+1*ood),100.0,0.5
+magic,IPW sqrt(v)*(1+2*ood),103.876,0.481
+magic,IPW sqrt(v)*(1+4*ood),114.154,0.429
 magic,Neyman[OOD strata],121.108,0.394
 magic,Neyman[v strata],126.908,0.365
 magic,OOD l=0.1[OOD strata],121.108,0.394
 magic,OOD l=0.5[OOD strata],123.394,0.383
 magic,OOD l=1.0[OOD strata],538.578,-1.693
-magic,PPI[All],121.108,0.394
-magic,PPI[Ctx+OOD+DC],151.315,0.243
-magic,PPI[Ctx+OOD],151.315,0.243
+magic,PPI[All],120.33,0.398
+magic,PPI[Ctx+OOD+DC],149.434,0.253
+magic,PPI[Ctx+OOD],149.434,0.253
 magic,PPI[Ctx],152.201,0.239
-magic,PPI[Judge],196.328,0.018
+magic,PPI[Judge],192.876,0.036
 magic,SRS,200.0,0.0
 magic,Strat-prop[OOD strata],121.936,0.39
