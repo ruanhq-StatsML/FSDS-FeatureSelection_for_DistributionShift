@@ -13,6 +13,9 @@ Setting unless stated: p = 10000 to 50000 features, n = 500 to 2000 per batch, n
    (largest gap 0.005), so screening is what produced the gain, not the second stage.
 3. **A few dominant drift features change the picture.** When 5 of 38 drifting features carry 5x loadings the same screens retain 60 to 77% of them (vs 6 to 10% of the weak ones).
 4. **In the hardest setting our FSDS (PermuCATE) is not better than SGShift.** Over 15 paired replicates it is at or below SGShift and a plain slope-change z on both AUC and AUPRC (Section 4).
+5. **On a second DGP (AR(1) design, linear coefficient drift, Gaussian noise) the ordering is more extreme.** SGShift localises well
+   (AUC 0.771, AUPRC 172.8x chance at x1) and PermuCATE stays at chance (AUC 0.515, 2.2x).
+   This DGP matches SGShift's linear working model by construction, so read it as a boundary check, not as a general ranking (Section 4b).
 
 ## Pipeline, stage by stage
 
@@ -102,6 +105,39 @@ Paired differences, PermuCATE minus competitor (mean over 15 replicates, 95% t-i
 | messy x0.25 | AUC | +0.007 [-0.020, +0.034] | -0.037 [-0.076, +0.002] |
 | messy x0.25 | AUPRC lift | -0.959 [-2.506, +0.589] | -0.826 [-1.402, -0.250] |
 
+## 4b. Second DGP: AR(1) design with linear coefficient drift (Fig. 4)
+
+X is Gaussian with AR(1) correlation 0.5 along the column index (neighbours of a signal column are correlated decoys), Y is linear in 75 signal columns with Gaussian noise,
+and drift is an additive change in the coefficients of 38 of them. P(X) is identical in both batches. Same p, n, K, replicates and seeds (`paired_attribution.py`, settings `ar1_sr1`, `ar1_sr0.25`).
+
+![localisation ar1](fig4_localisation_ar1.png)
+
+| setting | method | AUC | AUPRC lift (chance = 1) |
+|---|---|---|---|
+| ar1_sr1 | PermuCATE (FSDS) | 0.515 | 2.2 |
+| ar1_sr1 | SGShift (BIC, spec.) | 0.774 | 172.1 |
+| ar1_sr1 | SGShift (BIC, misspec.) | 0.744 | 139.7 |
+| ar1_sr1 | SGShift (lambda-free path) | 0.771 | 172.8 |
+| ar1_sr1 | slope-change z | 0.801 | 26.9 |
+| ar1_sr0.25 | PermuCATE (FSDS) | 0.502 | 1.6 |
+| ar1_sr0.25 | SGShift (BIC, spec.) | 0.745 | 97.2 |
+| ar1_sr0.25 | SGShift (BIC, misspec.) | 0.636 | 50.6 |
+| ar1_sr0.25 | SGShift (lambda-free path) | 0.741 | 106.4 |
+| ar1_sr0.25 | slope-change z | 0.631 | 4.2 |
+
+Paired differences, PermuCATE minus competitor (15 replicates, 95% t-interval):
+
+| setting | metric | vs SGShift path | vs slope-change z |
+|---|---|---|---|
+| x1 | AUC | -0.256 [-0.288, -0.224] | -0.287 [-0.313, -0.260] |
+| x1 | AUPRC lift | -170.585 [-190.468, -150.702] | -24.727 [-31.366, -18.089] |
+| x0.25 | AUC | -0.239 [-0.279, -0.199] | -0.129 [-0.168, -0.090] |
+| x0.25 | AUPRC lift | -104.863 [-120.945, -88.781] | -2.656 [-4.401, -0.910] |
+
+Reading: here AUPRC is not low for the L1 methods, because a linear working model is exactly right. The slope-change z has the highest AUC at x1 but a far lower AUPRC than SGShift: its AUPRC lift is 0.16 of SGShift's. A plausible reason is that marginal slope changes also fire on the AR(1) neighbours of drifting columns while the multivariate fit separates them (not tested here: scores were not saved).
+PermuCATE with random-forest outcome models cannot learn a 75-sparse linear signal in 15000 columns at n = 750, so its importance is uninformative (same failure as in the first DGP).
+Taken with Section 4, SGShift is at or above PermuCATE in both DGPs; the margin is small when the drift is non-linear and weak, and very large when it is linear.
+
 ## 5. Dominant drift features (`results/dominant_features_scan.txt`)
 
 | setting | retained (lin screen): dominant / weak | retained (+ non-linear screen): dominant / weak | AUC of simple z: dominant / weak |
@@ -134,4 +170,4 @@ Given the oracle candidate set, the simple |z| ranker reaches AUC 0.632 / 0.570 
 ## Sources
 
 `detect_weak_shift/n750/results.csv`, `screening_fsds/grid/grid_{small,large}.csv`, `screening_fsds/fsds_p10000_decomp/*.csv`,
-`paired_attribution_ap/results.csv`, `dominant_features_scan.txt`, `within_set_ceiling.txt`, `screening_messy/summary.md`, `ultrahigh_dim_summary.md`, `quant_concept_pn_scan.md`.
+`paired_attribution_ap/results.csv`, `paired_attribution_ar1/results.csv`, `dominant_features_scan.txt`, `within_set_ceiling.txt`, `screening_messy/summary.md`, `ultrahigh_dim_summary.md`, `quant_concept_pn_scan.md`.

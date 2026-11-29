@@ -99,14 +99,21 @@ def fig_screening():
 
 
 # ---------------------------------------------------------------------------------------------- stage 3: localisation
-def fig_localisation():
-    d = pd.read_csv(os.path.join(ROOT, "paired_attribution_ap", "results.csv"))
+def fig_localisation(
+    folder="paired_attribution_ap",
+    sets=("clean_sr1", "messy_sr0.25"),
+    fname="fig3_localisation.png",
+    title=None,
+    ylim=(0.45, 0.68),
+    note=None,
+):
+    d = pd.read_csv(os.path.join(ROOT, folder, "results.csv"))
     d["lift"] = d.ap / (d.n_drift / 15000)
     fig, axs = plt.subplots(1, 2, figsize=(9.6, 3.6))
     stat = {}
     for ax, col, ttl, ref in ((axs[0], "auc", "AUC over all p", 0.5), (axs[1], "lift", "AUPRC lift over chance", 1.0)):
         w = 0.38
-        for k, st in enumerate(("clean_sr1", "messy_sr0.25")):
+        for k, st in enumerate(sets):
             g = d[d.setting == st]
             for i, m in enumerate(LAB):
                 mu, se = mean_se(g[g.method == m][col])
@@ -126,18 +133,24 @@ def fig_localisation():
         ax.set_xticks(range(len(LAB)))
         ax.set_xticklabels(["PermuCATE", "SGShift\nBIC spec.", "SGShift\nBIC misspec.", "SGShift\npath", "slope\nz"], fontsize=8)
         ax.set_title(ttl, fontsize=9)
-    axs[0].set_ylim(0.45, 0.68)
+    axs[0].set_ylim(*ylim)
     axs[1].text(
-        0.02, 0.97, "solid = clean x1, light = messy x0.25 (15 paired reps, +-1 s.e.)", transform=axs[1].transAxes, fontsize=7, va="top"
+        0.02,
+        0.97,
+        note or "solid = clean x1, light = messy x0.25 (15 paired reps, +-1 s.e.)",
+        transform=axs[1].transAxes,
+        fontsize=7,
+        va="top",
     )
     fig.suptitle(
-        "Localisation at p=15000, n=750, 38 drifting features: weak for every method; the plain slope-change z is the best", fontsize=10
+        title or "Localisation at p=15000, n=750, 38 drifting features: weak for every method; the plain slope-change z is the best",
+        fontsize=10,
     )
     fig.tight_layout()
-    fig.savefig(os.path.join(OUT, "fig3_localisation.png"))
+    fig.savefig(os.path.join(OUT, fname))
     plt.close(fig)
     pv = {}
-    for st in ("clean_sr1", "messy_sr0.25"):
+    for st in sets:
         g = d[d.setting == st]
         for col in ("auc", "lift"):
             p = g.pivot(index="rep", columns="method", values=col)
@@ -153,7 +166,18 @@ def main():
     P, reps = fig_detection()
     rec, D, gap = fig_screening()
     stat, pv = fig_localisation()
+    stat2, pv2 = fig_localisation(
+        "paired_attribution_ar1",
+        ("ar1_sr1", "ar1_sr0.25"),
+        "fig4_localisation_ar1.png",
+        "Second DGP (AR(1) design, linear coefficient drift): SGShift localises, PermuCATE stays at chance",
+        (0.45, 0.85),
+        "solid = x1, light = x0.25 (15 paired reps, +-1 s.e.)",
+    )
     f = lambda st, m, c: f"{stat[(st, m, c)][0]:.3f}"  # noqa: E731
+    f2 = lambda st, m, c: f"{stat2[(st, m, c)][0]:.3f}"  # noqa: E731
+    fl2 = lambda st, m: f"{stat2[(st, m, 'lift')][0]:.1f}"  # noqa: E731
+    ci2 = lambda st, c, b: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*pv2[(st, c, b)])  # noqa: E731
     fl = lambda st, m: f"{stat[(st, m, 'lift')][0]:.1f}"  # noqa: E731
     ci = lambda st, c, b: "{:+.3f} [{:+.3f}, {:+.3f}]".format(*pv[(st, c, b)])  # noqa: E731
     text = (
@@ -172,6 +196,9 @@ Setting unless stated: p = 10000 to 50000 features, n = 500 to 2000 per batch, n
    (largest gap {gap:.3f}), so screening is what produced the gain, not the second stage.
 3. **A few dominant drift features change the picture.** When 5 of 38 drifting features carry 5x loadings the same screens retain 60 to 77% of them (vs 6 to 10% of the weak ones).
 4. **In the hardest setting our FSDS (PermuCATE) is not better than SGShift.** Over 15 paired replicates it is at or below SGShift and a plain slope-change z on both AUC and AUPRC (Section 4).
+5. **On a second DGP (AR(1) design, linear coefficient drift, Gaussian noise) the ordering is more extreme.** SGShift localises well
+   (AUC {f2('ar1_sr1', 'sgshift_path', 'auc')}, AUPRC {fl2('ar1_sr1', 'sgshift_path')}x chance at x1) and PermuCATE stays at chance (AUC {f2('ar1_sr1', 'permucate', 'auc')}, {fl2('ar1_sr1', 'permucate')}x).
+   This DGP matches SGShift's linear working model by construction, so read it as a boundary check, not as a general ranking (Section 4b).
 
 ## Pipeline, stage by stage
 
@@ -233,6 +260,32 @@ Paired differences, PermuCATE minus competitor (mean over 15 replicates, 95% t-i
 | messy x0.25 | AUC | {ci('messy_sr0.25', 'auc', 'sgshift_path')} | {ci('messy_sr0.25', 'auc', 'zscore')} |
 | messy x0.25 | AUPRC lift | {ci('messy_sr0.25', 'lift', 'sgshift_path')} | {ci('messy_sr0.25', 'lift', 'zscore')} |
 
+## 4b. Second DGP: AR(1) design with linear coefficient drift (Fig. 4)
+
+X is Gaussian with AR(1) correlation 0.5 along the column index (neighbours of a signal column are correlated decoys), Y is linear in 75 signal columns with Gaussian noise,
+and drift is an additive change in the coefficients of 38 of them. P(X) is identical in both batches. Same p, n, K, replicates and seeds (`paired_attribution.py`, settings `ar1_sr1`, `ar1_sr0.25`).
+
+![localisation ar1](fig4_localisation_ar1.png)
+
+| setting | method | AUC | AUPRC lift (chance = 1) |
+|---|---|---|---|
+"""
+        + "\n".join(f"| {st} | {LAB[m]} | {f2(st, m, 'auc')} | {fl2(st, m)} |" for st in ("ar1_sr1", "ar1_sr0.25") for m in LAB)
+        + f"""
+
+Paired differences, PermuCATE minus competitor (15 replicates, 95% t-interval):
+
+| setting | metric | vs SGShift path | vs slope-change z |
+|---|---|---|---|
+| x1 | AUC | {ci2('ar1_sr1', 'auc', 'sgshift_path')} | {ci2('ar1_sr1', 'auc', 'zscore')} |
+| x1 | AUPRC lift | {ci2('ar1_sr1', 'lift', 'sgshift_path')} | {ci2('ar1_sr1', 'lift', 'zscore')} |
+| x0.25 | AUC | {ci2('ar1_sr0.25', 'auc', 'sgshift_path')} | {ci2('ar1_sr0.25', 'auc', 'zscore')} |
+| x0.25 | AUPRC lift | {ci2('ar1_sr0.25', 'lift', 'sgshift_path')} | {ci2('ar1_sr0.25', 'lift', 'zscore')} |
+
+Reading: here AUPRC is not low for the L1 methods, because a linear working model is exactly right. The slope-change z has the highest AUC at x1 but a far lower AUPRC than SGShift: its AUPRC lift is {stat2[('ar1_sr1', 'zscore', 'lift')][0] / stat2[('ar1_sr1', 'sgshift_path', 'lift')][0]:.2f} of SGShift's. A plausible reason is that marginal slope changes also fire on the AR(1) neighbours of drifting columns while the multivariate fit separates them (not tested here: scores were not saved).
+PermuCATE with random-forest outcome models cannot learn a 75-sparse linear signal in 15000 columns at n = 750, so its importance is uninformative (same failure as in the first DGP).
+Taken with Section 4, SGShift is at or above PermuCATE in both DGPs; the margin is small when the drift is non-linear and weak, and very large when it is linear.
+
 ## 5. Dominant drift features (`results/dominant_features_scan.txt`)
 
 | setting | retained (lin screen): dominant / weak | retained (+ non-linear screen): dominant / weak | AUC of simple z: dominant / weak |
@@ -265,7 +318,7 @@ Given the oracle candidate set, the simple |z| ranker reaches AUC 0.632 / 0.570 
 ## Sources
 
 `detect_weak_shift/n750/results.csv`, `screening_fsds/grid/grid_{{small,large}}.csv`, `screening_fsds/fsds_p10000_decomp/*.csv`,
-`paired_attribution_ap/results.csv`, `dominant_features_scan.txt`, `within_set_ceiling.txt`, `screening_messy/summary.md`, `ultrahigh_dim_summary.md`, `quant_concept_pn_scan.md`.
+`paired_attribution_ap/results.csv`, `paired_attribution_ar1/results.csv`, `dominant_features_scan.txt`, `within_set_ceiling.txt`, `screening_messy/summary.md`, `ultrahigh_dim_summary.md`, `quant_concept_pn_scan.md`.
 """
     )
     open(os.path.join(OUT, "report.md"), "w").write(text)

@@ -30,7 +30,13 @@ import benchmark_ultrahigh_dim as bu  # noqa: E402
 import hard_setting_benchmark as hs  # noqa: E402
 from detect_weak_shift import Stats  # noqa: E402
 
-SETTINGS = {"clean_sr1": dict(shift_ratio=1.0, messy=False), "messy_sr0.25": dict(shift_ratio=0.25, messy=True)}
+SETTINGS = {
+    "clean_sr1": dict(shift_ratio=1.0, messy=False),
+    "messy_sr0.25": dict(shift_ratio=0.25, messy=True),
+    "ar1_sr1": dict(shift_ratio=1.0, messy=False, dgp="ar1"),
+    "ar1_sr0.25": dict(shift_ratio=0.25, messy=False, dgp="ar1"),
+}
+DEFAULT_SETTINGS = ["clean_sr1", "messy_sr0.25"]
 METHODS = ["permucate", "sgshift_spec", "sgshift_misspec", "sgshift_path", "zscore"]
 PAIRS = [
     ("permucate", "sgshift_path"),
@@ -39,6 +45,37 @@ PAIRS = [
     ("sgshift_path", "zscore"),
     ("sgshift_path", "sgshift_spec"),
 ]
+
+
+def make_ar1_linear_pair(n, p, rho, seed, frac_signal=0.005, snr=1.0, shift_ratio=1.0, frac_drift=0.5):
+    """Second DGP: Gaussian AR(1) design along the column index (neighbours of a signal column are correlated decoys),
+    linear mean function with Gaussian noise, and concept drift as an additive change of half of the signal coefficients.
+    P(X) is identical in both batches. Var(drift component of Y) = shift_ratio * snr."""
+    rng = np.random.default_rng(seed)
+
+    def draw():
+        E = rng.standard_normal((n, p)).astype(np.float32)
+        X = np.empty_like(E)
+        X[:, 0] = E[:, 0]
+        c = np.float32(np.sqrt(1.0 - rho**2))
+        for j in range(1, p):
+            X[:, j] = rho * X[:, j - 1] + c * E[:, j]
+        return X
+
+    X1, X2 = draw(), draw()
+    s_ = max(2, int(round(frac_signal * p)))
+    S = np.sort(rng.choice(p, size=s_, replace=False))
+    beta = rng.uniform(0.5, 1.5, size=s_) * rng.choice([-1.0, 1.0], size=s_)
+    dpos = np.sort(rng.choice(s_, size=max(1, int(round(frac_drift * s_))), replace=False))
+    delta = np.zeros(s_)
+    delta[dpos] = rng.uniform(0.5, 1.0, size=len(dpos)) * rng.choice([-1.0, 1.0], size=len(dpos))
+    f1 = X1[:, S] @ beta
+    scale = np.sqrt(snr / (f1.var() + 1e-12))
+    gap = X2[:, S] @ delta
+    lam = np.sqrt(shift_ratio * snr / (scale**2 * gap.var() + 1e-12))
+    Y1 = scale * f1 + rng.standard_normal(n)
+    Y2 = scale * (X2[:, S] @ beta + lam * gap) + rng.standard_normal(n)
+    return X1, Y1, X2, Y2, S[dpos], S
 
 
 def sgshift_path_entry(X2, r):
@@ -73,17 +110,20 @@ def run_rep(setting, rep, a):
     cfg = SETTINGS[setting]
     seed = a.seed + 1000 * rep
     p = a.p
-    X1, Y1, X2, Y2, D, A = bu.make_quant_concept_pair(
-        a.n,
-        p,
-        0.5,
-        seed,
-        frac_signal=a.frac_signal,
-        snr=1.0,
-        shift_ratio=cfg["shift_ratio"],
-        frac_drift=0.5,
-        return_alpha=True,
-    )
+    if cfg.get("dgp") == "ar1":
+        X1, Y1, X2, Y2, D, A = make_ar1_linear_pair(a.n, p, 0.5, seed, a.frac_signal, 1.0, cfg["shift_ratio"], 0.5)
+    else:
+        X1, Y1, X2, Y2, D, A = bu.make_quant_concept_pair(
+            a.n,
+            p,
+            0.5,
+            seed,
+            frac_signal=a.frac_signal,
+            snr=1.0,
+            shift_ratio=cfg["shift_ratio"],
+            frac_drift=0.5,
+            return_alpha=True,
+        )
     dec = np.array([], dtype=int)
     if cfg["messy"]:
         X1, X2, dec = hs.messify(X1, X2, A, seed + 77)
@@ -190,7 +230,7 @@ def main():
     ap.add_argument("--K", type=int, default=500)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--reps", type=int, default=15)
-    ap.add_argument("--settings", nargs="+", default=list(SETTINGS), choices=list(SETTINGS))
+    ap.add_argument("--settings", nargs="+", default=DEFAULT_SETTINGS, choices=list(SETTINGS))
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
