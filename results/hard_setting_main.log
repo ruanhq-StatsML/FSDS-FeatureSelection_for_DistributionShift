@@ -1,0 +1,51 @@
+[rep 0] p=15000 n=750 |D|=38
+    rf_domain: 4s
+    permucate: 15s
+    loco_r_risk: 144s
+    sgshift_l1: 45s
+    rfdom_shadowVIMP: 6s
+    rfdom_vitaPIMP: 40s
+    rfdom_boruta: 36s
+    delta_shap: 2s
+    grf: 7s
+    datafix: 63s
+--> Loading FSLNet weights from '/home/ubuntu/.local/lib/python3.12/site-packages/fslnet/checkpoints/fslnet.pth' onto cpu ...
+--> FSLNet loaded and set to eval().
+    fslnet: 69s
+  full-p benchmark 431s errors={}
+    rf_domain: 1s
+    permucate: 4s
+    loco_r_risk: 6s
+    sgshift_l1: 1s
+    delta_shap: 1s
+    grf: 1s
+  screen sis_union: retained 2/38 drift, stage-2 13s {}
+    rf_domain: 1s
+    permucate: 4s
+    loco_r_risk: 6s
+    sgshift_l1: 1s
+    delta_shap: 1s
+    grf: 1s
+  screen nl_union: retained 6/38 drift, stage-2 13s {}
+    rf_domain: 1s
+    permucate: 4s
+    loco_r_risk: 6s
+    sgshift_l1: 1s
+    delta_shap: 1s
+    grf: 1s
+  screen dc_union: retained 2/38 drift, stage-2 12s {}
+    rf_domain: 1s
+    permucate: 4s
+    loco_r_risk: 6s
+    sgshift_l1: 1s
+    delta_shap: 1s
+    grf: 1s
+  screen random: retained 1/38 drift, stage-2 13s {}
+    rf_domain: 1s
+    permucate: 5s
+    loco_r_risk: 6s
+    sgshift_l1: 1s
+    delta_shap: 1s
+    grf: 1s
+  screen oracle: retained 38/38 drift, stage-2 14s {}
+  rep 0 done | full-p AUC rf_domain:0.44, permucate:0.48, loco_r_risk:0.55, sgshift_l1_spec:0.50, sgshift_l1_misspec:0.50, rfdom_shadowVIMP:0.56, rfdom_vitaPIMP:0.47, rfdom_boruta:0.50, delta_shap:0.48, grf:0.50, datafix:0.50, fslnet:0.46

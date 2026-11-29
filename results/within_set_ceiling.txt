@@ -1,0 +1,3 @@
+shift x1.0: within-oracle-set AUC of max(|z_lin|,|z_quad|) = 0.632 (s.e. 0.025); all-p AUC = 0.630
+shift x0.25: within-oracle-set AUC of max(|z_lin|,|z_quad|) = 0.570 (s.e. 0.026); all-p AUC = 0.568
+shift x0.0625: within-oracle-set AUC of max(|z_lin|,|z_quad|) = 0.515 (s.e. 0.017); all-p AUC = 0.514

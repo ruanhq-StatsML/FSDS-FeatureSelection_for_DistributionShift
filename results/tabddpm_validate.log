@@ -1,0 +1,27 @@
+/home/ubuntu/.local/lib/python3.12/site-packages/numpy/lib/_function_base_impl.py:3037: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[:, None]
+/home/ubuntu/.local/lib/python3.12/site-packages/numpy/lib/_function_base_impl.py:3038: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[None, :]
+{
+  "mean_corr_real_vs_syn": 0.2981568715198934,
+  "sd_ratio_median": 3.8789944648742676,
+  "frac_zero_real": 0.9073949349343248,
+  "frac_zero_syn": 0.0,
+  "pairwise_corr_r(real_train,syn)": NaN,
+  "pairwise_corr_r(real_train,real_hold)": NaN,
+  "mean_abs_corr real/syn/hold": [
+    0.01941371909138613,
+    NaN,
+    NaN
+  ],
+  "top5_spectrum_share real/syn": [
+    0.09021852910518646,
+    0.7192298173904419
+  ],
+  "two_sample_auc(hold vs syn; 0.5 = indistinguishable)": 1.0,
+  "two_sample_auc(hold vs real_train; reference)": 0.44976000000000005,
+  "median_dist_to_closest_train_record: syn / hold": [
+    208.00662231445312,
+    53.87222671508789
+  ]
+}

@@ -1,0 +1,3 @@
+shift x1.0: median|z| drift=1.22  stable alphas=0.97  null=1.03  share drift with |z|>Bonf(p)=0.04 (thr 4.65), >Bonf(K=500)=0.07 (thr 3.89); null max|z|=6.58; drift |z|>null 99.9% quantile: 0.02
+shift x0.25: median|z| drift=0.96  stable alphas=0.86  null=0.81  share drift with |z|>Bonf(p)=0.01 (thr 4.65), >Bonf(K=500)=0.01 (thr 3.89); null max|z|=6.26; drift |z|>null 99.9% quantile: 0.01
+shift x0.0625: median|z| drift=0.87  stable alphas=0.75  null=0.75  share drift with |z|>Bonf(p)=0.00 (thr 4.65), >Bonf(K=500)=0.01 (thr 3.89); null max|z|=5.92; drift |z|>null 99.9% quantile: 0.01

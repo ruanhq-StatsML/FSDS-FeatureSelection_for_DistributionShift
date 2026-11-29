@@ -1,0 +1,8 @@
+uniform drift, shift x1.0, source=rf_learned: AUC=0.537 (s.e. 0.004) precision@|D|=0.046 decoy share=0.099
+uniform drift, shift x1.0, source=oracle: AUC=0.552 (s.e. 0.015) precision@|D|=0.059 decoy share=0.112
+uniform drift, shift x0.25, source=rf_learned: AUC=0.538 (s.e. 0.006) precision@|D|=0.046 decoy share=0.105
+uniform drift, shift x0.25, source=oracle: AUC=0.515 (s.e. 0.013) precision@|D|=0.020 decoy share=0.118
+5 dominant drift features (x5), shift x1.0, source=rf_learned: AUC=0.536 (s.e. 0.012) precision@|D|=0.059 decoy share=0.079 dominant in top-2|D|=0.25
+5 dominant drift features (x5), shift x1.0, source=oracle: AUC=0.533 (s.e. 0.016) precision@|D|=0.053 decoy share=0.099 dominant in top-2|D|=0.30
+5 dominant drift features (x5), shift x0.25, source=rf_learned: AUC=0.542 (s.e. 0.004) precision@|D|=0.053 decoy share=0.066 dominant in top-2|D|=0.25
+5 dominant drift features (x5), shift x0.25, source=oracle: AUC=0.520 (s.e. 0.001) precision@|D|=0.039 decoy share=0.092 dominant in top-2|D|=0.25

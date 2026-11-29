@@ -1,0 +1,6 @@
+dom_k=0 x1 shift x1.0: retained(lin) dom=0.13 weak=0.10 | retained(nl) dom=0.27 weak=0.17 | AUC(|z|) dom=0.60 weak=0.64 | dom in top-|D|=0.03   [first 5 drift features; chance retention 0.033]
+dom_k=0 x1 shift x0.25: retained(lin) dom=0.07 weak=0.09 | retained(nl) dom=0.20 weak=0.15 | AUC(|z|) dom=0.57 weak=0.57 | dom in top-|D|=0.07   [first 5 drift features; chance retention 0.033]
+dom_k=5 x5 shift x1.0: retained(lin) dom=0.60 weak=0.06 | retained(nl) dom=0.77 weak=0.10 | AUC(|z|) dom=0.81 weak=0.57 | dom in top-|D|=0.37   [first 5 drift features; chance retention 0.033]
+dom_k=5 x5 shift x0.25: retained(lin) dom=0.53 weak=0.06 | retained(nl) dom=0.73 weak=0.09 | AUC(|z|) dom=0.69 weak=0.53 | dom in top-|D|=0.23   [first 5 drift features; chance retention 0.033]
+dom_k=5 x10 shift x1.0: retained(lin) dom=0.67 weak=0.06 | retained(nl) dom=0.83 weak=0.06 | AUC(|z|) dom=0.84 weak=0.52 | dom in top-|D|=0.43   [first 5 drift features; chance retention 0.033]
+dom_k=5 x10 shift x0.25: retained(lin) dom=0.60 weak=0.06 | retained(nl) dom=0.80 weak=0.05 | AUC(|z|) dom=0.72 weak=0.50 | dom in top-|D|=0.30   [first 5 drift features; chance retention 0.033]

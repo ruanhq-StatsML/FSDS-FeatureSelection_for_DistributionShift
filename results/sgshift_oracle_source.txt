@@ -1,0 +1,6 @@
+shift x1.0 rf_learned   AUC=0.526 (s.e. 0.017)  precision@|D|=0.039  decoy share of top-|D|=0.171  selected by BIC=742
+shift x1.0 oracle_lin   AUC=0.536 (s.e. 0.014)  precision@|D|=0.026  decoy share of top-|D|=0.151  selected by BIC=746
+shift x1.0 oracle_quad  AUC=0.494 (s.e. 0.010)  precision@|D|=0.013  decoy share of top-|D|=0.309  selected by BIC=746
+shift x0.25 rf_learned   AUC=0.526 (s.e. 0.005)  precision@|D|=0.026  decoy share of top-|D|=0.197  selected by BIC=745
+shift x0.25 oracle_lin   AUC=0.505 (s.e. 0.004)  precision@|D|=0.013  decoy share of top-|D|=0.178  selected by BIC=741
+shift x0.25 oracle_quad  AUC=0.484 (s.e. 0.008)  precision@|D|=0.007  decoy share of top-|D|=0.263  selected by BIC=739

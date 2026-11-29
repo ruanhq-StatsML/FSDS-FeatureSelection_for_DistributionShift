@@ -1,0 +1,72 @@
+    permucate: 438s
+    sgshift_l1: 3s
+[tds_sr1 rep 0 days 1->2] 443s errors={}
+    permucate: 475s
+    sgshift_l1: 3s
+[tds_sr0.25 rep 0 days 1->2] 480s errors={}
+    permucate: 490s
+    sgshift_l1: 2s
+[tds_sr1 rep 1 days 2->3] 494s errors={}
+    permucate: 471s
+    sgshift_l1: 3s
+[tds_sr0.25 rep 1 days 2->3] 477s errors={}
+    permucate: 454s
+    sgshift_l1: 3s
+[tds_sr1 rep 2 days 3->4] 459s errors={}
+    permucate: 502s
+    sgshift_l1: 2s
+[tds_sr0.25 rep 2 days 3->4] 506s errors={}
+    permucate: 289s
+    sgshift_l1: 1s
+[tds_sr1 rep 3 days 4->5] 292s errors={}
+    permucate: 214s
+    sgshift_l1: 1s
+[tds_sr0.25 rep 3 days 4->5] 217s errors={}
+    permucate: 267s
+    sgshift_l1: 2s
+[tds_sr1 rep 4 days 5->6] 270s errors={}
+    permucate: 290s
+    sgshift_l1: 1s
+[tds_sr0.25 rep 4 days 5->6] 293s errors={}
+    permucate: 241s
+    sgshift_l1: 1s
+[tds_sr1 rep 5 days 6->7] 243s errors={}
+    permucate: 218s
+    sgshift_l1: 2s
+[tds_sr0.25 rep 5 days 6->7] 221s errors={}
+    permucate: 281s
+    sgshift_l1: 1s
+[tds_sr1 rep 6 days 1->2] 284s errors={}
+    permucate: 275s
+    sgshift_l1: 1s
+[tds_sr0.25 rep 6 days 1->2] 277s errors={}
+    permucate: 222s
+    sgshift_l1: 2s
+[tds_sr1 rep 7 days 2->3] 225s errors={}
+    permucate: 235s
+    sgshift_l1: 2s
+[tds_sr0.25 rep 7 days 2->3] 238s errors={}
+    permucate: 217s
+    sgshift_l1: 1s
+[tds_sr1 rep 8 days 3->4] 219s errors={}
+    permucate: 215s
+    sgshift_l1: 1s
+[tds_sr0.25 rep 8 days 3->4] 218s errors={}
+    permucate: 211s
+    sgshift_l1: 1s
+[tds_sr1 rep 9 days 4->5] 213s errors={}
+    permucate: 213s
+    sgshift_l1: 2s
+[tds_sr0.25 rep 9 days 4->5] 216s errors={}
+    permucate: 207s
+    sgshift_l1: 1s
+[tds_sr1 rep 10 days 5->6] 209s errors={}
+    permucate: 208s
+    sgshift_l1: 1s
+[tds_sr0.25 rep 10 days 5->6] 210s errors={}
+    permucate: 212s
+    sgshift_l1: 1s
+[tds_sr1 rep 11 days 6->7] 214s errors={}
+    permucate: 213s
+    sgshift_l1: 2s
+[tds_sr0.25 rep 11 days 6->7] 216s errors={}
