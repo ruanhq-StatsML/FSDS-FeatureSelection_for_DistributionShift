@@ -18,6 +18,10 @@ OOD (shift) score.  This module explains and audits that regression:
                               rank stability across two forests, agreement
                               with PermuCATE, drift vs a previous checkpoint.
 
+``mean_shift`` (+- ``mean_shift_se``) is the DR estimate of the average shift
+E[tau(X)].  SHAP explains how tau_hat varies around that average, so a uniform
+shift gives status ``noise`` with a clearly non-zero ``mean_shift``.
+
 ``status`` summarises the above:
     ok     PO R^2 > 0, the regression carries signal
     weak   PO R^2 <= 0 but some features clear the null (partial signal)
@@ -111,6 +115,8 @@ def explain_po_regression(
     po_risk = float(np.mean((phi - tau_te) ** 2))
     var_phi = float(np.var(phi))
     po_r2 = float(1.0 - po_risk / max(var_phi, 1e-12))
+    mean_shift = float(np.mean(phi))
+    mean_shift_se = float(np.std(phi, ddof=1) / np.sqrt(len(phi)))
 
     rows = rng.choice(len(X_te), size=min(n_explain, len(X_te)), replace=False)
     Xe = X_te[rows]
@@ -149,6 +155,8 @@ def explain_po_regression(
         "po_risk": po_risk,
         "var_phi": var_phi,
         "po_r2": po_r2,
+        "mean_shift": mean_shift,
+        "mean_shift_se": mean_shift_se,
         "rho": float(np.clip(po_r2, 0.0, 1.0)),
         "rows": rows,
         "shap_tau": sv,
@@ -200,6 +208,8 @@ def summary_row(res, top_k=5):
     row = {
         "status": res["status"],
         "po_r2": res["po_r2"],
+        "mean_shift": res["mean_shift"],
+        "mean_shift_se": res["mean_shift_se"],
         "rho": res["rho"],
         "additivity_err": res["additivity_err"],
         "rank_stability": res["rank_stability"],
