@@ -50,3 +50,35 @@ python summarize.py            # 汇总 -> results/summary.md (全部表格)
 - 探针增量不等价于互信息; 只是 "给定该探针族, 在该数据量下的可用信息"。弱探针 → 低估。
 - 数据是 ModaSense 的公开同构任务 (非 ModaSense 本身); 未测试图像/视频/音频的 meta-features 与检索对齐 (E5)。
 - `upper_ratio`、`sent_count` 在部分任务上近乎退化, E1 中已按 test_var>0.05 过滤。
+
+## ModaSense (`ModaSense/emotion`, 文本模态)
+
+```
+hf download ModaSense/emotion --repo-type dataset --include 'data/*.parquet' --local-dir data/modasense
+python modasense_audit.py --jobs 3 && python summarize_modasense.py     # -> results_modasense/summary.md
+```
+
+设置同 `ModaSense.py`: X=`text_propositional`, Y=`text_label ∈ {fear,sad,angry,disgust}`。embedding 用 MiniLM/bge-small/mpnet (没有 LCO-omni, 图像/音频的 meta/embedding 未做)。
+
+数据本身的几个事实 (决定了怎么评估):
+- 只有 500 行 (只有 test split), 且文本是模板句 ("The mood of the person is in fear."), 仅 116 个不同字符串, 情感词直接出现在句子里。
+- 三个模态的标签彼此 **0% 一致** (text/image/audio 标签两两总是不同), 这是跨模态冲突基准; 以 text_label 为 Y、文本为 X 的任务实际上是 "读情感关键词"。
+
+评估设计 (小样本、有重复文本):
+- 20 次重复 5 折; 两种切分: `random` (与 ModaSense.py 相同的随机切分) 和 `grouped` (按文本字符串分组, 测试集是没见过的字符串)。
+- 每个增量用按文本字符串聚类的 paired bootstrap 做 CI; 配打乱 M 的对照; 学习曲线每个预算 20 次重复。
+
+结果 (完整表见 `results_modasense/summary.md`):
+
+| | Z 单独 | + spaCy (surface+syntax) | + VADER |
+|---|---|---|---|
+| 线性头 logloss / acc | 0.011–0.037 / 100% | Δ≈0 (CI 全含 0, 与打乱 M 无差别) | Δ=0.1–2.2e-3 (CI>0 的有 minilm、bge-small、mpnet), 相对 0.8–6% |
+| PCA-30(Z)+HistGB (grouped) | 0.036–0.196 | Δ≈0 (CI 含 0) | Δ=36–156e-3, CI 排除 0, logloss 降到 ≈0 |
+
+解读:
+1. **任务饱和**: 冻结 Z 的线性探针已经 100% 准确, logloss 0.01–0.04。任何 M 的增量最多 2e-3, 没有实际意义。该基准无法区分 "M 有没有用"。
+2. **spaCy 结构特征: 0**。线性/非线性、random/grouped、学习曲线 (小预算时甚至为负: 10 条标注时 −2 到 −3e-3) 全都没有收益。
+3. **VADER 有增量, 但这是词典命中情感词的捷径**: VADER 词典里有 happy/sad/angry/fear/disgust, 所以 `M_vader` 单独就几乎能无误预测标签 (非线性头 logloss 0.0001)。
+   在 `build_X` 的 PCA-30 压缩下 (Z 被压成 30 维, 变得不稳), 它能把 logloss 从 0.04–0.2 拉到 ≈0, 但原因是模板句里含有词典词, 不应外推到自然文本。
+4. 注意两处会误导的数: (a) 非线性头 random 切分下 Z 的 logloss 已经 ≈1e-3, "相对增益 93%" 是分母接近 0 的假象, 看绝对差; (b) 非线性头只用 `M_spacy` 在 random 切分下 logloss 0.42, grouped 下 0.88 (比 null 还差): 这是 spaCy 特征充当了 "文本指纹", 在重复文本间记忆了标签, 属于泄漏, 说明 random 切分对这个数据集过于乐观, 应以 grouped 为准。
+5. E1 (M 当 Y, grouped 5 折平均): 线性 U 中位数 surface 0.91 / syntax 0.90 / vader 0.86 (VADER compound 0.96)。n≈400 时核岭回归不如线性 (非线性 U 0.59–0.78), 与大数据集上的趋势相反; 16 个特征在模板句里是常数 (如 hedge、question), 已置为 NaN。
