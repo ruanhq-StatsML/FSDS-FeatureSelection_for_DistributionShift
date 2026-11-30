@@ -19,3 +19,7 @@ python meta_embed.py data/emotion.parquet --model minilm --heads linear rf_full 
 # python meta_embed.py data/chronoberg.parquet --model minilm --e1 --out results/e1_chrono_minilm.csv
 
 python tables.py > heads_table.tex
+
+# PPI + OOD-score audit (uses ../ood_eval/ood_audit.py)
+python ppi_audit.py data/chronoberg.parquet --reg --t0 8 --model minilm --budgets 100 300 --out results/ppi_chrono_minilm.csv
+python ppi_audit.py data/emotion.parquet --model minilm --budgets 100 300 --out results/ppi_emotion_minilm.csv
