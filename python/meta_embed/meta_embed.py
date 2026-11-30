@@ -94,7 +94,7 @@ class Registry(BaseEstimator):
     def fit(self, X, y):
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
         from model_registry_class import ModelRegistry
-        reg = ModelRegistry(ntree=150, ridge_alpha=.25, nthread=1, maxit=200, max_depth=5, gamma=.25, eta=.15,
+        reg = ModelRegistry(ntree=150, ridge_alpha=.25, nthread=4, maxit=200, max_depth=5, gamma=.25, eta=.15,
                             mlp_hidden_size=4, mlp_decay=1e-5, mlp_max_iter=500, positive_class=1)
         self.ad_ = reg.adapters()[self.name]; self.fit_ = self.ad_.fit(X, y, 0)
         return self
@@ -109,12 +109,14 @@ class Registry(BaseEstimator):
 
 def head(kind, reg, dz):
     """linear: standardized ridge / logistic(C=.01); nonlinear: PCA-30 of the embedding block + meta passthrough -> boosted trees (the build_X setup);
-    rf / xgb / mlp: same PCA-30 + meta input, model from ModelRegistry."""
+    rf / xgb / mlp: same PCA-30 + meta input, model from ModelRegistry; rf_full / xgb_full / mlp_full: no PCA, the full embedding + meta."""
     if kind == "linear":
         return make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 11)) if reg else LogisticRegression(C=.01, max_iter=200, tol=1e-3))
     pca = ColumnTransformer([("z", PCA(30, random_state=0), slice(0, dz)), ("m", "passthrough", slice(dz, None))])
     if kind in ("rf", "xgb", "mlp"):
         return make_pipeline(pca, Registry(f"{kind}_{'regressor' if reg else 'classifier'}"))
+    if kind.endswith("_full"):
+        return Registry(f"{kind[:-5]}_{'regressor' if reg else 'classifier'}")
     gb = HistGradientBoostingRegressor(max_iter=100, learning_rate=.06, max_depth=3, random_state=0) if reg else \
         HistGradientBoostingClassifier(max_iter=150, learning_rate=.06, max_depth=3, random_state=0)
     return make_pipeline(pca, gb)
@@ -152,6 +154,29 @@ def increment(base, new, g, B=2000, seed=0):
     return dict(delta=d.mean(), lo=np.quantile(bs, .025), hi=np.quantile(bs, .975), rel=d.mean() / np.mean(base))
 
 
+def recover(df, alias, kinds=("linear", "rf_full", "xgb_full", "mlp_full"), reps=1, cache="data", name="data"):
+    """Meta-features as the response: out-of-fold MSE of M_j ~ Z (full embedding, no PCA), M_j rank-normalized to unit variance.
+    mse_base is the out-of-fold train-mean predictor; d_* = mse_base - mse_kind with a cluster-bootstrap CI (positive = Z predicts M_j)."""
+    g = df["group"].to_numpy() if "group" in df else np.arange(len(df)); y = df.y.to_numpy()
+    meta = pd.read_parquet(Path(cache) / f"{name}_meta.parquet"); names = [c for c in SURFACE + SYNTAX + VADER if meta[c].std() > 1e-9]
+    M = qnorm(meta[names]); f = Path(cache) / f"{name}_{alias}.npy"
+    Z = np.load(f) if f.exists() else embed(df.text, alias); np.save(f, Z)
+    L = {k: np.zeros(M.shape) for k in ("base",) + tuple(kinds)}
+    for r in range(reps):
+        for tr, te in folds(y, g, r):
+            mu = M[tr].mean(0); L["base"][te] += (M[te] - mu) ** 2 / reps
+            sc = StandardScaler().fit(Z[tr])
+            for k in kinds:
+                if k == "linear":
+                    P = RidgeCV(alphas=np.logspace(0, 4, 9), alpha_per_target=True).fit(sc.transform(Z[tr]), M[tr] - mu).predict(sc.transform(Z[te])) + mu
+                else:
+                    P = np.column_stack([Registry(k[:-5] + "_regressor").fit(Z[tr], M[tr, j]).predict(Z[te]) for j in range(M.shape[1])])
+                L[k][te] += (M[te] - P) ** 2 / reps
+    rows = [dict(feature=n, mse_base=L["base"][:, j].mean(), **{f"mse_{k}": L[k][:, j].mean() for k in kinds},
+                 **{f"d_{k}_{s}": v for k in kinds for s, v in increment(L["base"][:, j], L[k][:, j], g, B=500).items() if s != "rel"}) for j, n in enumerate(names)]
+    return pd.DataFrame(rows).assign(feature=names)
+
+
 def audit(df, models, heads=("linear", "nonlinear"), reg=False, reps=6, t0=None, cache="data", name="data"):
     """df: text, y, optional group / time. Returns one row per model x head x view."""
     y = df.y.to_numpy(float if reg else int); g = df["group"].to_numpy() if "group" in df else None
@@ -181,10 +206,14 @@ def audit(df, models, heads=("linear", "nonlinear"), reg=False, reps=6, t0=None,
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data"); ap.add_argument("--model", nargs="+", default=["minilm"], choices=list(MODELS)); ap.add_argument("--reg", action="store_true")
-    ap.add_argument("--heads", nargs="+", default=["linear", "nonlinear"], choices=["linear", "nonlinear", "rf", "xgb", "mlp"]); ap.add_argument("--reps", type=int, default=6)
+    ap.add_argument("--heads", nargs="+", default=["linear", "nonlinear"], choices=["linear", "nonlinear", "rf", "xgb", "mlp", "rf_full", "xgb_full", "mlp_full"]); ap.add_argument("--reps", type=int, default=6)
+    ap.add_argument("--e1", action="store_true", help="meta-features as response: MSE of M_j ~ Z (full embedding)")
     ap.add_argument("--t0", type=float, help="train on time < t0, test on time >= t0"); ap.add_argument("--out")
     a = ap.parse_args(); p = Path(a.data)
-    out = audit(pd.read_parquet(p), a.model, a.heads, a.reg, a.reps, a.t0, p.parent, p.stem)
+    if a.e1:
+        out = pd.concat([recover(pd.read_parquet(p), m, ("linear", "rf_full", "xgb_full", "mlp_full") if a.heads == ["linear", "nonlinear"] else a.heads, a.reps, p.parent, p.stem).assign(model=m) for m in a.model])
+    else:
+        out = audit(pd.read_parquet(p), a.model, a.heads, a.reg, a.reps, a.t0, p.parent, p.stem)
     pd.set_option("display.width", 200); print(out.round(5).to_string(index=False))
     if a.out:
         out.to_csv(a.out, index=False)

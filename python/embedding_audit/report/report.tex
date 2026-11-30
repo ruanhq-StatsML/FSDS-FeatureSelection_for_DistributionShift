@@ -13,7 +13,8 @@ We ask whether hand-built text meta-features $M$ (31 features from \texttt{text\
 The estimand is the held-out loss reduction $\Delta(M\mid Z)=R(Z)-R(Z\cup M)$, estimated out of fold with a paired, cluster-resampled bootstrap, and always reported next to a shuffled-$M$ control.
 Result: (i) on short, classification-style tasks (rotten\_tomatoes, emotion, CoLA, ModaSense) the spaCy block adds essentially nothing ($\le0.7\%$ logloss), while the VADER block adds $5$--$12\%$ on emotion and $1$--$6\%$ on ModaSense and rotten\_tomatoes;
 (ii) on ChronoBerg valence regression (long literary sentences, continuous lexicon score) the spaCy block gives a clear gain, $6$--$13\%$ lower MSE with a linear head and $14$--$20\%$ with a nonlinear head on a PCA-30 compressed $Z$, in block-grouped CV and in a forward-in-time split, and it still adds $25$--$80\times10^{-4}$ MSE on top of $Z\!+\!$VADER;
-(iii) the shuffled control is $\approx0$ everywhere, so the gains are not a feature-count artifact.
+(iii) the shuffled control is $\approx0$ everywhere, so the gains are not a feature-count artifact;
+(iv) the pattern holds when the probe is replaced by random forest, XGBoost or a small MLP, with or without PCA on the embedding, and the best absolute loss is reached with $Z\cup M$ in every head.
 \end{abstract}
 
 \section{Question and design}
@@ -70,11 +71,24 @@ temporal / nonlinear & mpnet & 83.4 & 42.9 & 122.7 & 79.8 \\ \bottomrule
 \item \textbf{Robustness} (public tasks): linear-head $C\in\{0.003,0.01,0.03,0.1\}$ and three CV seeds leave the VADER conclusion on emotion unchanged (median $\Delta$ of $Z\cup M$ is $41$--$46\times10^{-3}$); the spaCy increments stay small and shrink, turning negative on rotten\_tomatoes, as $C$ grows.
 \end{itemize}
 
+\section{Robustness to the prediction head}
+The ChronoBerg and emotion audits were repeated with the \texttt{ModelRegistry} learners (random forest, XGBoost, one-hidden-layer MLP; \texttt{ntree}=150, depth 5, $\eta=.15$, $\gamma=.25$, hidden size 4, no tuning). Each learner was fit in two ways: on [PCA-30$(Z)$, $M$] as in the nonlinear head above, and on the full embedding concatenated with $M$ (no PCA; MiniLM, 384-d). Tables~\ref{tab:heads_chrono} and~\ref{tab:heads_emotion} report the relative loss reduction together with the absolute loss of $Z$ and of $Z\cup M$.
+
+\input{heads_table.tex}
+
+\paragraph{ChronoBerg.} The spaCy gain is positive in every head and embedding ($6$--$21\%$), VADER adds $5$--$15\%$ on its own (the single exception is the full-$Z$ MLP, where VADER alone hurts), and the two blocks together give $12$--$30\%$. The shuffled control is $\le0.7\%$ in magnitude for linear, HistGB, RF and XGB. For the MLP it is significantly negative ($-2.6\%$ to $-5.8\%$): noise columns hurt a four-unit network, so for the MLP the spaCy gain is better read relative to this control.
+
+\paragraph{Relative gain depends on the baseline.} Without PCA the nonlinear heads are \emph{worse} than the linear head on $Z$ alone (MSE $0.040$--$0.046$ vs.\ $0.036$), because the map from $Z$ to the score is close to linear and trees and a small MLP overfit 384 dimensions. The $24$--$29\%$ relative gains of RF, XGB and MLP therefore partly reflect a weaker starting point. In absolute terms the heads converge once $M$ is added: MSE $0.0298$ (linear), $0.0308$ (XGB), $0.0330$ (RF), $0.0331$ (MLP) on MiniLM, and $0.0301$ (linear) versus $0.0303$ (XGB, MLP, PCA-30) on Leaf. Heads should be compared on the absolute $R(Z\cup M)$ column, not on the relative gain.
+
+\paragraph{emotion.} The VADER gain survives every head ($9$--$28\%$), and the spaCy gain is $\approx0$ ($-1.7$ to $+1.5\%$). For XGB and MLP with full $Z$ the spaCy gain ($1.0\%$, $0.6\%$) is not distinguishable from the shuffled control ($1.0\%$, $0.9\%$), so it should not be read as signal. As on ChronoBerg, the linear head on $Z\cup M$ ($0.343$) is about as good as the best nonlinear head ($0.341$, XGB full $Z$).
+
+\paragraph{Meta-features as the response.} Table~\ref{tab:e1} regresses each $M_j$ on the embedding and reports held-out MSE next to the training-mean baseline. Length and token counts are almost fully recovered (MSE $0.06$--$0.15$ of a unit baseline); dependency depth and punctuation are partly recovered ($0.27$--$0.52$); VADER scores are recovered only about $33$--$45\%$ ($0.36$--$0.66$ of $0.64$--$0.98$); \texttt{hedge\_ratio} is not recovered at all (its MSE equals its variance). The features with the largest conditional gain (\texttt{vader\_neg}, \texttt{polar\_gap}, \texttt{neg\_ratio}, \texttt{vader\_compound}) are the ones the embedding reconstructs only partly, and the best-recovered features (length) have no gain on Leaf. This ordering is not reliable across embeddings: the rank correlation between recoverability and gain is $-0.42$ on Leaf and $+0.17$ on mpnet. Recoverability of $M_j$ from $Z$ therefore measures redundancy only; it does not replace $\Delta(M\mid Z)$.
+
 \section{Why the evidence supports the claim}
 \begin{enumerate}[leftmargin=1.4em]
 \item The comparison is conditional on $Z$, on the same folds and the same probe, so differences are attributable to $M$.
 \item A shuffled-$M$ control with the same dimensionality gives $\approx0$ (down to $-1.9\times10^{-4}$ MSE, $-1.6\times10^{-3}$ logloss), which is the actual null of ``extra columns''.
-\item Results are consistent across two probe families, two embeddings, two split types (block-grouped and forward in time), and several label budgets.
+\item Results are consistent across six probe families (ridge/logistic, HistGB, RF, XGBoost, MLP; with and without PCA), two embeddings, two split types (block-grouped and forward in time), and several label budgets.
 \item Clusters are resampled together, and grouped splits are used where duplicates or neighbouring sentences would leak.
 \item The ChronoBerg gain is not carried by VADER: it persists after conditioning on VADER and the top spaCy contributors are interpretable (negation, dependency distance, punctuation, length).
 \end{enumerate}
@@ -88,8 +102,9 @@ We did not run an experiment isolating the cause, so the following is a hypothes
 \item Probe differences are not mutual information: they depend on the probe family, penalty (linear head uses a fixed $C$) and sample size.
 \item ModaSense: only the text modality; image/audio meta-features and embeddings, and retrieval alignment, were not evaluated. Sentence encoders replace the LCO-omni embeddings of the original driver.
 \item EmbeddingGemma could not be downloaded; mpnet is a stand-in.
+\item The RF/XGB/MLP heads use fixed hyper-parameters and 2 repeated splits per view, so their intervals are narrower than a full repeat budget would give, and the MLP is unstable on 384-d input. The meta-features-as-response table uses ridge and kernel ridge only; RF/XGB/MLP regressions of $M_j$ on $Z$ were not completed.
 \end{itemize}
 
 \section{Reproduction}
-\texttt{python/embedding\_audit/legacy/run\_all.sh} reruns the whole pipeline; \texttt{legacy/make\_figures.py} regenerates the figures and the headline table from the CSVs in \texttt{results*/}. Shared code is in \texttt{legacy/embedding\_audit.py} (probes, out-of-fold risk, paired and cluster bootstrap, recoverability, learning curves); each dataset has a \texttt{*\_audit.py} driver of about 100 lines. Scripts are deterministic given the cached data. A compact single-file re-implementation of the embedding and prediction part, \texttt{python/meta\_embed/meta\_embed.py}, reproduces the ChronoBerg and public-task numbers.
+\texttt{python/embedding\_audit/legacy/run\_all.sh} reruns the whole pipeline; \texttt{legacy/make\_figures.py} regenerates the figures and the headline table from the CSVs in \texttt{results*/}. Shared code is in \texttt{legacy/embedding\_audit.py} (probes, out-of-fold risk, paired and cluster bootstrap, recoverability, learning curves); each dataset has a \texttt{*\_audit.py} driver of about 100 lines. Scripts are deterministic given the cached data. \texttt{python/meta\_embed/results/} holds the CSVs behind the head-robustness tables, and \texttt{meta\_embed/tables.py} rebuilds \texttt{heads\_table.tex} from them. A compact single-file re-implementation of the embedding and prediction part, \texttt{python/meta\_embed/meta\_embed.py}, reproduces the ChronoBerg and public-task numbers.
 \end{document}
