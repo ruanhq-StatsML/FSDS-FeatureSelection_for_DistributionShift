@@ -9,12 +9,14 @@ Output: for every embedding x head x view, held-out loss, Delta = loss(Z) - loss
 95% cluster-bootstrap CI and relative gain. `Z+spacy_shuffled` is the null control.
 """
 import argparse
+import sys
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from scipy.stats import norm, rankdata
+from sklearn.base import BaseEstimator
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
@@ -84,11 +86,35 @@ def views(Z, M):
     return {"Z": Z, "Z+spacy": np.c_[Z, sp], "Z+vader": np.c_[Z, vd], "Z+vader+spacy": np.c_[Z, vd, sp], "Z+spacy_shuffled": np.c_[Z, shuffled]}
 
 
+class Registry(BaseEstimator):
+    """sklearn shim over ModelRegistry (../model_registry_class.py) adapters: rf / xgb / mlp, hyper-parameters as in benchmark_config.py."""
+    def __init__(self, name="rf_regressor"):
+        self.name = name
+
+    def fit(self, X, y):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from model_registry_class import ModelRegistry
+        reg = ModelRegistry(ntree=150, ridge_alpha=.25, nthread=1, maxit=200, max_depth=5, gamma=.25, eta=.15,
+                            mlp_hidden_size=4, mlp_decay=1e-5, mlp_max_iter=500, positive_class=1)
+        self.ad_ = reg.adapters()[self.name]; self.fit_ = self.ad_.fit(X, y, 0)
+        return self
+
+    def predict(self, X):
+        return self.ad_.predict(self.fit_, X)
+
+    def predict_proba(self, X):
+        p = self.ad_.predict(self.fit_, X)
+        return np.c_[1 - p, p]
+
+
 def head(kind, reg, dz):
-    """linear: standardized ridge / logistic(C=.01); nonlinear: PCA-30 of the embedding block + meta passthrough -> boosted trees (the build_X setup)."""
+    """linear: standardized ridge / logistic(C=.01); nonlinear: PCA-30 of the embedding block + meta passthrough -> boosted trees (the build_X setup);
+    rf / xgb / mlp: same PCA-30 + meta input, model from ModelRegistry."""
     if kind == "linear":
         return make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-1, 4, 11)) if reg else LogisticRegression(C=.01, max_iter=200, tol=1e-3))
     pca = ColumnTransformer([("z", PCA(30, random_state=0), slice(0, dz)), ("m", "passthrough", slice(dz, None))])
+    if kind in ("rf", "xgb", "mlp"):
+        return make_pipeline(pca, Registry(f"{kind}_{'regressor' if reg else 'classifier'}"))
     gb = HistGradientBoostingRegressor(max_iter=100, learning_rate=.06, max_depth=3, random_state=0) if reg else \
         HistGradientBoostingClassifier(max_iter=150, learning_rate=.06, max_depth=3, random_state=0)
     return make_pipeline(pca, gb)
@@ -155,7 +181,7 @@ def audit(df, models, heads=("linear", "nonlinear"), reg=False, reps=6, t0=None,
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data"); ap.add_argument("--model", nargs="+", default=["minilm"], choices=list(MODELS)); ap.add_argument("--reg", action="store_true")
-    ap.add_argument("--heads", nargs="+", default=["linear", "nonlinear"]); ap.add_argument("--reps", type=int, default=6)
+    ap.add_argument("--heads", nargs="+", default=["linear", "nonlinear"], choices=["linear", "nonlinear", "rf", "xgb", "mlp"]); ap.add_argument("--reps", type=int, default=6)
     ap.add_argument("--t0", type=float, help="train on time < t0, test on time >= t0"); ap.add_argument("--out")
     a = ap.parse_args(); p = Path(a.data)
     out = audit(pd.read_parquet(p), a.model, a.heads, a.reg, a.reps, a.t0, p.parent, p.stem)

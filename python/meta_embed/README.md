@@ -6,6 +6,7 @@
 pip install -r requirements.txt && python -m spacy download en_core_web_sm
 python fetch_data.py emotion chronoberg                      # -> data/*.parquet (text, y, [group], [time])
 python meta_embed.py data/emotion.parquet --model minilm bge_small mpnet
+python meta_embed.py data/chronoberg.parquet --reg --model leaf --heads rf xgb mlp   # 用 ModelRegistry 的 RF / XGB / MLP
 python meta_embed.py data/chronoberg.parquet --reg --model leaf mpnet            # 回归, 按 group 分折
 python meta_embed.py data/chronoberg.parquet --reg --model leaf --t0 8           # 前向时间切分: time<8 训练, >=8 测试
 ```
@@ -20,7 +21,7 @@ view: `Z`, `Z+spacy`, `Z+vader`, `Z+vader+spacy`, 以及 `Z+spacy_shuffled` (行
 | `text_meta` | 31 个特征: surface 14 / spaCy syntax 11 / VADER 6 (列名在 `SURFACE/SYNTAX/VADER`) |
 | `embed`, `MODELS` | 冻结 embedding (别名 -> HF id) |
 | `views` | 组合哪些特征块 |
-| `head` | 预测头: 线性 (LogReg C=0.01 / RidgeCV) 和非线性 (PCA-30(Z)+M -> HistGB) |
+| `head`, `Registry` | 预测头: `linear` (LogReg C=0.01 / RidgeCV)、`nonlinear` (PCA-30(Z)+M -> HistGB)、`rf` / `xgb` / `mlp` (同样的 PCA-30(Z)+M 输入, 模型来自 `../model_registry_class.py` 的 ModelRegistry, 超参同 benchmark_config) |
 | `folds`, `cv_loss` | 分折 (有 group 则 GroupKFold) 与 OOF 损失 |
 | `increment` | paired cluster bootstrap |
 
