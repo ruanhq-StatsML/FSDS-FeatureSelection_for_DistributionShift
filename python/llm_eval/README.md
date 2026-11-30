@@ -65,4 +65,4 @@ Findings (judge vs human, human-decisive rows only):
 
 - The weaker judges (gpt-4o-mini, GPT-4 pair) show a clear verbosity bias; gpt-5.2 errs in the opposite direction (humans prefer longer answers more than it does).
 - On MT-Bench human voters disagree among themselves on 21% of bad cases vs 5% of good cases, so a fifth of the bad cases are label noise.
-- Confirmed slices (q<0.05, held-out half): MT-Bench pairs with nearly equal length (lift 1.5-1.7) and three topic clusters (coding/complexity, role-play, persona prompts; lift 1.4). On Arena no slice survives correction; discovery-half rates (0.66-0.78) shrink to 0.45 on the confirmation half, which is the winner's curse the split is there to expose.
+- Confirmed slices (q<0.05, held-out half): MT-Bench pairs with similar length, ratio up to 1.5 (lift 1.5-1.7) and three topic clusters (coding/complexity, role-play, persona prompts; lift 1.4). On Arena no slice survives correction; discovery-half rates (0.66-0.78) shrink to 0.45 on the confirmation half, which is the winner's curse the split is there to expose.
