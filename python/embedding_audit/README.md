@@ -78,7 +78,48 @@ python modasense_audit.py --jobs 3 && python summarize_modasense.py     # -> res
 解读:
 1. **任务饱和**: 冻结 Z 的线性探针已经 100% 准确, logloss 0.01–0.04。任何 M 的增量最多 2e-3, 没有实际意义。该基准无法区分 "M 有没有用"。
 2. **spaCy 结构特征: 0**。线性/非线性、random/grouped、学习曲线 (小预算时甚至为负: 10 条标注时 −2 到 −3e-3) 全都没有收益。
-3. **VADER 有增量, 但这是词典命中情感词的捷径**: VADER 词典里有 happy/sad/angry/fear/disgust, 所以 `M_vader` 单独就几乎能无误预测标签 (非线性头 logloss 0.0001)。
-   在 `build_X` 的 PCA-30 压缩下 (Z 被压成 30 维, 变得不稳), 它能把 logloss 从 0.04–0.2 拉到 ≈0, 但原因是模板句里含有词典词, 不应外推到自然文本。
+3. **VADER 有增益, 属于业务逻辑**: VADER 词典直接包含 happy/sad/angry/fear/disgust, 作为特征就是有效的 (`M_vader` 单独就几乎能无误预测标签)。在 `build_X` 的 PCA-30 压缩下, 它把 logloss 从 0.04–0.2 拉到 ≈0。这里不需要用信息论框架解释。
 4. 注意两处会误导的数: (a) 非线性头 random 切分下 Z 的 logloss 已经 ≈1e-3, "相对增益 93%" 是分母接近 0 的假象, 看绝对差; (b) 非线性头只用 `M_spacy` 在 random 切分下 logloss 0.42, grouped 下 0.88 (比 null 还差): 这是 spaCy 特征充当了 "文本指纹", 在重复文本间记忆了标签, 属于泄漏, 说明 random 切分对这个数据集过于乐观, 应以 grouped 为准。
 5. E1 (M 当 Y, grouped 5 折平均): 线性 U 中位数 surface 0.91 / syntax 0.90 / vader 0.86 (VADER compound 0.96)。n≈400 时核岭回归不如线性 (非线性 U 0.59–0.78), 与大数据集上的趋势相反; 16 个特征在模板句里是常数 (如 hedge、question), 已置为 NaN。
+
+## ChronoBerg (本地其他 embedding 数据, 回归任务)
+
+本地 `real_data/yearly_extracted_batch/*.npy` (Leaf 384 维 / EmbeddingGemma 768 维, 每年 200 行) **只有向量, 没有原文也没有 id, 且数值经过了未知的缩放**
+(范数约 0.2, 与 `mdbr-leaf-ir` 直接编码的单位范数向量对不上), 所以无法给它们算 spaCy 特征; `FMoW`、`tabular_datasets` 是图像/表格, 也没有文本。
+`google/embeddinggemma-300m` 是 gated 模型, 在这里取不到。
+
+做法: 从 HF 上的 ChronoBerg 标注文件 (`dataset/Chronoberg_annotated.jsonl`, 按年份排序, 13.5GB) 做多点 range 读取, 取 9000 句 (12 个年份点 x 3 个文本块, 1808–1934, 4–80 词),
+用 `MongoDB/mdbr-leaf-ir` (768 维, 与本地 Leaf 同一模型族) 和 `all-mpnet-base-v2` (代替 gemma) 编码。Y = 数据集自带的词典 valence `score` (连续值)。
+
+```
+python chronoberg_prepare.py                 # 抽样 + text_meta + embedding -> data/chrono_*
+python chronoberg_audit.py --reps 6          # E1/E2/E4 -> results_chrono/*.csv
+python chronoberg_screen.py                  # 逐特征筛选
+python summarize_chrono.py                   # -> results_chrono/summary.md
+```
+
+评估: (a) `block`: 按 50 句连续块分组的 5 折 (同一书籍区域的句子不跨折), 6 次重复; (b) `temporal`: 用前 8 个年份点训练、后 4 个年份点测试;
+CI 为按块聚类的 paired bootstrap; 配打乱 M 的对照; 线性头 RidgeCV, 非线性头 PCA-30(Z)+M 的 HistGB。
+
+结果: **这里 spaCy 特征有明确收益**, 而且在 VADER 之上仍有增量 (MSE 降幅 x1e-4, 括号为相对 Z 的 %):
+
+| 协议 / 头 | embedding | Z+spaCy | Z+VADER | Z+VADER+spaCy | spaCy 在 Z+VADER 之上 |
+|---|---|---|---|---|---|
+| block / 线性 | leaf | 25.3 [20.3, 30.3] (7.4%) | 17.6 (5.1%) | 43.0 (12.5%) | 25.4 [21.0, 29.9] |
+| block / 线性 | mpnet | 47.3 [40.1, 54.7] (12.8%) | 23.1 (6.3%) | 67.6 (18.3%) | 44.5 [38.5, 50.8] |
+| block / 非线性 | leaf | 57.8 [46.7, 70.4] (14.1%) | 37.5 (9.1%) | 101.8 (24.8%) | 64.3 [52.8, 77.2] |
+| block / 非线性 | mpnet | 84.7 [71.4, 99.1] (19.2%) | 53.8 (12.2%) | 129.7 (29.4%) | 75.8 [63.3, 89.5] |
+| temporal / 线性 | leaf | 21.4 [11.6, 32.4] (6.0%) | 15.5 (4.3%) | 40.9 (11.4%) | 25.4 [17.3, 35.0] |
+| temporal / 线性 | mpnet | 46.9 [31.1, 64.2] (12.3%) | 21.2 (5.6%) | 70.0 (18.4%) | 48.8 [36.2, 63.1] |
+| temporal / 非线性 | leaf | 58.2 [37.0, 85.2] (14.2%) | 34.4 (8.4%) | 102.3 (24.9%) | 67.8 [47.1, 94.7] |
+| temporal / 非线性 | mpnet | 83.4 [60.1, 114.5] (19.6%) | 42.9 (10.1%) | 122.7 (28.8%) | 79.8 [56.9, 111.0] |
+
+- 打乱 spaCy 的对照: 增量 −0.0 到 −1.9 (≈0), 说明不是多加特征带来的假象。
+- 拆块: surface (长度/标点) 3–7%, syntax 5–8% (线性, block); 两者都有贡献。
+- 逐特征 (给定 Z-only 线性预测): 最大的是 `vader_neg`、`polar_gap`、`neg_ratio` (spaCy 的否定依存, 与 valence 相关 −0.30)、`vader_compound`, 其次 `avg_dep_distance`、`punct_ratio`、`token_count`。显著特征 leaf 6/30, mpnet 16/30。
+- 学习曲线 (线性): 3000 条标注时 Z+spaCy 比 Z 的 MSE 低 21e-4 (leaf) / 47e-4 (mpnet); 50 条时也为正 (10 / 7e-4)。Z+VADER+spaCy 在每个预算上都最优。
+- 弱一点的 embedding (mpnet, 这里没有针对情感训练) 受益更大; 非线性头 (PCA-30 压缩 Z) 受益更大。
+- E1 (M 当 Y): 长度 U≈0.9, 依存深度 ≈0.69, VADER ≈0.35–0.4, hedge/sent_count/sentiment_std ≈0。
+
+注意: (1) Y 是词典 valence 分数, 不是人工标注; 结论是 "spaCy 特征能帮助 embedding 预测这个分数"。(2) 样本是我重建的 9000 句 (36 个文本块, 1808–1934 的 24 个年份值), 不是本地的 200 句/年向量。
+(3) 时间切分只有 12 个年份点。(4) 本地向量如果能提供原文 (或 id), 可用同一脚本直接替换 `data/chrono.parquet` 与 `data/chrono_{model}.npy`。
