@@ -11,9 +11,12 @@
 \maketitle
 
 \begin{abstract}
-We want to estimate the mean human-label score $\mu=\frac1N\sum_i Y_i$ of a pool of $N$ model or LLM-judge outputs under a human-audit budget $B$, when the pool is shifted away from the data on which the proxy was fitted.
-We use prediction-powered inference with a calibrated judge as proxy and a Poisson design whose inclusion probabilities are $\sqrt{\hat v(X)}$ tilted by an out-of-distribution (OOD) rank and mixed with the uniform design.
-The OOD score does \emph{not} reduce overall variance; it moves audits to shifted items. On five tabular benchmarks and three Chatbot-Arena judge/human pairs, this narrows the confidence interval (CI) of the top-20\% OOD subgroup by 10--30\%, equivalent to 15--30\% fewer audits for that subgroup, while overall width and nominal coverage are preserved.
+We estimate the mean human-label score $\mu=\frac1N\sum_i Y_i$ of a pool of $N$ model or LLM-judge outputs under a human-audit budget $B$, when the pool is shifted away from the data on which the proxy was fitted.
+The method is prediction-powered inference (PPI) with a calibrated judge as proxy and a Poisson design whose inclusion probabilities are a residual-sd estimate tilted by an out-of-distribution (OOD) rank and mixed with the uniform design.
+An exact finite-pool analysis (design variances computed in closed form) gives a more careful picture than our first report:
+(i) the overall CI is improved by the proxy and the sd model, not by OOD; on LLM-judge data the sd model is almost useless (Spearman with $|r|$ about 0.15) and the overall width is 1.00--1.04 of uniform;
+(ii) the OOD tilt is a zero-sum reallocation: relative to the same design without tilt it narrows the top-20\% OOD CI by 6\% ($\lambda{=}1$) or 11\% ($\lambda{=}4$) on LLM tasks (2--13\% on tabular), and widens the other 80\% by up to 2\% ($\lambda{=}1$) or 2--4\% ($\lambda{=}4$) on LLM tasks (3--18\% on tabular);
+(iii) coverage of a subgroup is governed by its number of audits: Wald intervals are below nominal when a group has fewer than about 10 audits, and a Student-$t$ interval repairs this.
 \end{abstract}
 
 \section{Estimator}
@@ -57,39 +60,63 @@ With $\alpha=0.5$ the CI width can be at most $\sqrt2\approx1.41\times$ the unif
 \item Negative results: PO-risk, MMD and MMD-LOCO row scores gave no reliable gain in the sampling score (Arena risk-model MSE 0.2333 $\to$ 0.2349 with PO; with 100 audits per wave the PO pseudo-outcome learner is too noisy and lags the drift).
 \end{itemize}
 
-\section{Evidence}
-Budget 200 (tabular, 300 replications) or 40 (Arena, prompt-length shift, pools of 138--163, 500 replications). Width ratios are against uniform PPI with the same proxy; ``top-20\%'' is the 20\% of pool items with highest OOD rank.
+\section{Data}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Arena, pooled.} Claude-Opus-4 vs.\ three models (Gemini-2.5-flash, Gemini-2.5-pro, Qwen3-235B), 876 usable human/judge pairs for each of the judges gpt-4o-mini and gpt-5.2. Ordered by prompt length so the target (top 50\%) is shifted from history; pooling the three pairs gives a target pool of 439 items instead of 138--163 per pair before.
+\item \textbf{MT-Bench.} \texttt{lmsys/mt\_bench\_human\_judgments}: 1751 human votes matched to GPT-4 pairwise judgments (ties scored 0.5). History = open-ended categories (writing, roleplay, STEM, humanities), pool = reasoning/math/coding/extraction (858 rows). The category is not a feature, so the shift must be detected from length, turn and model identities.
+\item \textbf{Tabular} (adult, bank, electricity, magic, california), proxy and sd model fitted on the low-OOD half only (pools of 2000--4000).
+\end{itemize}
+All numbers below are exact design quantities on the fixed pool (budget $B=8\%\cdot N$, at least 30) except coverage, which uses 300 Monte Carlo draws (s.e.\ about 0.013 per cell).
+
+\section{Diagnosis 1: the residual-sd model}
+Variance of the IPW-PPI estimator in a group $G$ is $\mathrm{Var}_G=|G|^{-2}\sum_{i\in G}\frac{1-\pi_i}{\pi_i}r_i^2$, so the best achievable (oracle, $\pi\propto|r|$ with a 10\% uniform floor) is a known ceiling, and the sd model's value is how much of that ceiling it captures.
 \begin{table}[h]\centering\footnotesize
-\begin{tabular}{lccccc}\toprule
-Design & top-20\% w. & overall w. & audits top-20\% & top-20\% cov. & worst-dec. cov.\\\midrule
-Uniform PPI (tabular)           & 1.00 & 1.00 & 40 & 0.947 & 0.890\\
-$\lambda{=}1,\alpha{=}0$        & 0.62--0.89 & 0.79--0.96 & 44--69 & 0.939 & 0.859\\
-$\lambda{=}1,\alpha{=}0.5$      & 0.75--0.92 & 0.87--0.97 & 42--54 & 0.940 & 0.881\\
-$\lambda{=}4,\alpha{=}0.5$      & 0.69--0.87 & 0.86--0.99 & 47--60 & 0.937 & 0.861\\
-Uniform PPI (Arena)             & 1.00 & 1.00 & 8 & 0.928 & 0.831\\
-$\lambda{=}1,\alpha{=}0$ (Arena)  & 0.80--0.88 & 1.00--1.03 & 10 & 0.935 & 0.815\\
-$\lambda{=}1,\alpha{=}0.5$ (Arena)  & 0.87--0.93 & 0.98--1.01 & 9 & 0.922 & 0.818\\
-$\lambda{=}4,\alpha{=}0.5$ (Arena)  & 0.81--0.86 & 1.00--1.03 & 10 & 0.938 & 0.819\\
-\bottomrule\end{tabular}
-\caption{Ranges over datasets (tabular: adult, bank, electricity, magic, california; Arena: three model pairs $\times$ two judges); coverage columns are means over datasets, MC s.e.\ $\approx0.013$. The overall-width reduction on tabular data (0.79--0.99) comes from the $\sqrt{\hat v}$ weights, not from OOD.}
-\end{table}
-The no-proxy SRS baseline has top-20\% width $1.05$--$2.29\times$ and Arena worst-decile coverage $0.37$--$0.59$. When the proxy and $\hat v$ are trained only on the low-OOD half (never seeing the shifted half), the same ordering holds: top-20\% width of $\sqrt{\hat v}$ alone is 0.83--0.98 versus 0.66--0.81 with $\lambda=4,\alpha=0$.
-
-\section{Economic argument}
-CI width scales as $n^{-1/2}$, so a width ratio $r<1$ is worth the audit fraction $s=1-r^2$ for the subgroup. Matching the uniform design's top-20\% width by log-log interpolation of the width-versus-budget curve gives:
-\begin{table}[h]\centering\small
-\begin{tabular}{lccc}\toprule
-Setting & $\lambda{=}1,\alpha{=}0.5$ & $\lambda{=}1,\alpha{=}0.3$ & $\lambda{=}4,\alpha{=}0.5$\\\midrule
-Tabular, 5 datasets $\times$ 3 budgets & 22\% (15--39) & 27\% (16--48) & 31\% (23--48)\\
-Tabular, proxy trained on low-OOD only & 20\% (16--29) & 25\% (20--37) & 29\% (24--40)\\
-Arena, prompt-length shift & 9\% (2--16) & 14\% (8--19) & 19\% (13--24)\\\bottomrule
+\begin{tabular}{lcc}\toprule
+ & LLM judge (3 tasks) & tabular (5)\\\midrule
+Spearman$(\hat u,|r|)$ & 0.12--0.18 & 0.45--0.81\\
+Spearman(OOD rank, $r^2$) & 0.04--0.07 & $-0.04$--0.49\\
+Overall width, $\sqrt{\hat v}$ design / uniform & 1.00--1.04 & 0.81--0.95\\
+Overall width, oracle / uniform & 0.76--0.90 & 0.53--0.73\\
+Top-20\% width, oracle / uniform & 0.80--0.89 & 0.50--0.74\\\bottomrule
 \end{tabular}
-\caption{Fraction of audits saved to reach the same top-20\% OOD CI width (mean and range).}
+\caption{Quality of the residual-sd model. The LLM-judge residual is a 0/1 disagreement indicator that metadata barely predicts, so even a perfect sd model could cut the overall width by at most 10--24\%, and ours captures none of it.}
 \end{table}
-If a human label costs $c$, a budget $n$ and fraction $s$ saved gives a per-round saving $s\,n\,c$ on the shifted subgroup (e.g.\ $n{=}2000$, $c{=}\$2$, $s{=}0.25$: \$1000). Overall precision is unchanged, so no saving should be claimed for the whole-pool estimate.
+\textbf{Calibration by OOD decile.} For each OOD decile we compare $\overline{r^2}$ with $\overline{\hat u^2}$ (normalized by the pool-wide ratio; 1 = calibrated). On tabular data the ratio wanders between 0.55 and 1.5 with no monotone trend (california's lowest decile is 2.3); on MT-Bench the sd model is \emph{over}-predicting in the three most-OOD deciles (ratio 0.60--0.65) and under-predicting in the middle (1.2--1.5). So the assumption behind the tilt, ``residual variance increases with OOD rank'', is supported only where the OOD--$r^2$ correlation is substantial (magic 0.49, california 0.38) and not on the LLM tasks. Reweighting the history towards the pool by the domain density ratio (an importance-weighted sd model) did not help (Spearman with $|r|$ 0.09--0.12 vs.\ 0.12--0.18). We therefore treat $\lambda$ as a regularizing prior, not a learned quantity.
 
-\section{Coverage}
-Coverage is design-based and does not rely on the OOD score being informative. Observed (nominal 0.95, tabular, mean over datasets and budgets 100/200/400): overall 0.944--0.948 and top-20\% OOD 0.937--0.943 for the recommended designs (uniform 0.947); on Arena 0.94--0.95 overall and 0.91--0.92 in the top-20\% (with pools of $\approx$150 the Wald interval is tight; uniform PPI is as low as 0.71 there). Worst-decile coverage falls by 0.01--0.02 relative to uniform with $\alpha=0.5$ and more with larger $\lambda$ or smaller $\alpha$, because that decile receives fewer audits.
+\section{Diagnosis 2: what a narrower CI means relative to uniform}
+Comparing with the uniform design mixes two effects: the sd model (which moves \emph{every} group) and the OOD tilt. The tilt only reallocates a fixed budget, so its own effect must be read against the same design without tilt, on both sides of the split:
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{llccc}\toprule
+ & design & top-20\% / no-tilt & bottom-80\% / no-tilt & audit saving, top-20\%\\\midrule
+LLM judge & $\lambda{=}1,\alpha{=}0.5$ & 0.94--0.95 & 0.99--1.02 & 10--11\%\\
+          & $\lambda{=}4,\alpha{=}0.5$ & 0.89 & 1.02--1.04 & 20--22\%\\
+tabular   & $\lambda{=}1,\alpha{=}0.5$ & 0.92--0.98 & 1.03--1.13 & 3--15\%\\
+          & $\lambda{=}4,\alpha{=}0.5$ & 0.87--0.93 & 1.05--1.18 & 13--25\%\\\bottomrule
+\end{tabular}
+\caption{Exact width ratios of the tilted design to the same design without tilt ($\sqrt{\hat v}$ weights). Audit saving $=1-r^2$ because width is proportional to $n^{-1/2}$.}
+\end{table}
+The earlier figures (``top-20\% CI 10--30\% narrower than uniform'') combined both effects; on tabular data about half of it is the sd model. The OOD share is 5--10\% in width (about 10--20\% in audits) for LLM tasks and the other 80\% of the pool pays up to 4\% (3--18\% on tabular). For decision making: the tilt is worthwhile only when precision on the shifted tail is worth more than that loss elsewhere; the sum over the pool (all/no-tilt: 0.98--1.01 LLM, 1.00--1.09 tabular) is neutral to slightly negative, which is expected from a reallocation away from the variance-optimal design.
+
+\paragraph{Economic statement.} If a human label costs $c$ and the shifted subgroup needs $n$ audits under the no-tilt design, the tilt reaches the same subgroup width with $(1-s)n$ audits, $s=10$--$21\%$ on LLM tasks ($\lambda=1$--$4$), at the price of widening the unshifted 80\% by up to 4\%. Overall (pool-level) precision is not improved, so no saving is claimed there.
+
+\section{Diagnosis 3: coverage and the subgroup nominal level}
+The OOD rank depends on $X$ only and the pool is fixed, so a subgroup defined by it is pre-specified and its IPW-PPI estimate is design-unbiased with an unbiased variance estimator (Proposition 1). The only remaining issue is the normal approximation, which depends on the number $n_G$ of audited items \emph{in the group}, not on the design.
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{lcccc}\toprule
+expected audits in group & 3--6 & 6--10 & 10--20 & 20--40\\\midrule
+LLM, uniform: Wald-$z$ / $t$ & 0.87 / 0.97 & 0.93 / 0.99 & 0.94 / 0.97 & 0.94 / 0.95\\
+LLM, tilt $\lambda{=}1$: Wald-$z$ / $t$ & 0.88 / 0.97 & 0.93 / 0.98 & 0.93 / 0.97 & 0.94 / 0.95\\
+tabular, uniform: Wald-$z$ / $t$ & -- & -- & 0.91 / 0.93 & 0.94 / 0.95\\
+tabular, tilt $\lambda{=}1$: Wald-$z$ / $t$ & -- & -- & 0.90 / 0.93 & 0.93 / 0.94\\\bottomrule
+\end{tabular}
+\caption{Coverage at nominal 0.95 by the expected number of audits $\sum_{i\in G}\pi_i$ in a subgroup (all deciles, top-20\%, bottom-80\%, pool; pooled over tasks).}
+\end{table}
+\begin{itemize}[leftmargin=*]
+\item Coverage is set by $n_G$: Wald-$z$ is 0.85--0.93 below about 10 audits and 0.93--0.94 at 10--40; the $t$ interval with $n_G-1$ degrees of freedom is 0.97--0.99 at small $n_G$ (conservative) and 0.95 at 20--40. On tabular data deciles with 10--20 audits stay at 0.93 even with $t$ because the loss is a skewed 0/1 variable.
+\item At the group level that matters: overall 0.946 and top-20\% 0.917 (tilt) vs.\ 0.929 (uniform) with Wald-$z$ on LLM tasks (top-20\% has only 9--11 audits); with $t$, 0.967 and 0.981. Tabular top-20\% (about 60 audits) is 0.943--0.946 under both. The tilt does not change the coverage of a group at fixed $n_G$; it only changes $n_G$.
+\item ``Worst-decile coverage'' is the minimum over ten estimated coverages: even when every decile is exactly nominal, its expected value with s.e.\ 0.013 is about 0.93, so numbers like 0.87 mostly reflect deciles with fewer than 20 audits, not a defect of the weighting.
+\item Practical rule: report a subgroup CI only when its expected audits $\sum_G\pi_i\ge 20$, use the $t$ interval otherwise, and flag groups with fewer than 10 audits (\texttt{low\_n} in \texttt{ood\_audit.estimate}).
+\end{itemize}
 
 \section{Usage and limitations}
 {\footnotesize\begin{verbatim}
@@ -98,7 +125,7 @@ python ood_audit.py plan --history h.csv --pool p.csv --features a b c \
 python ood_audit.py estimate --plan plan.csv --labels audited.csv --label y
 python ood_audit.py selftest   # sanity check
 \end{verbatim}}
-\textbf{Limits.} (1) Gains are for the shifted subgroup, not the whole pool. (2) The OOD prior only helps if shifted items are harder for the judge; on Arena the correlation between OOD score and squared residual is $|\rho|\le0.2$ with mixed sign, hence the small 9--19\% savings. (3) Wald intervals are asymptotic; use $\ge$30 audited items per reported subgroup. (4) The proxy and $\hat v$ must be fitted before the audit on history only. (5) The Arena pools are small (138--163 items), so those numbers are an indication, not a benchmark.
+\textbf{Limits.} (1) Gains are for the shifted subgroup, not the whole pool. (2) The OOD prior only helps if shifted items are harder for the judge; on the LLM tasks Spearman(OOD, $r^2$) is 0.04--0.07, so the tilt works as a regularizer that spends audits on shifted items rather than as a variance-reducing rule. (3) Wald intervals are asymptotic; use $\ge$30 audited items per reported subgroup. (4) The proxy and $\hat v$ must be fitted before the audit on history only. (5) The pooled Arena target is 439 items and MT-Bench 858 rows (human votes on the same item are treated as separate auditable units); both are still small, so subgroup results have 9--20 audits per group.
 
 \paragraph{Reproducibility.} Tabular: \texttt{python/ood\_eval/realdata.py --mode subgroup}. Arena: \texttt{python/llm\_eval/} (\texttt{run\_arena.py}, \texttt{arena\_ood\_subgroup.py}, \texttt{run\_fsds.py}). Result CSVs are committed.
 \end{document}

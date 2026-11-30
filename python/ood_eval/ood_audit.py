@@ -21,7 +21,7 @@ import argparse
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.stats import norm, t as student_t
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
 from sklearn.model_selection import KFold, StratifiedKFold, cross_val_predict
 
@@ -68,24 +68,28 @@ def draw(plan_df, seed=0):
     return np.random.default_rng(seed).random(len(plan_df)) < plan_df.pi.to_numpy()
 
 
-def estimate(plan_df, audited, y, top=0.2, level=0.95):
-    """IPW-PPI estimate and Wald CI for the whole pool and the top-`top` OOD subgroup.
+def estimate(plan_df, audited, y, top=0.2, level=0.95, ci="t"):
+    """IPW-PPI estimate and CI for the whole pool and the top-`top` OOD subgroup.
 
     audited: boolean mask (len N), y: labels aligned with the pool (values only used where audited).
+    ci="t": Student-t with df = n_audited - 1 (recommended: the Wald-z interval under-covers when a
+    subgroup has fewer than ~10 audits); ci="z": Wald. `low_n` flags subgroups with fewer than 10 audits.
     """
     f, pi = plan_df.proxy.to_numpy(), plan_df.pi.to_numpy()
     xi = np.asarray(audited, bool)
     r = np.where(xi, np.nan_to_num(np.asarray(y, float)) - f, 0.0)
-    z = norm.ppf(0.5 + level / 2)
     out = {}
     for name, ix in {"all": np.arange(len(f)), f"top{int(top * 100)}_ood": np.where(plan_df.ood_rank >= 1 - top)[0]}.items():
         est = f[ix].mean() + np.sum(r[ix] / pi[ix]) / len(ix)
         se = np.sqrt(np.sum(xi[ix] * (1 - pi[ix]) / pi[ix] ** 2 * r[ix] ** 2)) / len(ix)
-        out[name] = dict(estimate=est, se=se, lo=est - z * se, hi=est + z * se, n_pool=len(ix), n_audited=int(xi[ix].sum()))
+        na = int(xi[ix].sum())
+        z = norm.ppf(0.5 + level / 2) if ci == "z" else student_t.ppf(0.5 + level / 2, max(na - 1, 1))
+        out[name] = dict(estimate=est, se=se, lo=est - z * se, hi=est + z * se, n_pool=len(ix), n_audited=na,
+                         n_expected=float(pi[ix].sum()), low_n=na < 10)
     return out
 
 
-def selftest(reps=300, N=1500, H=600, budget=150):
+def selftest(reps=300, N=1500, H=600, budget=150, ci="t"):
     """Synthetic covariate shift (the judge is noisier on shifted items, unseen in history): check coverage (overall / top-OOD) and the audit share of shifted items."""
     rng = np.random.default_rng(0)
     gen = lambda n, mu: rng.normal(mu, 1, (n, 4))
@@ -103,7 +107,7 @@ def selftest(reps=300, N=1500, H=600, budget=150):
     hit = {k: [] for k in truth}; share = []
     for s in range(reps):
         a = draw(P, s)
-        e = estimate(P, a, y)
+        e = estimate(P, a, y, ci=ci)
         for k in truth:
             hit[k].append(e[k]["lo"] <= truth[k] <= e[k]["hi"])
         share.append(a[P.ood_rank >= 0.8].mean() / a.mean())
