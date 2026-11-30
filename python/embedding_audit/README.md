@@ -5,6 +5,18 @@
 3 个冻结 embedding (MiniLM / bge-small / mpnet), n=8000, 5 折 OOF, paired bootstrap 95% CI。
 meta-features = `text_meta` 的 31 个特征: surface 14 + spaCy syntax 11 + VADER 6; 全部做 label-free 的 rank-normal 变换。
 
+
+**报告**: `report/report.pdf` (源文件 `report/report.tex`, 图和表由 `make_figures.py` 从 `results*/` 生成)。一键复现: `./run_all.sh`。
+
+| 文件 | 作用 |
+|---|---|
+| `embedding_audit.py` | 共用核心: 探针、OOF 风险、paired/cluster bootstrap、可恢复性、学习曲线 |
+| `text_meta.py` | 31 个 meta-features (surface 14 / spaCy syntax 11 / VADER 6) |
+| `prepare.py`, `run_audit.py`, `sens_c.py`, `summarize.py` | 公开任务 (rotten_tomatoes / emotion / CoLA) |
+| `modasense_audit.py`, `summarize_modasense.py` | ModaSense 文本模态 |
+| `chronoberg_prepare.py`, `chronoberg_audit.py`, `chronoberg_screen.py`, `summarize_chrono.py` | ChronoBerg valence 回归 |
+| `make_figures.py`, `report/` | 图、总表、报告 |
+
 ```
 python prepare.py --n 8000     # 下载、算 meta-features 与 embedding (缓存到 data/)
 python run_audit.py --jobs 3   # E1/E2/E4/逐特征筛选 -> results/*.csv

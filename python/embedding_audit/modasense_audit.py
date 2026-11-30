@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
 from sklearn.metrics import roc_auc_score
-from sklearn.model_selection import GroupKFold, StratifiedKFold
+from sklearn.model_selection import StratifiedKFold
 
 import embedding_audit as ea
 from text_meta import GROUPS, SENTIMENT, SURFACE, SYNTAX, text_meta
@@ -51,9 +51,7 @@ def make_folds(kind, y, groups, reps, k=5):
         if kind == "random":
             out.append(list(StratifiedKFold(k, shuffle=True, random_state=r).split(y, y)))
         else:
-            rng = np.random.default_rng(r); u = np.unique(groups); lab = dict(zip(u, rng.permutation(len(u))))
-            g = np.array([lab[x] for x in groups])
-            out.append(list(GroupKFold(k).split(y, y, g)))
+            out.append(ea.group_folds(groups, r, k))
     return out
 
 
@@ -62,15 +60,6 @@ def repeated_loss(X, y, fold_sets, head, dz):
     for fs in fold_sets:
         l, p = ea.oof_loss(X, y, fs, head, "binary", dz); L += l; P += p
     return L / len(fold_sets), P / len(fold_sets)
-
-
-def cluster_increment(base, with_, groups, B=2000, seed=0):
-    d = base - with_; u, inv = np.unique(groups, return_inverse=True)
-    s = np.bincount(inv, d); c = np.bincount(inv).astype(float)
-    rng = np.random.default_rng(seed); bs = np.empty(B)
-    for b in range(B):
-        i = rng.integers(0, len(u), len(u)); bs[b] = s[i].sum() / c[i].sum()
-    return dict(delta=d.mean(), lo=np.quantile(bs, .025), hi=np.quantile(bs, .975), rel=d.mean() / base.mean())
 
 
 def run_model(model, reps, data=Path("data")):
@@ -95,7 +84,7 @@ def run_model(model, reps, data=Path("data")):
                 r = dict(model=model, split=kind, head=head, view=k, logloss=L[k].mean(), auc=roc_auc_score(y, P[k]), skill=1 - L[k].mean() / L0.mean(),
                          acc=((P[k] > .5) == y).mean())
                 if not k.startswith("M") and k != "Z":
-                    r.update({f"inc_{a}": b for a, b in cluster_increment(L["Z"], L[k], groups).items()})
+                    r.update({f"inc_{a}": b for a, b in ea.cluster_increment(L["Z"], L[k], groups).items()})
                 rows.append(r)
     e2 = pd.DataFrame(rows)
 

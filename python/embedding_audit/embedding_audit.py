@@ -12,7 +12,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.linear_model import LogisticRegression, LogisticRegressionCV, RidgeCV
-from sklearn.model_selection import StratifiedKFold, KFold
+from sklearn.model_selection import GroupKFold, KFold, StratifiedKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -29,6 +29,23 @@ def qnorm(M):
 def folds(y, k=5, seed=0, task="binary"):
     cv = StratifiedKFold(k, shuffle=True, random_state=seed) if task == "binary" else KFold(k, shuffle=True, random_state=seed)
     return list(cv.split(np.zeros(len(y)), y))
+
+
+def group_folds(groups, seed=0, k=5):
+    """K-fold with whole groups (e.g. identical texts, 50-sentence blocks) held out together; group order shuffled by seed."""
+    u = np.unique(groups); lab = dict(zip(u, np.random.default_rng(seed).permutation(len(u))))
+    g = np.array([lab[x] for x in groups])
+    return list(GroupKFold(k).split(g, g, g))
+
+
+def cluster_increment(loss_base, loss_with, groups, B=2000, seed=0):
+    """Delta = R(S) - R(S+B) with a paired bootstrap over clusters (rows sharing a group are resampled together)."""
+    d = np.asarray(loss_base) - np.asarray(loss_with); u, inv = np.unique(groups, return_inverse=True)
+    s = np.bincount(inv, d); c = np.bincount(inv).astype(float)
+    rng = np.random.default_rng(seed); bs = np.empty(B)
+    for b in range(B):
+        i = rng.integers(0, len(u), len(u)); bs[b] = s[i].sum() / c[i].sum()
+    return dict(delta=d.mean(), lo=np.quantile(bs, .025), hi=np.quantile(bs, .975), rel=d.mean() / np.mean(loss_base))
 
 
 def _pca_block(n_pc, dz):

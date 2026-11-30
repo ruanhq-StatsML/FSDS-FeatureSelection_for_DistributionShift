@@ -1,0 +1,95 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,enumitem,float}
+\sloppy
+\title{Do spaCy Meta-Features Add to Frozen Text Embeddings?\\\large A conditional-increment audit on five text datasets}
+\author{}
+\date{November 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We ask whether hand-built text meta-features $M$ (31 features from \texttt{text\_meta}: 14 surface, 11 spaCy syntax, 6 VADER) improve a supervised probe on a frozen sentence embedding $Z$.
+The estimand is the held-out loss reduction $\Delta(M\mid Z)=R(Z)-R(Z\cup M)$, estimated out of fold with a paired, cluster-resampled bootstrap, and always reported next to a shuffled-$M$ control.
+Result: (i) on short, classification-style tasks (rotten\_tomatoes, emotion, CoLA, ModaSense) the spaCy block adds essentially nothing ($\le0.7\%$ logloss), while the VADER block adds $5$--$12\%$ on emotion and $1$--$6\%$ on ModaSense and rotten\_tomatoes;
+(ii) on ChronoBerg valence regression (long literary sentences, continuous lexicon score) the spaCy block gives a clear gain, $6$--$13\%$ lower MSE with a linear head and $14$--$20\%$ with a nonlinear head on a PCA-30 compressed $Z$, in block-grouped CV and in a forward-in-time split, and it still adds $25$--$80\times10^{-4}$ MSE on top of $Z\!+\!$VADER;
+(iii) the shuffled control is $\approx0$ everywhere, so the gains are not a feature-count artifact.
+\end{abstract}
+
+\section{Question and design}
+\paragraph{Estimand.} For a probe family $\mathcal H$ (below) and loss $\ell$ (logloss for binary $Y$, squared error for continuous $Y$), $R(S)$ is the out-of-fold risk of the best fitted probe on features $S$. We report $\Delta(M\mid Z)=R(Z)-R(Z\cup M)$ and its relative version $\Delta/R(Z)$. Positive means $M$ helps.
+
+\paragraph{Probes.} \emph{Linear}: standardized logistic regression with fixed $C=0.01$ (binary) or RidgeCV (regression). \emph{Nonlinear}: gradient-boosted trees on [PCA-30$(Z)$, $M$], which mirrors the \texttt{build\_X} pipeline in \texttt{ModaSense.py}. Meta-features are rank-normalized (label-free) before entering the probes.
+
+\paragraph{Controls.} (a) \emph{shuffled $M$}: the spaCy block with rows permuted; (b) \emph{block ablation}: surface, syntax, VADER added separately; (c) \emph{conditional on VADER}: $\Delta(\text{spaCy}\mid Z\cup\text{VADER})$; (d) per-feature stacked screen: increment of one feature given the out-of-fold prediction from $Z$ alone.
+
+\paragraph{Uncertainty.} Paired bootstrap over test rows, resampling whole clusters when rows are not independent (identical texts in ModaSense, 50-sentence blocks in ChronoBerg). Learning curves use 10--20 repeated subsamples per label budget.
+
+\paragraph{Data.}
+\begin{center}\footnotesize\resizebox{\linewidth}{!}{\begin{tabular}{llll}
+\toprule
+dataset & $Y$ & $n$ & split used \\ \midrule
+rotten\_tomatoes & sentiment (binary) & 8000 & stratified 5-fold OOF \\
+emotion & negative emotion (binary) & 8000 & stratified 5-fold OOF \\
+CoLA & acceptability (binary) & 8000 & stratified 5-fold OOF \\
+ModaSense (text) & negative emotion (binary) & 500 (116 unique texts) & 20$\times$ random and grouped 5-fold \\
+ChronoBerg & lexicon valence (continuous) & 9000, years 1808--1934 & block-grouped 5-fold; train early / test late \\ \bottomrule
+\end{tabular}}\end{center}
+Embeddings: MiniLM, bge-small, mpnet for the first four; Leaf (\texttt{mdbr-leaf-ir}) and mpnet for ChronoBerg (EmbeddingGemma is gated). The local \texttt{real\_data} \texttt{.npy} files hold vectors only (no text, no ids), so ChronoBerg was rebuilt from the Hugging Face annotated file by range reads.
+
+\section{Headline result}
+\begin{figure}[H]\centering\includegraphics[width=.88\linewidth]{figures/headline.pdf}
+\caption{Relative loss reduction of $Z\cup M$ over $Z$ (linear head). Dots: point estimate, bars: 95\% bootstrap CI. Axis is symlog. ChronoBerg is the only dataset where the spaCy block clearly helps; VADER helps wherever the target is affective.}\end{figure}
+\begin{table}[H]\centering\small\input{headline_table.tex}\caption{Relative loss reduction (\%) with 95\% CI, linear head (ModaSense: grouped split; ChronoBerg: block CV).}\end{table}
+
+\section{ChronoBerg in detail}
+Table~\ref{tab:chrono} gives the MSE reduction in units of $10^{-4}$. All spaCy increments have CIs excluding zero, the shuffled control is between $-1.9$ and $0$, and the increment of spaCy over $Z\cup$VADER is as large as spaCy alone, i.e.\ VADER does not explain the spaCy gain.
+\begin{table}[H]\centering\small
+\begin{tabular}{llcccc}\toprule
+protocol / head & embedding & $+$spaCy & $+$VADER & $+$VADER$+$spaCy & spaCy$\mid Z\!+\!$VADER \\ \midrule
+block / linear & Leaf & 25.3 & 17.6 & 43.0 & 25.4 \\
+block / linear & mpnet & 47.3 & 23.1 & 67.6 & 44.5 \\
+block / nonlinear & Leaf & 57.8 & 37.5 & 101.8 & 64.3 \\
+block / nonlinear & mpnet & 84.7 & 53.8 & 129.7 & 75.8 \\
+temporal / linear & Leaf & 21.4 & 15.5 & 40.9 & 25.4 \\
+temporal / linear & mpnet & 46.9 & 21.2 & 70.0 & 48.8 \\
+temporal / nonlinear & Leaf & 58.2 & 34.4 & 102.3 & 67.8 \\
+temporal / nonlinear & mpnet & 83.4 & 42.9 & 122.7 & 79.8 \\ \bottomrule
+\end{tabular}\caption{MSE reduction versus $Z$ alone ($\times10^{-4}$). Full CIs in \texttt{results\_chrono/summary.md}.}\label{tab:chrono}\end{table}
+
+\begin{figure}[H]\centering\includegraphics[width=.92\linewidth]{figures/curves.pdf}
+\caption{Held-out MSE versus number of labelled sentences (linear head). The combined view is best at every budget; the spaCy gain is already positive at 50 labels and grows with data.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=.92\linewidth]{figures/features.pdf}
+\caption{Per-feature increment given the prediction from $Z$ alone (top 10). VADER scores and the spaCy negation ratio \texttt{neg\_ratio} lead; dependency distance and punctuation follow. Orange: spaCy/surface, green: VADER.}\end{figure}
+
+\section{The other datasets}
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{emotion}: spaCy $0.2$--$0.7\%$ (CI excludes $0$ for two of three embeddings), VADER $5.3$--$12.0\%$ ($\Delta=20$--$51\times10^{-3}$ logloss). The VADER gain is largest for weaker or compressed $Z$ (PCA-30 + trees: $15$--$28\%$) and saves labels: with MiniLM, 1000 labels of $Z\cup M$ (spaCy+VADER) beat 6400 labels of $Z$.
+\item \textbf{rotten\_tomatoes, CoLA}: spaCy $\approx0$ (CoLA $\le0.4\%$); VADER only helps for MiniLM on rotten\_tomatoes ($1.5\%$).
+\item \textbf{ModaSense (text)}: $Z$ alone is already saturated (accuracy 100\%, logloss $0.01$--$0.04$), so no meta-feature can matter in absolute terms. spaCy $\approx0$; VADER $\le2\times10^{-3}$ logloss with the linear head, and fixes the PCA-30 head because the lexicon contains the label words. The text is templated (116 unique strings in 500 rows), so a random split lets spaCy features act as a text fingerprint; the grouped split is the reliable one.
+\item \textbf{Robustness} (public tasks): linear-head $C\in\{0.003,0.01,0.03,0.1\}$ and three CV seeds leave the VADER conclusion on emotion unchanged (median $\Delta$ of $Z\cup M$ is $41$--$46\times10^{-3}$); the spaCy increments stay small and shrink, turning negative on rotten\_tomatoes, as $C$ grows.
+\end{itemize}
+
+\section{Why the evidence supports the claim}
+\begin{enumerate}[leftmargin=1.4em]
+\item The comparison is conditional on $Z$, on the same folds and the same probe, so differences are attributable to $M$.
+\item A shuffled-$M$ control with the same dimensionality gives $\approx0$ (down to $-1.9\times10^{-4}$ MSE, $-1.6\times10^{-3}$ logloss), which is the actual null of ``extra columns''.
+\item Results are consistent across two probe families, two embeddings, two split types (block-grouped and forward in time), and several label budgets.
+\item Clusters are resampled together, and grouped splits are used where duplicates or neighbouring sentences would leak.
+\item The ChronoBerg gain is not carried by VADER: it persists after conditioning on VADER and the top spaCy contributors are interpretable (negation, dependency distance, punctuation, length).
+\end{enumerate}
+
+\section{Reading the pattern}
+We did not run an experiment isolating the cause, so the following is a hypothesis consistent with the data. Where the target is a short affective label and $Z$ is already accurate (emotion, rotten\_tomatoes, ModaSense, CoLA), the residual error is mostly affective vocabulary, which VADER supplies and syntax does not. ChronoBerg sentences are long, syntactically complex and the target is a continuous lexicon score, so negation, clause structure, punctuation and length are informative about the score and normalized embeddings do not carry length. The ranking of features in Fig.~3 and the fact that the surface and syntax blocks each help ($3$--$7\%$ and $5$--$8\%$, linear/block) fit this.
+
+\section{Limitations}
+\begin{itemize}[leftmargin=1.2em]
+\item ChronoBerg $Y$ is a lexicon valence score, not human annotation: the claim is that spaCy features help predict \emph{that score} from $Z$. The sample (36 text blocks, 24 distinct years) is rebuilt, not the local 200-sentences-per-year vectors; the temporal split has only 12 year points.
+\item Probe differences are not mutual information: they depend on the probe family, penalty (linear head uses a fixed $C$) and sample size.
+\item ModaSense: only the text modality; image/audio meta-features and embeddings, and retrieval alignment, were not evaluated. Sentence encoders replace the LCO-omni embeddings of the original driver.
+\item EmbeddingGemma could not be downloaded; mpnet is a stand-in.
+\end{itemize}
+
+\section{Reproduction}
+\texttt{python/embedding\_audit/run\_all.sh} reruns the whole pipeline; \texttt{make\_figures.py} regenerates the figures and the headline table from the CSVs in \texttt{results*/}. Shared code is in \texttt{embedding\_audit.py} (probes, out-of-fold risk, paired and cluster bootstrap, recoverability, learning curves); each dataset has a \texttt{*\_audit.py} driver of about 100 lines. Scripts are deterministic given the cached data.
+\end{document}
