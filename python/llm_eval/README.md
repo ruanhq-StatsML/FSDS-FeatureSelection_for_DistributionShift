@@ -47,3 +47,22 @@ Effect size is modest because pools are tiny (138-163 items) and the unreliable 
 - Arena pooled over the 3 model pairs: 876 usable rows per judge, target pool 439 (was 138-163 per pair). MT-Bench (`lmsys/mt_bench_human_judgments`, human votes matched to GPT-4 pair judgments, ties = 0.5): 1751 rows, history = open-ended categories, pool = reasoning/math/coding/extraction (858 rows); data downloaded automatically.
 - `python ood_diag.py` writes `results/diag/{sd_calibration,exact_widths}.csv` and `coverage_cells.csv.gz`: residual-sd quality and calibration by OOD decile, exact design variances / expected CI widths by group (uniform, sd, sd x OOD tilt, importance-weighted sd, oracle), and coverage of every subgroup by its expected number of audits (Wald-z vs t).
 - Corrected reading of the earlier results (see `ood_eval/ood_audit.tex`): on LLM tasks the sd model is ~useless (Spearman with |r| ~0.15, overall width 1.00-1.04 of uniform); the OOD tilt itself narrows the top-20% OOD CI by 6% (lam=1) / 11% (lam=4) relative to the same design without tilt and widens the other 80% by up to 2% / 4%; subgroup coverage is governed by audits per group (Wald-z < nominal below ~10 audits; use t).
+
+## Bad-case analysis (`badcase.py`)
+
+`python badcase.py --task arena --judge gpt-5.2 | --task mtbench | --task selftest` (add `--audit B` for the budgeted error-rate demo, `--export` for chosen/rejected judge-SFT pairs from the human labels). Any DataFrame with `prompt, resp_a, resp_b, judge, human` can be passed to `analyze()`.
+Report sections: (1) exact McNemar-type bias tests among bad cases (position, verbosity, format) and label-noise check; (2) slices from a shallow tree discovered on one half and confirmed on the other (Wilson CI, Fisher, BH) with fix hints; (3) TF-IDF/KMeans topics; (4) cross-fitted P(bad) triage for human review queues; (5) OOD-tilted IPW-PPI estimate of the judge error rate on a shifted pool. Reports in `results/badcase/*/report.md`.
+
+Findings (judge vs human, human-decisive rows only):
+
+| | gpt-4o-mini (Arena) | gpt-5.2 (Arena) | GPT-4 pair judge (MT-Bench) |
+|---|---|---|---|
+| error rate | 0.374 | 0.439 | 0.283 (16% abstentions counted as bad) |
+| judge picks the longer, among bad cases | 0.75 | 0.29 | 0.75 |
+| judge picks the more formatted | 0.70 | 0.42 | 0.66 |
+| judge picks A | 0.60 | 0.55 (p=0.08) | not testable |
+| triage AUC (top-20% precision / base) | 0.61 (0.49 / 0.37) | 0.69 (0.61 / 0.44) | 0.88 (0.88 / 0.28) |
+
+- The weaker judges (gpt-4o-mini, GPT-4 pair) show a clear verbosity bias; gpt-5.2 errs in the opposite direction (humans prefer longer answers more than it does).
+- On MT-Bench human voters disagree among themselves on 21% of bad cases vs 5% of good cases, so a fifth of the bad cases are label noise.
+- Confirmed slices (q<0.05, held-out half): MT-Bench pairs with nearly equal length (lift 1.5-1.7) and three topic clusters (coding/complexity, role-play, persona prompts; lift 1.4). On Arena no slice survives correction; discovery-half rates (0.66-0.78) shrink to 0.45 on the confirmation half, which is the winner's curse the split is there to expose.
