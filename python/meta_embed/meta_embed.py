@@ -92,7 +92,8 @@ class Registry(BaseEstimator):
         self.name = name
 
     def fit(self, X, y):
-        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        here = Path(__file__).resolve().parent
+        sys.path[:0] = [str(here), str(here.parent)]
         from model_registry_class import ModelRegistry
         reg = ModelRegistry(ntree=150, ridge_alpha=.25, nthread=4, maxit=200, max_depth=5, gamma=.25, eta=.15,
                             mlp_hidden_size=4, mlp_decay=1e-5, mlp_max_iter=500, positive_class=1)
