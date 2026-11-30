@@ -6,22 +6,22 @@
 meta-features = `text_meta` 的 31 个特征: surface 14 + spaCy syntax 11 + VADER 6; 全部做 label-free 的 rank-normal 变换。
 
 
-**报告**: `report/report.pdf` (源文件 `report/report.tex`, 图和表由 `make_figures.py` 从 `results*/` 生成)。一键复现: `./run_all.sh`。
+**报告**: `report/report.pdf` (源文件 `report/report.tex`, 图和表由 `legacy/make_figures.py` 从 `results*/` 生成)。一键复现: `legacy/run_all.sh`。**新工作请直接用 `../meta_embed/` (单文件, 约 160 行), 本目录是研究记录。**
 
 | 文件 | 作用 |
 |---|---|
-| `embedding_audit.py` | 共用核心: 探针、OOF 风险、paired/cluster bootstrap、可恢复性、学习曲线 |
-| `text_meta.py` | 31 个 meta-features (surface 14 / spaCy syntax 11 / VADER 6) |
-| `prepare.py`, `run_audit.py`, `sens_c.py`, `summarize.py` | 公开任务 (rotten_tomatoes / emotion / CoLA) |
-| `modasense_audit.py`, `summarize_modasense.py` | ModaSense 文本模态 |
-| `chronoberg_prepare.py`, `chronoberg_audit.py`, `chronoberg_screen.py`, `summarize_chrono.py` | ChronoBerg valence 回归 |
+| `legacy/embedding_audit.py` | 共用核心: 探针、OOF 风险、paired/cluster bootstrap、可恢复性、学习曲线 |
+| `legacy/text_meta.py` | 31 个 meta-features (surface 14 / spaCy syntax 11 / VADER 6) |
+| `legacy/prepare.py`, `run_audit.py`, `sens_c.py`, `summarize.py` | 公开任务 (rotten_tomatoes / emotion / CoLA) |
+| `legacy/modasense_audit.py`, `summarize_modasense.py` | ModaSense 文本模态 |
+| `legacy/chronoberg_prepare.py`, `chronoberg_audit.py`, `chronoberg_screen.py`, `summarize_chrono.py` | ChronoBerg valence 回归 |
 | `make_figures.py`, `report/` | 图、总表、报告 |
 
 ```
-python prepare.py --n 8000     # 下载、算 meta-features 与 embedding (缓存到 data/)
-python run_audit.py --jobs 3   # E1/E2/E4/逐特征筛选 -> results/*.csv
-python sens_c.py               # 对线性头 C、CV 种子的稳健性
-python summarize.py            # 汇总 -> results/summary.md (全部表格)
+python legacy/prepare.py --n 8000     # 下载、算 meta-features 与 embedding (缓存到 data/)
+python legacy/run_audit.py --jobs 3   # E1/E2/E4/逐特征筛选 -> results/*.csv
+python legacy/sens_c.py               # 对线性头 C、CV 种子的稳健性
+python legacy/summarize.py            # 汇总 -> results/summary.md (全部表格)
 ```
 
 ## 论证链

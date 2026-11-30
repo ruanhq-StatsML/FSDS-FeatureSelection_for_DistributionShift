@@ -91,5 +91,5 @@ We did not run an experiment isolating the cause, so the following is a hypothes
 \end{itemize}
 
 \section{Reproduction}
-\texttt{python/embedding\_audit/run\_all.sh} reruns the whole pipeline; \texttt{make\_figures.py} regenerates the figures and the headline table from the CSVs in \texttt{results*/}. Shared code is in \texttt{embedding\_audit.py} (probes, out-of-fold risk, paired and cluster bootstrap, recoverability, learning curves); each dataset has a \texttt{*\_audit.py} driver of about 100 lines. Scripts are deterministic given the cached data.
+\texttt{python/embedding\_audit/legacy/run\_all.sh} reruns the whole pipeline; \texttt{legacy/make\_figures.py} regenerates the figures and the headline table from the CSVs in \texttt{results*/}. Shared code is in \texttt{legacy/embedding\_audit.py} (probes, out-of-fold risk, paired and cluster bootstrap, recoverability, learning curves); each dataset has a \texttt{*\_audit.py} driver of about 100 lines. Scripts are deterministic given the cached data. A compact single-file re-implementation of the embedding and prediction part, \texttt{python/meta\_embed/meta\_embed.py}, reproduces the ChronoBerg and public-task numbers.
 \end{document}

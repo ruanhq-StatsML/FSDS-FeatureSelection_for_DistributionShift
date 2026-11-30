@@ -1,0 +1,11 @@
+numpy
+pandas
+scipy
+scikit-learn
+spacy
+vaderSentiment
+sentence-transformers
+datasets
+huggingface_hub
+requests
+pyarrow
