@@ -1,0 +1,89 @@
+{
+ "args": {
+  "arm": "uniform",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "steps_per_stage": 30,
+  "batch": 8,
+  "group": 8,
+  "lr": 2e-05,
+  "temperature": 1.0,
+  "refresh_every": 30,
+  "n_score_A": 300,
+  "n_perm": 10,
+  "rf_trees": 100,
+  "top_k": 8,
+  "eps": 0.05,
+  "uniform_mix": 0.2,
+  "seed": 0,
+  "max_eval": 150,
+  "out": "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/rlvr_porisk/../results/rlvr_chain"
+ },
+ "results": [
+  {
+   "stage": "base",
+   "step": 0,
+   "train_wall": 0.0,
+   "p:ARC-Challenge": 0.4269138108924381,
+   "acc:ARC-Challenge": 0.4533333333333333,
+   "p:MMLU-humanities": 0.356115107787773,
+   "acc:MMLU-humanities": 0.3933333333333333,
+   "p:SWE-bench-test-loc": 0.2973546085056538,
+   "acc:SWE-bench-test-loc": 0.31333333333333335,
+   "p:CommonsenseQA": 0.4745819447185689,
+   "acc:CommonsenseQA": 0.54
+  },
+  {
+   "stage": "csqa2arc",
+   "step": 30,
+   "train_wall": 18.707685461000437,
+   "p:ARC-Challenge": 0.4456222578987763,
+   "acc:ARC-Challenge": 0.47333333333333333,
+   "p:MMLU-humanities": 0.3971084876863703,
+   "acc:MMLU-humanities": 0.3933333333333333,
+   "p:SWE-bench-test-loc": 0.3183358085489211,
+   "acc:SWE-bench-test-loc": 0.2733333333333333,
+   "p:CommonsenseQA": 0.525189747192256,
+   "acc:CommonsenseQA": 0.5466666666666666
+  },
+  {
+   "stage": "arc_e2c",
+   "step": 60,
+   "train_wall": 43.3772572680009,
+   "p:ARC-Challenge": 0.5141891635965532,
+   "acc:ARC-Challenge": 0.5133333333333333,
+   "p:MMLU-humanities": 0.40885957426882025,
+   "acc:MMLU-humanities": 0.4,
+   "p:SWE-bench-test-loc": 0.3378632093063671,
+   "acc:SWE-bench-test-loc": 0.32,
+   "p:CommonsenseQA": 0.4988827774293973,
+   "acc:CommonsenseQA": 0.4866666666666667
+  },
+  {
+   "stage": "mmlu_stem2hum",
+   "step": 90,
+   "train_wall": 75.49420000100145,
+   "p:ARC-Challenge": 0.4999575584165537,
+   "acc:ARC-Challenge": 0.49333333333333335,
+   "p:MMLU-humanities": 0.42174432645935106,
+   "acc:MMLU-humanities": 0.42,
+   "p:SWE-bench-test-loc": 0.5189179903324198,
+   "acc:SWE-bench-test-loc": 0.54,
+   "p:CommonsenseQA": 0.5223100628966729,
+   "acc:CommonsenseQA": 0.5133333333333333
+  },
+  {
+   "stage": "swebench_loc",
+   "step": 120,
+   "train_wall": 141.41118727200046,
+   "p:ARC-Challenge": 0.4996604991649724,
+   "acc:ARC-Challenge": 0.5066666666666667,
+   "p:MMLU-humanities": 0.41811276481831866,
+   "acc:MMLU-humanities": 0.42,
+   "p:SWE-bench-test-loc": 0.731664247483083,
+   "acc:SWE-bench-test-loc": 0.7533333333333333,
+   "p:CommonsenseQA": 0.5334491643696426,
+   "acc:CommonsenseQA": 0.5333333333333333
+  }
+ ],
+ "fsds": []
+}

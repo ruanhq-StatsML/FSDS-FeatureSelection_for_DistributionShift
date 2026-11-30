@@ -15,3 +15,4 @@ rpy2
 boruta
 xgboost
 gc
+shap
