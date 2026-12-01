@@ -52,15 +52,15 @@ Arena 上 rho 近 0 且 s ~ 0.9 > 2 rho, 所以原始 PPI 必然更宽 (1.27-1.2
 | arena_prompt_len | 1.00 | 1.00 | 0.99 | **0.90-0.91** |
 
 - 抽样设计本身在整体上只省 4-9% 的方差 (宽度 2-5%), 在 arena 上为 0; 文本任务上 Active 的 0.73 里, 0.75 来自 history 替代模型 (Meta/OOD-RePPI[hist]), 其余 ~ 0.02 来自抽样。
-- OOD 倾斜的代价: 整体方差 +0.7-1%; 收益: top-20% OOD 子群方差再降 8-14 个点。机理见第 4 节 (子群 pi 平均抬高 1.09 倍, 再叠加 v_hat 与 |r| 的正相关)。
-- **纠正上一版的解释**: arena 上 Active 整体偏宽 (1.02-1.09) 不是抽样分配的问题 (design effect ~ 1.00), 而是 Active 用 lambda = 1 的 history 替代模型, 而 Var(y - g)/Var(y) = 1.02-1.09 (g 在漂移后的 pool 上有偏且几乎无信息); 对照 [hist] + 调 lambda 的 Meta-RePPI 为 0.99-1.00。可行修复: 用 history 上固定的 lambda_hist (审计前确定, 不破坏无偏) — 本版未实现。
+- OOD 倾斜的代价: 整体方差 +0.7-1%; 收益: top-20% OOD 子群方差再降 7-10 个点。机理见第 4 节 (子群 pi 平均抬高 1.09 倍, 再叠加 v_hat 与 |r| 的正相关)。
+- **纠正上一版的解释**: arena 上 Active 整体偏宽 (1.02-1.09) 不是抽样分配的问题 (design effect ~ 1.00), 而是 Active 用 lambda = 1 的 history 替代模型, 而 sqrt(Var(y - g)/Var(y)) = 1.02-1.09 (g 在漂移后的 pool 上有偏且几乎无信息); 对照 [hist] + 调 lambda 的 Meta-RePPI 为 0.99-1.00。可行修复: 用 history 上固定的 lambda_hist (审计前确定, 不破坏无偏) — 本版未实现。
 
 ## 3. 折算成审计条数
 固定替代模型时宽度 ∝ n^(-1/2), 同宽度所需审计数 ∝ rel_width^2, 节省比例 = 1 - rel_width^2:
 
 | 策略 (文本任务, B=100-300) | rel_width | 等价节省 |
 |---|---|---|
-| PPI | 0.84-0.85 | 28-29% |
+| PPI | 0.80-0.85 | 28-36% |
 | PPI++ / StratPPI | 0.79-0.84 | 29-38% |
 | Meta-RePPI[hist] / OOD-RePPI[hist] | 0.73-0.76 | 42-47% |
 | Robust-Active / Active OOD-RePPI | 0.72-0.74 | 45-48% |

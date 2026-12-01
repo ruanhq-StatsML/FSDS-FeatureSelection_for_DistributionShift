@@ -1,0 +1,21 @@
+\begin{table}[ht]\centering\small
+\caption{Oracle (closed-form design variance on the full pool) versus simulated relative width, mean over the cells of each group; last column is the largest absolute gap in any cell (overall mean $|$gap$|$ = 0.006, max 0.025).}\label{tab:oracle}
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{2}{c}{text} & \multicolumn{2}{c}{arena} & \\
+strategy & oracle & simulated & oracle & simulated & max $|$gap$|$ \\
+\midrule
+Human-only & 1.000 & 1.000 & 1.000 & 1.000 & 0.000 \\
+PPI & 0.822 & 0.820 & 1.279 & 1.278 & 0.010 \\
+PPI++ & 0.818 & 0.814 & 0.998 & 0.992 & 0.014 \\
+MultiPPI & -- & -- & 0.989 & 0.973 & 0.025 \\
+RePPI[hist] & 0.819 & 0.816 & 0.983 & 0.976 & 0.014 \\
+Meta-RePPI[hist] & 0.754 & 0.750 & 0.992 & 0.986 & 0.013 \\
+OOD-RePPI[hist] & 0.750 & 0.746 & 0.993 & 0.987 & 0.013 \\
+StratPPI-prop & 0.816 & 0.815 & 0.992 & 0.979 & 0.021 \\
+StratPPI-ney & 0.816 & 0.817 & 0.992 & 0.980 & 0.020 \\
+Robust-Active PPI & 0.732 & 0.731 & 1.046 & 1.043 & 0.009 \\
+Active OOD-RePPI & 0.730 & 0.730 & 1.054 & 1.048 & 0.019 \\
+\bottomrule
+\end{tabular}
+\end{table}

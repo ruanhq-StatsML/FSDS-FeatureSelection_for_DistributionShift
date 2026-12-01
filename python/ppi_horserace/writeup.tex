@@ -1,0 +1,213 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,hyperref,enumitem}
+\newtheorem{prop}{Proposition}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\title{Prediction-Powered Auditing Under Distribution Shift:\\\large Surrogates, Sampling Designs and the Role of the OOD Score}
+\author{}
+\date{December 2026}
+
+\emergencystretch=2em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We want the mean human score $\theta=\frac1N\sum_i Y_i$ of a shifted pool of $N$ model or LLM-judge outputs from a budget of $B$ human audits, using an automatic judge, hand-crafted text features, embeddings and an out-of-distribution (OOD) score as side information.
+Every method we compare is a pair (surrogate, sampling design) evaluated with one H\'ajek-corrected prediction-powered estimator, so all of them are valid for any surrogate and any known inclusion probabilities; they differ only in variance.
+We derive that variance in closed form for each strategy, check the closed form against 200-draw simulations on four shifted evaluation pools (mean absolute gap $0.006$ in relative width), and use it to explain the results.
+(i) Judge quality dominates: with judge--label correlation $0.54$--$0.61$ (text tasks, stand-in judges) PPI++ cuts the interval to $0.79$--$0.84$ of human-only; with $0.04$--$0.15$ (real LLM judges on Chatbot Arena) classical PPI is $1.26$--$1.29\times$ wider and nothing recovers more than $4\%$.
+(ii) Hand-crafted meta-features help only when the surrogate is trained on a large labelled history ($0.75$ versus $0.79$--$0.88$ for surrogates fitted on the current audits).
+(iii) The OOD score adds nothing as a surrogate feature (width difference $\le0.01$), because it is a function of the other features.
+(iv) As a sampling tilt it is a reallocation: it costs $0.7$--$1\%$ of overall variance and buys $7$--$10$ points of variance on the top-20\% OOD subgroup, restoring its coverage to about $0.95$ (SRS: $0.89$).
+(v) The efficiency of active sampling is limited by the residual-scale model: with the true $|r|$ the variance would fall to $0.5$--$0.8$ of uniform instead of $0.92$--$1.01$.
+\end{abstract}
+
+%------------------------------------------------------------------
+\section{Problem and notation}
+A pool of $N$ items $i=1,\dots,N$ must be evaluated; $Y_i$ is the human score (continuous valence for ChronoBerg, binary label for emotion, binary ``model A wins'' for Chatbot Arena) and is revealed only for audited items. The estimand is the finite-pool mean $\theta=\bar Y_N$. The pool is shifted relative to a labelled \emph{history} $\mathcal H$ of size $N_h$ on which proxies may be trained. Available side information for each item: a judge score $J_i$ (one or two judges), hand-crafted \emph{ctx} features, a 10-dimensional PCA of a MiniLM embedding, 10--30 surface/syntactic/VADER \emph{meta} features, and an OOD score $S_i=\Pr(\text{pool}\mid \mathrm{emb}_i,\mathrm{meta}_i)$ from a cross-fitted random-forest domain classifier trained on history versus pool covariates. None of these uses a pool label.
+
+\section{One estimator for every strategy}
+Let $\xi_i\sim\mathrm{Bernoulli}(\pi_i)$ be independent audit indicators with known $\pi_i>0$ and $\E\sum\xi_i=B$, $g_i$ a surrogate that does not depend on the current draw, and $r_i=Y_i-g_i$. Then
+\begin{equation}
+\hat\theta=\frac1N\sum_{i}g_i+\frac1N\sum_i\frac{\xi_i r_i}{\pi_i},\qquad
+\Var(\hat\theta)=\frac1{N^2}\sum_i\frac{1-\pi_i}{\pi_i}r_i^2 .
+\label{eq:ht}
+\end{equation}
+\begin{prop}\label{prop:unb}
+For any $g$ fixed before the draw and any known $\pi$, $\E\hat\theta=\bar g+\bar r=\theta$. Hence neither the quality of the surrogate, nor the covariate shift, nor the use of $S$ in the design affects validity; they affect only $\Var(\hat\theta)$.
+\end{prop}
+The code uses the H\'ajek form, which normalises the weights and centres the residuals,
+\begin{equation}
+\hat\theta=\bar g+\hat{\bar r}_w\frac{\sum_{i\in L}w_i}{N},\quad
+\hat V=\frac1{N^2}\sum_{i\in L}(1-\pi_i)w_i^2(r_i-\hat{\bar r}_w)^2,\quad w_i=\frac1{\pi_i},\quad \hat{\bar r}_w=\frac{\sum_L w_ir_i}{\sum_L w_i},
+\label{eq:hajek}
+\end{equation}
+with a Student-$t$ interval on $|L|-1$ degrees of freedom. The same formula, restricted to the items of a subgroup $G$ and divided by $|G|$, gives the subgroup interval. Under simple random sampling (SRS) of size $B$, $\Var=(1-B/N)S_r^2/B$ with $S_r^2=\Var_{\rm pool}(Y-g)$.
+
+\paragraph{Power tuning.} Replacing $g$ by $\lambda g$ makes the variance quadratic in $\lambda$ with minimiser $\lambda^*=\Cov(Y,g)/\Var(g)$ (estimated on the audits, clipped to $[0,2]$, per stratum for stratified designs). For a judge with correlation $\rho$ and $s=\sigma_J/\sigma_Y$,
+\begin{equation}
+\frac{V_{\rm PPI}}{V_{\rm human}}=1-2\rho s+s^2,\qquad
+\frac{V_{\rm PPI++}}{V_{\rm human}}=1-\rho^2 .
+\label{eq:ppi}
+\end{equation}
+Classical PPI beats human-only iff $s<2\rho$; PPI++ never loses (asymptotically).
+
+\section{Strategies compared}
+A strategy is a surrogate $g$ and a design $\pi$. All 14 use \eqref{eq:hajek}.
+\begin{center}\small
+\begin{tabular}{p{3.4cm}p{4.9cm}p{5.6cm}}
+\toprule
+strategy & surrogate $g$ & design \\
+\midrule
+Human-only & $0$ & SRS \\
+PPI / PPI++ & $J$ / $\lambda^*J$ & SRS \\
+MultiPPI & $\hat a+\hat\beta_1J_1+\hat\beta_2J_2$ (Arena only) & SRS \\
+RePPI[cv] & ridge on $[J,\mathrm{ctx}]$, fitted on the current audits & SRS \\
+Meta-RePPI[cv] & ridge on $[J,\mathrm{emb},\mathrm{meta}]$, current audits & SRS \\
+OOD-RePPI[cv] & ridge on $[J,\mathrm{emb},\mathrm{meta},S]$, current audits & SRS \\
+RePPI / Meta-RePPI / OOD-RePPI[hist] & HistGB on the same inputs, fitted on history, $\lambda^*$-tuned & SRS \\
+StratPPI-prop / -ney & $\lambda_k^*J$ per stratum & 4 quantile strata of $S$; proportional / Neyman allocation \\
+Robust-Active PPI & Meta-RePPI[hist], $\lambda=1$ & Poisson, $\pi\propto\hat v^{1/2}$, mixed with uniform ($\alpha=0.5$) \\
+Active OOD-RePPI & OOD-RePPI[hist], $\lambda=1$ & as above, $w_i=\hat v_i^{1/2}(1+\tfrac12\mathrm{rank}(S_i))$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The residual-scale model $\hat v$ is a random forest of the 5-fold out-of-fold squared residual on history; $\sqrt{\hat v+0.1\bar{\hat v}}$ is the scale. The Poisson probabilities are
+\begin{equation}
+\pi_i=B\Big[\frac{\alpha}{N}+(1-\alpha)\frac{w_i}{\sum_jw_j}\Big],\qquad w_i=\hat v_i^{1/2}(1+\lambda_{\rm ood}\,\mathrm{rank}(S_i)),
+\label{eq:pi}
+\end{equation}
+clipped to $[0.3B/N,1]$ and renormalised. Robust-Active is $\lambda_{\rm ood}=0$; the tilt $1+\lambda_{\rm ood}\mathrm{rank}(S)$ is the only OOD-specific ingredient.
+
+%------------------------------------------------------------------
+\section{Why each strategy behaves as it does}
+
+\subsection{Learned surrogates and history}
+For $g=m(Z)=\E[Y\mid Z]$ the SRS relative variance is $\Var(Y-\lambda m)/\Var(Y)\approx1-R^2_m$. A surrogate fitted on the audits themselves (\texttt{[cv]}) pays an estimation penalty of order $d/B$ ($d=1+10+31$ here against $B=100$--$300$); a surrogate fitted on history (\texttt{[hist]}) pays none, and its variance does not depend on $B$. By Proposition~\ref{prop:unb} the history fit remains valid under any drift: drift only makes $r$ larger, never biased.
+
+\subsection{The OOD score as a surrogate feature}
+Let $m_0=\E[Y\mid J,Z]$ and $m_1=\E[Y\mid J,Z,S]$. For a mean-PPI estimator with $n$ labelled and $N$ unlabelled i.i.d.\ items the oracle variance reduction from adding $S$ is proportional to $\E[(m_1-m_0)^2]$. Here $S$ is a deterministic function of $Z=(\mathrm{emb},\mathrm{meta})$ (the domain classifier is cross-fitted, so only up to estimation noise), hence $m_1=m_0$ and the gain is zero up to fitting noise. Empirically $\E[(\hat m_1-\hat m_0)^2]/\Var(Y-\hat m_0)=0.017,0.020,0.035,0.051$ on the four tasks; this is an \emph{upper bound} (two independent HistGB fits contribute noise) and implies at most $1$--$2.5\%$ narrower intervals. The correlation of $S$ with the squared residual is between $-0.014$ and $0.036$.
+
+\subsection{Stratification on $S$}
+With $K=4$ strata, $V=\sum_kW_k^2(1-f_k)\Var_k(Y-\lambda_kJ)/n_k$. Proportional allocation gives $V\propto\sum_kW_k\sigma_k^2=\Var(r)-\Var_{\rm between}$, Neyman gives $(\sum_kW_k\sigma_k)^2/B\le$ that (Jensen). On our pools $\sum_k W_k\sigma_k^2/\Var(r)=0.99,1.00,0.99,0.99$ and $(\sum_kW_k\sigma_k)^2/\Var(r)$ is the same to two digits: strata defined by $S$ neither isolate residual variance nor differ in scale, so StratPPI equals PPI++ and Neyman equals proportional.
+
+\subsection{Active sampling}
+For Poisson sampling, \eqref{eq:ht} is minimised over $\pi$ with $\sum\pi=B$ by $\pi\propto|r|$, with $V^*=\big[(\sum|r_i|)^2/B-\sum r_i^2\big]/N^2$ (Cauchy--Schwarz); a model $\hat v$ of $|r|$ attains the fraction of this gain that its correlation with $|r|$ allows. Because \eqref{eq:ht} is a sum of $r_i^2/\pi_i$, a bad scale model is costly (small $\pi_i$ on large $|r_i|$), which is the reason for the uniform mixture $\alpha$ that bounds $w_i=1/\pi_i\le N/(\alpha B)$, i.e.\ at most $2$ times the SRS weight for $\alpha=0.5$ (the realised maximum is $1.2$--$1.5$ times), so the H\'ajek variance estimate stays stable.
+
+\paragraph{The OOD tilt.} Multiplying $w_i$ by $1+\lambda_{\rm ood}\mathrm{rank}(S_i)$ moves audits towards high-$S$ items. The variance of the subgroup estimate is $V_G=|G|^{-2}\sum_{i\in G}\frac{1-\pi_i}{\pi_i}r_i^2$, roughly $\propto1/\bar\pi_G$, so raising $\pi$ on $G$ lowers $V_G$ and, because the overall objective is flat around uniform when residual variance is homogeneous, costs very little overall. The tilt is therefore insurance for the subgroup, not an efficiency device: it does not find harder items unless the residual scale in the OOD region is larger \emph{and} $\hat v$ (trained in-distribution) cannot see it.
+
+%------------------------------------------------------------------
+\section{Data and protocol}
+\begin{center}\small
+\begin{tabular}{lrrrrl}
+\toprule
+task & history $N_h$ & pool $N$ & domain AUC & corr$(J,Y)$ & shift \\
+\midrule
+chrono\_time & 6000 & 3000 & 0.71 & 0.54 & time $<8$ vs.\ later \\
+emotion\_length & 4996 & 3004 & 1.00 & 0.61 & shortest 60\% vs.\ longer \\
+arena\_time & 438 & 438 & 0.59 & 0.09 / 0.13 & earlier vs.\ later \\
+arena\_prompt\_len & 438 & 438 & 1.00 & 0.04 / 0.15 & shorter vs.\ longer prompts \\
+\bottomrule
+\end{tabular}
+\end{center}
+ChronoBerg (valence regression) and emotion (binary) use stand-in judges: a ridge or logistic probe on MiniLM cross-fitted on history. Chatbot Arena pools three model pairs and uses real gpt-4o-mini and gpt-5.2 verdicts ($J_1,J_2$); $Y$ is the human preference. The estimand is the pool mean; truth is the full-pool mean. Each (task, $B$) cell has 200 independent audit draws with the same expected budget for all strategies, $B\in\{100,300\}$ (text) and $\{40,100\}$ (Arena). Metrics: coverage and mean width of 95\% $t$ intervals, overall and for the top-20\% subgroup by $S$ rank, relative to Human-only. AUC $=1.00$ means $S$ essentially recovers the sorting variable (length), so the subgroup is ``the longest items''.
+
+\section{Results}
+\subsection{Summary}
+Table~\ref{tab:summary} gives the group means; full cell-level tables are in Appendix~\ref{app:tables}.
+\input{tables_summary}
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Judge quality dominates.} Formula \eqref{eq:ppi} with the measured $(\rho,s)$ gives, for PPI, $0.845$, $0.799$, $1.272$, $1.285$ and, for PPI++, $0.842$, $0.793$, $0.996$, $0.999$ (chrono, emotion, arena-time, arena-len); simulations give $0.84$--$0.85$, $0.80$, $1.26$--$1.28$, $1.29$ and $0.83$--$0.84$, $0.79$, $0.99$, $0.99$--$1.00$. On Arena the first judge has $\rho\approx0.04$--$0.09$ with $s\approx0.85$--$0.88>2\rho$, so raw PPI must be wider ($+27$--$29\%$, i.e.\ about $66\%$ more audits for equal width) and PPI++ can only retreat to $\lambda\approx0$. MultiPPI with two judges ($R^2\approx0.02$) gains $2$--$4\%$.
+\item \textbf{Meta-features need history.} Meta-RePPI[hist] reaches $0.74$--$0.76$ on the text tasks ($R^2$ from $0.33$ for ctx features to $0.44$), while Meta-RePPI[cv] stays at PPI++ level ($0.85\to0.81$ on chrono and $0.83\to0.79$ on emotion as $B$ goes $100\to300$). The $\approx25\%$ interval reduction is bought with $5$--$6$k labelled history items, not with the current audits.
+\item \textbf{The OOD score is not a feature.} OOD-RePPI and Meta-RePPI differ by $\le0.01$ in width in every cell, in agreement with the bound above.
+\item \textbf{Stratifying on $S$ is PPI++.} Both StratPPI rows coincide with PPI++ on text ($0.79$--$0.84$) and are $0.97$--$1.00$ on Arena.
+\item \textbf{Active sampling} lowers the overall width on text to $0.72$--$0.74$, about $0.02$ below the history surrogate under SRS, and the OOD tilt lowers the top-20\% width to $0.68$--$0.76$ (Meta-RePPI[hist]: $0.75$--$0.81$).
+\end{enumerate}
+
+\subsection{Closed form against simulation}
+Table~\ref{tab:oracle} compares, for every strategy, the closed-form variance on the full pool (Eq.~\eqref{eq:ht}, the SRS formula, or the stratified formula, with $\lambda^*$ computed on the pool) against the simulated width. Over all strategies and cells the mean absolute gap is $0.006$ and the maximum $0.025$; the explanations above are the computations, not post-hoc stories.
+\input{tables_oracle}
+
+\subsection{Decomposing the active designs}
+Table~\ref{tab:de} separates the sampling effect from the surrogate effect: the design effect $V_{\rm active}/V_{\rm SRS}$ at the \emph{same} surrogate.
+\begin{table}[ht]\centering\small
+\caption{Design effect (variance ratio to SRS with the same surrogate), overall and on the top-20\% OOD subgroup ($B=100$).}\label{tab:de}
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Robust-Active} & \multicolumn{2}{c}{Active OOD-RePPI} \\
+task & overall & top-20\% & overall & top-20\% \\
+\midrule
+chrono & 0.957 & 0.950 & 0.964 & 0.867 \\
+emotion & 0.913 & 0.903 & 0.924 & 0.835 \\
+arena-time & 1.001 & 0.997 & 1.009 & 0.909 \\
+arena-len & 0.996 & 0.990 & 0.998 & 0.914 \\
+\bottomrule
+\end{tabular}
+\end{table}
+On text, sampling alone saves $4$--$9\%$ of the variance (width $2$--$5\%$); the remainder of the $0.73$ comes from the history surrogate. On Arena the design effect is $\approx1.00$, so the overall width of $1.02$--$1.09$ in Table~\ref{tab:width} is \emph{not} a sampling effect: the Active designs use the history surrogate with $\lambda=1$, and after the shift $\sqrt{\Var(Y-g)/\Var(Y)}\approx1.02$--$1.09$ (the surrogate is biased and nearly uninformative there). Using a $\lambda_{\rm hist}$ fixed on history before the audit would repair this without affecting validity; it is not implemented in this version.
+
+\subsection{Why the tilt helps the subgroup, and what it does not show}
+The top-20\% subgroup has $\bar\pi_G/\bar\pi=1.08$--$1.10$, which alone gives $V_G\propto1/1.09\approx0.92$; the correlation of $\hat v$ with $|r|$ inside $G$ ($0.33$ on chrono) contributes a further $\approx0.95$, giving $\approx0.87$ (Table~\ref{tab:de}). The overall cost is $0.7$--$1.0\%$ of variance. Two caveats. First, the true residual scale in the top-20\% is almost the same as elsewhere (ratio $1.00,1.02,1.02,1.05$; $\hat v$ gives $1.03,1.02,1.04,1.01$), so the tilt is not targeting harder items, only putting more audits in a subgroup; and the subgroup is defined by the same $S$ rank used for the tilt, so its gain is by construction. Second, this is covariate-type shift: the value of the tilt when $Y\mid X$ itself changes in the OOD region (where both the history surrogate and $\hat v$ extrapolate badly) is untested.
+
+Coverage (Table~\ref{tab:cov}): SRS-based rows give the top-20\% subgroup only $\approx0.2B$ audits, so subgroup coverage is $0.89$--$0.93$ (Human-only $0.894$); the two Poisson designs reach $0.948$ and $0.951$. Overall coverage is $0.927$--$0.951$ for all rows (the lowest, MultiPPI $0.927$ and Active OOD-RePPI $0.935$, are within about two Monte Carlo standard errors of nominal).
+\input{tables_cov}
+
+\subsection{Knobs of the active design}
+Computed on the full pool at $B=100$ with the closed form \eqref{eq:ht} (overall / top-20\% design effect).
+\begin{table}[ht]\centering\small
+\caption{Mixing weight $\alpha$ (OOD tilt $\lambda_{\rm ood}=0.5$): overall design effect.}\label{tab:alpha}
+\begin{tabular}{lrrrrr}
+\toprule
+$\alpha$ & 0 & 0.25 & \textbf{0.5} & 0.75 & 1 (SRS) \\
+\midrule
+chrono & 0.965 & 0.960 & 0.964 & 0.977 & 1.00 \\
+emotion & 0.906 & 0.907 & 0.924 & 0.954 & 1.00 \\
+arena-time & 1.046 & 1.024 & 1.010 & 1.002 & 1.00 \\
+arena-len & 1.006 & 1.000 & 0.997 & 0.997 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[ht]\centering\small
+\caption{OOD tilt $\lambda_{\rm ood}$ ($\alpha=0.5$): overall / top-20\% design effect.}\label{tab:lam}
+\begin{tabular}{lrrrr}
+\toprule
+$\lambda_{\rm ood}$ & 0 & \textbf{0.5} & 1 & 2 \\
+\midrule
+chrono & 0.959 / 0.946 & 0.964 / 0.870 & 0.971 / 0.825 & 0.986 / 0.776 \\
+emotion & 0.920 / 0.908 & 0.924 / 0.835 & 0.930 / 0.793 & 0.943 / 0.745 \\
+arena-time & 1.003 / 1.039 & 1.010 / 0.940 & 1.020 / 0.882 & 1.038 / 0.817 \\
+arena-len & 0.996 / 1.003 & 0.997 / 0.906 & 1.003 / 0.849 & 1.016 / 0.785 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\emph{Headroom.} The correlation of $\hat v$ with the true $|r|$ is $0.29,0.54,0.15,0.27$. If $\pi\propto|r|$ were known, the overall design effect would be $0.62,0.58,0.76,0.78$ ($\alpha=0.5$) and $0.53,0.47,0.66,0.70$ ($\alpha=0$), against the achieved $0.96,0.92,1.01,1.00$. When $\hat v$ is good (emotion) smaller $\alpha$ is better; when it is poor (arena-time, correlation $0.15$) $\alpha=0$ is $4.6\%$ \emph{worse} than SRS, which is why $\alpha=0.5$ is a hedge: at most $0.02$ lost on text, $4.6\%$ avoided on Arena.
+
+%------------------------------------------------------------------
+\section{What the evidence supports}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Value.} Since the width scales as $n^{-1/2}$, a relative width $w$ is worth $1-w^2$ in audits at equal precision: PPI/PPI++ on text $28$--$38\%$, Meta-RePPI[hist] $42$--$47\%$, the Active designs $45$--$48\%$ (Table~\ref{tab:summary}); on Arena, where the judges are nearly uninformative, $\approx0$ at best and $-66\%$ for classical PPI.
+\item \textbf{Cost.} The large text gains require a history of $\sim5$--$6$k labelled items and judges stronger than the Arena judges; without history the achievable gain is the PPI++ level.
+\item \textbf{OOD score.} Use it for \emph{sampling} (subgroup validity and coverage), not as a feature or as a stratifier.
+\item \textbf{Biggest lever not yet pulled.} The scale model $\hat v$: there is a $0.5$--$0.8$ design effect available against $0.92$--$1.01$ achieved.
+\end{itemize}
+
+\paragraph{Limitations.} One pool per task and 200 draws per cell (coverage differences $\le0.03$ are noise); Arena pools have only 438 items; the text judges are probes, not LLM judges; $AUC=1.00$ on the length splits means the subgroup is determined by length; no concept-drift stress test; the Active designs use $\lambda=1$. Not covered: cross-task PPI, CollabEval, PP-Rank, anytime-valid PPI, PPBoot and cost-aware routing.
+
+\paragraph{Next steps.} (1) Improve $\hat v$ (more history, $g$ as a feature, quantile regression) and measure the correlation with $|r|$ directly; (2) $\lambda_{\rm hist}$ for the active designs; (3) a stress test with a concept shift confined to the OOD region, where the tilt should earn more than insurance; (4) a stronger real judge or more history on Arena.
+
+\appendix
+\section{Cell-level tables}\label{app:tables}
+\input{tables_width}
+\input{tables_top}
+
+\section{Reproduction}\label{app:repro}
+\begin{center}\small\ttfamily
+python horserace.py \# all strategies, 4 tasks, writes results/*.csv\\
+python theory.py \# closed form vs simulation, results/theory\_check.csv\\
+python active\_knobs.py \# alpha, lambda\_ood, scale-model ceiling\\
+python make\_tables.py \&\& pdflatex writeup.tex
+\end{center}
+\end{document}

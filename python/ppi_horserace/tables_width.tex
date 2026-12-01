@@ -1,0 +1,24 @@
+\begin{table}[ht]\centering\small
+\caption{CI width relative to Human-only (200 audit draws per cell).}\label{tab:width}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+strategy & \multicolumn{2}{c}{chrono} & \multicolumn{2}{c}{emotion} & \multicolumn{2}{c}{arena-time} & \multicolumn{2}{c}{arena-len} \\
+budget $B$ & 100 & 300 & 100 & 300 & 40 & 100 & 40 & 100 \\
+\midrule
+Human-only & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+PPI & 0.84 & 0.85 & 0.80 & 0.80 & 1.28 & 1.26 & 1.29 & 1.29 \\
+PPI++ & 0.83 & 0.84 & 0.79 & 0.79 & 0.99 & 0.99 & 0.99 & 1.00 \\
+MultiPPI & -- & -- & -- & -- & 0.96 & 0.98 & 0.96 & 0.98 \\
+RePPI[cv] & 0.88 & 0.85 & 0.84 & 0.80 & 0.99 & 0.99 & 0.99 & 0.98 \\
+RePPI[hist] & 0.81 & 0.82 & 0.82 & 0.82 & 0.97 & 0.98 & 0.98 & 0.99 \\
+Meta-RePPI[cv] & 0.85 & 0.81 & 0.83 & 0.79 & 0.99 & 0.99 & 0.99 & 0.99 \\
+Meta-RePPI[hist] & 0.74 & 0.75 & 0.76 & 0.75 & 0.99 & 0.99 & 0.98 & 0.99 \\
+OOD-RePPI[cv] & 0.85 & 0.80 & 0.83 & 0.79 & 0.99 & 0.99 & 0.99 & 0.99 \\
+OOD-RePPI[hist] & 0.73 & 0.75 & 0.75 & 0.75 & 0.99 & 1.00 & 0.98 & 0.99 \\
+StratPPI-prop & 0.83 & 0.84 & 0.80 & 0.79 & 0.97 & 0.98 & 0.97 & 0.99 \\
+StratPPI-ney & 0.83 & 0.84 & 0.80 & 0.79 & 0.97 & 0.98 & 0.98 & 1.00 \\
+Robust-Active PPI & 0.74 & 0.74 & 0.73 & 0.72 & 1.06 & 1.06 & 1.02 & 1.03 \\
+Active OOD-RePPI & 0.73 & 0.74 & 0.72 & 0.72 & 1.09 & 1.08 & 1.00 & 1.03 \\
+\bottomrule
+\end{tabular}
+\end{table}

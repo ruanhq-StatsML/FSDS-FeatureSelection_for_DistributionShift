@@ -1,0 +1,24 @@
+\begin{table}[ht]\centering\small
+\caption{Mean relative CI width over the budget cells of each group (text: 4 cells, arena: 4 cells), overall and for the top-20\% OOD subgroup, and the audit-count saving $1-w^2$ on the text tasks implied by $\text{width}\propto n^{-1/2}$.}\label{tab:summary}
+\begin{tabular}{lrrrrr}
+\toprule
+& \multicolumn{2}{c}{overall} & \multicolumn{2}{c}{top-20\% OOD} & \\
+strategy & text & arena & text & arena & text saving \\
+\midrule
+Human-only & 1.00 & 1.00 & 1.00 & 1.00 & 0\% \\
+PPI & 0.82 & 1.28 & 0.84 & 1.28 & 33\% \\
+PPI++ & 0.81 & 0.99 & 0.83 & 0.99 & 34\% \\
+MultiPPI & -- & 0.97 & -- & 0.99 & -- \\
+RePPI[cv] & 0.84 & 0.99 & 0.87 & 1.00 & 29\% \\
+RePPI[hist] & 0.82 & 0.98 & 0.85 & 0.96 & 33\% \\
+Meta-RePPI[cv] & 0.82 & 0.99 & 0.83 & 1.00 & 33\% \\
+Meta-RePPI[hist] & 0.75 & 0.99 & 0.78 & 0.99 & 44\% \\
+OOD-RePPI[cv] & 0.82 & 0.99 & 0.83 & 1.00 & 33\% \\
+OOD-RePPI[hist] & 0.75 & 0.99 & 0.78 & 0.99 & 44\% \\
+StratPPI-prop & 0.81 & 0.98 & 0.83 & 0.96 & 34\% \\
+StratPPI-ney & 0.82 & 0.98 & 0.82 & 0.96 & 33\% \\
+Robust-Active PPI & 0.73 & 1.04 & 0.76 & 1.04 & 47\% \\
+Active OOD-RePPI & 0.73 & 1.05 & 0.72 & 0.97 & 47\% \\
+\bottomrule
+\end{tabular}
+\end{table}
