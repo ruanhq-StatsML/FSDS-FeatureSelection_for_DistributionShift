@@ -1,0 +1,32 @@
+{
+  "n_datasets": 31,
+  "cs_po_less_chase_rate": 0.6666666666666666,
+  "cd_po_more_weight_rate": 0.9523809523809523,
+  "joint_gotcha_rate": 0.9090909090909091,
+  "mean_doremi_cs": 0.6533801055675759,
+  "mean_poremi_cs": 0.40977114607317366,
+  "mean_doremi_cd": 0.24517102364898663,
+  "mean_poremi_cd": 0.6878017060500082,
+  "by_family": {
+    "synth": {
+      "n": 6,
+      "gotcha_rate": 1.0
+    },
+    "gotcha": {
+      "n": 1,
+      "gotcha_rate": 1.0
+    },
+    "tabular": {
+      "n": 18,
+      "gotcha_rate": 0.8333333333333334
+    },
+    "chronoberg": {
+      "n": 3,
+      "gotcha_rate": 1.0
+    },
+    "fmow": {
+      "n": 3,
+      "gotcha_rate": 1.0
+    }
+  }
+}

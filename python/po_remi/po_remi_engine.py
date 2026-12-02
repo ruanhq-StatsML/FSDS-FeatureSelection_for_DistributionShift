@@ -86,8 +86,7 @@ class DomainSnapshot:
         self.y = _as_1d(self.y)
         if len(self.X) != len(self.y):
             raise ValueError(f"{self.name}: X/y length mismatch")
-        if len(self.X) < 8:
-            raise ValueError(f"{self.name}: need at least 8 validation rows")
+        # Per-batch snapshots may be tiny; the engine validates after concat.
 
 
 @dataclass
@@ -248,8 +247,12 @@ def softmax_minimax(
     logits = logits - logits.max()
     w = np.exp(logits)
     w = w / w.sum()
-    w = np.maximum(w, floor)
-    w = w / w.sum()
+    # Enforce a hard floor that survives renormalization: give each domain
+    # ``floor``, then distribute the residual mass by the unconstrained weights.
+    k = len(w)
+    floor = float(min(max(floor, 0.0), 1.0 / k))
+    residual = 1.0 - k * floor
+    w = floor + residual * (w / w.sum())
     return {d: float(wi) for d, wi in zip(names, w)}
 
 
@@ -282,6 +285,9 @@ class DoReMiEngine:
         self.history: List[WeightUpdate] = []
 
     def set_reference(self, snaps: Mapping[str, DomainSnapshot]) -> None:
+        for d in self.domains:
+            if len(snaps[d].y) < 8:
+                raise ValueError(f"{d}: need >=8 validation rows, got {len(snaps[d].y)}")
         self.reference_loss = {d: float(np.mean(snaps[d].y)) for d in self.domains}
 
     def update(self, step: int, snaps: Mapping[str, DomainSnapshot]) -> WeightUpdate:
@@ -349,6 +355,9 @@ class POReMiEngine:
         self.history: List[WeightUpdate] = []
 
     def set_reference(self, snaps: Mapping[str, DomainSnapshot]) -> None:
+        for d in self.domains:
+            if len(snaps[d].y) < 8:
+                raise ValueError(f"{d}: need >=8 validation rows, got {len(snaps[d].y)}")
         self.reference = {d: snaps[d] for d in self.domains}
         # Null baseline: split reference in half and measure finite-sample PO-shift
         # under no true drift. Excess PO-shift = current - baseline.

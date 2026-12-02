@@ -1,44 +1,49 @@
 # PO-ReMi: Pseudo-Outcome Risk for Minimax Mixing
 
-Reuse the RF doubly-robust PO-risk stack from `llm_eval/fsds_scores.py` (no fork of the statistical core) to drive LLM domain mixing weights. Outcome / propensity / tau models are **Random Forest**, as in the paper.
+Reuse the RF doubly-robust PO-risk stack from `llm_eval/fsds_scores.py` (no fork of the statistical core) to drive LLM / multi-source domain mixing weights. Outcome / propensity / tau models are **Random Forest**.
 
-## What this is
+## Online pretraining use-case
 
-| Piece | Role |
-|---|---|
-| `po_remi_engine.py` | RF DR-learner, OOD propensity filter, excess PO-shift, minimax weights |
-| `make_gotcha_data.py` | Web covariate shift + Code concept drift + stable Math DGP |
-| `run_toy_pipeline.py` | End-to-end DoReMi vs PO-ReMi toy (hidden-state / NLL interface) |
-| `plot_results.py` | Weight trajectory, signal contrast, forgetting curves |
-| `hf_callback.py` | Optional HF Trainer hook (`extract_xy` → engine → sampler probs) |
-| `po_remi_gotcha.tex` | Advisor-facing writeup of the Gotcha result |
-
-## Quickstart
-
-```bash
-pip install scikit-learn numpy matplotlib
-cd python/po_remi
-python run_toy_pipeline.py --out results/po_remi_gotcha
-python plot_results.py --dir results/po_remi_gotcha
-```
-
-## Gotcha script (intended story)
-
-At step 1000:
-
-- **Web (covariate shift):** long padded text → marginal next-token loss spikes; excess PO-shift stays near baseline.
-- **Code (concept drift):** syntax-ok / logic-wrong, loss-isometric bootstrap of \(Y\) → excess loss ≈ 0, excess PO-shift spikes.
-
-Then:
-
-- **DoReMi** (excess loss) piles weight on Web and starves Code.
-- **PO-ReMi** (excess \(E[\psi^2]\)) ignores Web and upweights Code.
-
-## HF integration sketch
+Pull someone’s DoReMi / HF mixing repo, keep their trainer, swap the score:
 
 ```python
 from hf_callback import DomainMixCallback
 cb = DomainMixCallback("po_remi", ["web","code","math"], val_loaders, every=200)
-# inside training loop:
-probs = cb.maybe_reweight(model, step)  # None unless step % 200 == 0
+probs = cb.maybe_reweight(model, step)  # update sampler weights
+```
+
+`X` = mean-pooled last hidden states, `Y` = next-token loss. Engine is ready.
+
+## Package layout
+
+| Piece | Role |
+|---|---|
+| `po_remi_engine.py` | RF DR-learner, OOD filter, excess PO-shift, minimax weights |
+| `hf_callback.py` | HF Trainer drop-in |
+| `make_gotcha_data.py` / `run_toy_pipeline.py` | LLM-proxy Gotcha |
+| `datasets_suite.py` / `run_multi_dataset.py` | 31-pack multi-dataset suite |
+| `po_remi_gotcha.tex` | Writeup |
+
+## Multi-dataset evidence (31 packs)
+
+Families: synthetic lin/nlin, Gotcha LLM-proxy, OpenML (`kin`, `house16H`, `pol`, `bank32nh`, `cpu`, `adult`), ChronoBerg, FMoW. Scenarios: `cs_only`, `cd_only`, `joint`.
+
+| Headline | Result |
+|---|---|
+| Joint Gotcha (DoReMi→CS, PO-ReMi→CD) | **90.9%** (10/11) |
+| PO-ReMi more CD weight than DoReMi | **95.2%** |
+| PO-ReMi less CS chase than DoReMi | **66.7%** |
+| Mean final \(w_{CD}\) DoReMi / PO-ReMi | 0.25 / **0.69** |
+| Mean final \(w_{CS}\) DoReMi / PO-ReMi | 0.65 / **0.41** |
+
+## Quickstart
+
+```bash
+pip install scikit-learn numpy matplotlib pandas
+cd python/po_remi
+python run_toy_pipeline.py --out results/po_remi_gotcha
+python plot_results.py --dir results/po_remi_gotcha
+python run_multi_dataset.py --out results/po_remi_multidataset
+python plot_multidataset.py --dir results/po_remi_multidataset
+python test_engine_smoke.py
 ```

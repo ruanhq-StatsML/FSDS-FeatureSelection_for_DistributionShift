@@ -117,7 +117,7 @@ def main():
             "post_mean_po_shift": {
                 d: float(np.nanmean([r[f"po_shift_{d}"] for r in post]))
                 if method == "po_remi"
-                else float("nan")
+                else None
                 for d in pack["domains"]
             },
             "final_humaneval": forget["humaneval"][-1],
@@ -133,7 +133,7 @@ def main():
     fields = sorted({k for r in all_rows for k in r})
     _write_csv(out / "trajectory.csv", all_rows, fields)
     _write_csv(out / "forgetting.csv", forget_rows, ["method", "step", "humaneval", "mmlu"])
-    (out / "summary.json").write_text(json.dumps(summaries, indent=2))
+    (out / "summary.json").write_text(json.dumps(summaries, indent=2, allow_nan=False))
     print(f"[done] wrote {out}", flush=True)
 
 

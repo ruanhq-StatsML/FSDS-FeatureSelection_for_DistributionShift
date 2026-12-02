@@ -4,12 +4,13 @@ This repository implements a comprehensive benchmark for feature selection under
 - ***For concept drift, the meta learner*** is leveraged to capture the discrepancy of the conditional mean E[Y|X, T=1](new batch of data) - E[Y|X, T=0], achieved SOTA performance on multiple modalities of datasets.
 - ***For covaraite shift, the RF OOB variable importance along with the LOCO-MMD*** is leveraged with the highly competitive performance in comparison with the current SOTA(fsl-net and datafix), yielding higher computationally effciency.
 
-## PO-ReMi production sketch (LLM domain mixing)
+## PO-ReMi production sketch (LLM / multi-source domain mixing)
 
 `python/po_remi/` reuses the RF doubly-robust PO-risk machinery from `python/llm_eval/fsds_scores.py`
-to drive minimax domain weights. The Gotcha toy shows DoReMi chasing Web covariate-shift loss
-while PO-ReMi upweights Code under loss-isometric concept drift. See `python/po_remi/README.md`
-and `python/po_remi/po_remi_gotcha.tex`.
+to drive minimax domain weights for online pretraining mixes. Drop-in HF callback in
+`hf_callback.py`. Evidence: LLM-proxy Gotcha + **31-pack** suite (synthetic, OpenML tabular,
+ChronoBerg, FMoW) with joint Gotcha rate **90.9%**. See `python/po_remi/README.md` and
+`python/po_remi/po_remi_gotcha.tex`.
 
 ## It can be adapted and applied to a wide variety of real-world use cases, including but not limited to the following:
 - ***Fraud Detection Scenario: Cluster-Level Attribution with ST-DBSCAN***

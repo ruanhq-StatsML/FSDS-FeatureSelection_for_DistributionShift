@@ -6,9 +6,8 @@
 \usepackage{hyperref}
 \usepackage{xcolor}
 
-\title{PO-ReMi Gotcha Toy:\\
-Pseudo-Outcome Risk Beats Loss-Chasing Domain Mixing\\
-under Covariate Shift vs.\ Concept Drift}
+\title{PO-ReMi for Online Pretraining Mixes:\\
+Pseudo-Outcome Risk Beats Loss-Chasing under CS vs.\ CD}
 \author{FSDS / PO-ReMi prototype}
 \date{\today}
 
@@ -20,78 +19,91 @@ DoReMi updates domain mixture weights from marginal (excess) loss and therefore
 cannot tell \emph{covariate shift} \(P(X)\) from \emph{concept drift} \(P(Y\mid X)\).
 PO-ReMi replaces that signal by an RF doubly-robust pseudo-outcome shift score
 \(E[\psi^2]\) (null-\(\tau\) PO-risk), reusing the production DR identity in
-\texttt{llm\_eval/fsds\_scores.py}. On a three-domain Gotcha toy (Web / Code / Math),
-DoReMi overfits long Web padding while PO-ReMi targets Code concept collapse.
+\texttt{llm\_eval/fsds\_scores.py}. Across a 31-pack multi-dataset suite
+(synthetic, OpenML tabular, ChronoBerg, FMoW, and an LLM-proxy Gotcha),
+PO-ReMi recovers the Gotcha pattern on 91\% of joint CS+CD packs and puts
+substantially more weight on concept-drifted sources than DoReMi.
 \end{abstract}
 
-\section{Setup}
-Domains \(\{\mathrm{web},\mathrm{code},\mathrm{math}\}\). Every 200 steps the mixer
-receives validation embeddings \(X\) (stand-in for mean-pooled last hidden states)
-and next-token losses \(Y\). Reference snapshots are frozen before inject.
-\begin{itemize}
-  \item \textbf{Steps 0--1000:} calibrated pretrain mix.
-  \item \textbf{Step 1000 inject:}
-    Web = pure covariate shift (length mass moves into a high-loss but
-    in-support tail; same conditional map);
-    Code = loss-isometric concept drift (\(Y\) bootstrapped from the pre
-    marginal \(\Rightarrow\) \(P(Y)\) stable, \(P(Y\mid X)\) destroyed);
-    Math = stable.
-  \item \textbf{Steps 1000--2000:} reweight every 200 steps.
-\end{itemize}
-Nuisances are Random Forests (outcome, propensity, \(\tau\)), matching the paper's
-recommended stack. Weighting uses \emph{excess} PO-shift against a split-reference
-baseline so finite-sample null noise does not move pre-inject weights.
+\section{Online pretraining use-case}
+Drop-in for any domain-mixture trainer (DoReMi / Sheared-LLaMA / custom HF loop):
+every \(K\) steps, freeze the model, pull mean-pooled hidden states \(X\) and
+next-token losses \(Y\) per domain, call \texttt{POReMiEngine.update}, write
+\texttt{domain\_probs} into the sampler. The statistical core is unchanged RF
+DR code; \texttt{hf\_callback.py} is a few-line adapter.
 
-\section{Highlight numbers}
+\section{Gotcha toy (LLM-proxy)}
+Domains \(\{\mathrm{web},\mathrm{code},\mathrm{math}\}\). Inject at step 1000:
+Web = pure CS (long padded text, same conditional map); Code = loss-isometric CD;
+Math = stable. Reweight every 200 steps.
+
 \begin{center}
 \begin{tabular}{lccc}
 \toprule
 Method & Final \(w_{\mathrm{web}}\) & Final \(w_{\mathrm{code}}\) & HumanEval / MMLU (proxy) \\
 \midrule
-DoReMi (excess loss) & 0.84 & 0.09 & 0.57 / 0.38 \\
-PO-ReMi (excess \(E[\psi^2]\)) & 0.06 & 0.89 & 0.68 / 0.50 \\
+DoReMi (excess loss) & 0.62 & 0.19 & 0.61 / 0.44 \\
+PO-ReMi (excess \(E[\psi^2]\)) & 0.10 & 0.81 & 0.68 / 0.50 \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-At inject, Code PO-shift jumps above Web while Code excess loss stays near zero;
-Web marginal loss spikes. Loss-chasing and PO-shift therefore point in opposite directions.
-
-\section{Figures}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{results/po_remi_gotcha/weight_trajectory.pdf}
-\caption{Domain weight trajectories. DoReMi piles mass on Web after inject;
-PO-ReMi stays flat pre-inject (excess baseline) then upweights Code.}
+\caption{Gotcha weight trajectories.}
+\end{figure}
+
+\section{Multi-dataset suite (31 packs)}
+Unified protocol on every pack: \(Y=d(X)\) is a fixed difficulty map.
+CS moves \(P(X)\) into a high-\(d\) tail; CD keeps \(P(X)\) and scrambles \(Y\)
+isometrically. Families: synthetic lin/nlin; Gotcha LLM-proxy; OpenML
+\texttt{kin, house16H, pol, bank32nh, cpu, adult}; ChronoBerg year embeddings;
+FMoW facility embeddings. Scenarios: \texttt{cs\_only}, \texttt{cd\_only}, \texttt{joint}.
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+Headline (across packs) & Rate / mean \\
+\midrule
+Joint Gotcha pattern (DoReMi\(\to\)CS, PO-ReMi\(\to\)CD) & 90.9\% (10/11) \\
+PO-ReMi more CD weight than DoReMi & 95.2\% \\
+PO-ReMi less CS chase than DoReMi & 66.7\% \\
+Mean final \(w_{\mathrm{CS}}\) (DoReMi / PO-ReMi) & 0.65 / 0.41 \\
+Mean final \(w_{\mathrm{CD}}\) (DoReMi / PO-ReMi) & 0.25 / 0.69 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Family joint Gotcha rates: synth 100\%, gotcha 100\%, tabular 83\%,
+ChronoBerg 100\%, FMoW 100\%.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{results/po_remi_multidataset/headline_rates.pdf}
+\caption{PO-ReMi vs DoReMi headline rates across 31 packs.}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\textwidth]{results/po_remi_gotcha/signal_contrast.pdf}
-\caption{Post-inject signals on the same batches: marginal loss (left) vs.\
-PO-shift \(E[\psi^2]\) (right).}
+\includegraphics[width=\textwidth]{results/po_remi_multidataset/joint_weights.pdf}
+\caption{Final CS/CD weights on every joint pack.}
 \end{figure}
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\textwidth]{results/po_remi_gotcha/forgetting_curve.pdf}
-\caption{Proxy HumanEval / MMLU forgetting. PO-ReMi is flat; DoReMi drops after
-starving Code and over-fitting Web padding.}
-\end{figure}
+\section{Takeaway for production}
+The economic lever is not a new optimizer: it is a better mixing \emph{score}.
+Under mixed CS+CD---the realistic online-pretrain regime---loss-chasing burns
+tokens on long/harmless covariate mass, while PO-shift targets conditional
+collapse. Wiring is a thin HF callback on top of the existing RF DR package.
 
-\section{Advisor one-liner}
-DoReMi is blind marginal-loss pursuit: it cannot separate covariate shift from
-concept drift. PO-ReMi lifts the mixing score from edge error to a
-Neyman-orthogonal conditional-shift functional, so the sampler ignores long
-harmless Web padding and repairs Code when \(P(Y\mid X)\) collapses.
-
-\section{Reproducibility}
+\section{Reproduce}
 \begin{verbatim}
 cd python/po_remi
 python run_toy_pipeline.py --out results/po_remi_gotcha
 python plot_results.py --dir results/po_remi_gotcha
+python run_multi_dataset.py --out results/po_remi_multidataset
+python plot_multidataset.py --dir results/po_remi_multidataset
+python test_engine_smoke.py
 \end{verbatim}
-RF outcome model is hard-wired in \texttt{DRLearnerProxy}; the DR identity is
-imported from \texttt{fsds\_scores.pseudo\_outcome} / \texttt{po\_risk} without edits.
 
 \end{document}
