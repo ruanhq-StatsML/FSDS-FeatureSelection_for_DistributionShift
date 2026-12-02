@@ -1,0 +1,5 @@
+data/mix/
+out/speedrun/
+out/*.pk
+out/**/ckpt.pt
+__pycache__/
