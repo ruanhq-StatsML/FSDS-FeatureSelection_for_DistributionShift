@@ -260,7 +260,7 @@ def fmow_pack(scenario: str = "joint", seed: int = 0) -> dict:
         "src_stable": "df_shipyard_processed.csv",
     }
     pools = {}
-    for d, fn in files.items():
+    for i, (d, fn) in enumerate(files.items()):
         path = FMOW / fn
         if not path.exists():
             path = FMOW / "df_airport.csv"
@@ -270,8 +270,8 @@ def fmow_pack(scenario: str = "joint", seed: int = 0) -> dict:
         X = (X - X.mean(0)) / (X.std(0) + 1e-8)
         diff = X[:, :1].copy()
         X = np.hstack([diff, X])
-        # Oversample tiny facility sets so the mixer has enough rows.
-        rng = np.random.default_rng(seed + hash(d) % 997)
+        # Oversample tiny facility sets; seed by domain index (not hash()).
+        rng = np.random.default_rng(seed + 17 * i + 3)
         if len(X) < 120:
             X = X[rng.choice(len(X), 120, replace=True)]
         pools[d] = X
