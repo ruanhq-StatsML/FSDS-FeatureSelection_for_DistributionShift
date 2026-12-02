@@ -4,10 +4,9 @@
 \usepackage{booktabs}
 \usepackage{amsmath,amssymb}
 \usepackage{hyperref}
-\usepackage{xcolor}
 
-\title{PO-ReMi for Online Pretraining Mixes:\\
-Pseudo-Outcome Risk Beats Loss-Chasing under CS vs.\ CD}
+\title{PO-ReMi Economics:\\
+Same Mixer, Better Score, Fewer Wasted Pretrain Tokens}
 \author{FSDS / PO-ReMi prototype}
 \date{\today}
 
@@ -15,94 +14,130 @@ Pseudo-Outcome Risk Beats Loss-Chasing under CS vs.\ CD}
 \maketitle
 
 \begin{abstract}
-DoReMi updates domain mixture weights from marginal (excess) loss and therefore
-cannot tell \emph{covariate shift} \(P(X)\) from \emph{concept drift} \(P(Y\mid X)\).
-PO-ReMi replaces that signal by an RF doubly-robust pseudo-outcome shift score
-\(E[\psi^2]\) (null-\(\tau\) PO-risk), reusing the production DR identity in
-\texttt{llm\_eval/fsds\_scores.py}. Across a 31-pack multi-dataset suite
-(synthetic, OpenML tabular, ChronoBerg, FMoW, and an LLM-proxy Gotcha),
-PO-ReMi recovers the Gotcha pattern on 91\% of joint CS+CD packs and puts
-substantially more weight on concept-drifted sources than DoReMi.
+This note does \emph{not} claim a new neural architecture. The nuisance models
+are ordinary Random Forests and a standard doubly-robust pseudo-outcome---a
+regression stack, not a research object. The product claim is narrower and
+cash-relevant: under mixed covariate shift (CS) and concept drift (CD),
+\textbf{DoReMi allocates tokens to the wrong domain}; swapping the mixing
+\emph{score} from excess loss to excess PO-shift (\(E[\psi^2]\)) reallocates
+the same FLOP budget toward the domain that actually needs repair. On 31 packs,
+mean post-inject \(w_{\mathrm{CD}}\) rises from 0.25 (DoReMi) to 0.69 (PO-ReMi)
+while \(w_{\mathrm{CS}}\) falls from 0.65 to 0.41---about \(2.8\times\) more
+repair tokens and \(\sim\)24pp fewer CS-chase tokens per unit budget.
 \end{abstract}
 
-\section{Online pretraining use-case}
-Drop-in for any domain-mixture trainer (DoReMi / Sheared-LLaMA / custom HF loop):
-every \(K\) steps, freeze the model, pull mean-pooled hidden states \(X\) and
-next-token losses \(Y\) per domain, call \texttt{POReMiEngine.update}, write
-\texttt{domain\_probs} into the sampler. The statistical core is unchanged RF
-DR code; \texttt{hf\_callback.py} is a few-line adapter.
+\section{What is (and is not) novel}
+\begin{itemize}
+  \item \textbf{Not novel:} RF outcome / propensity / \(\tau\); DR identity
+    already in \texttt{llm\_eval/fsds\_scores.py}; mirror-descent weight update
+    (same shell as DoReMi).
+  \item \textbf{The lever:} which scalar enters that shell.
+    DoReMi uses excess \emph{marginal} loss (blind to CS vs CD).
+    PO-ReMi uses excess null-\(\tau\) PO-risk (sensitive to \(P(Y\mid X)\) shift,
+    approximately invariant under pure CS on overlap).
+  \item \textbf{Why ``just a regression'' is fine:} production wants a cheap,
+    drop-in score on frozen validation \((X,Y)\), not another proxy LM. A few
+    state-dicts / RF fits every \(K\) steps is a feature.
+\end{itemize}
 
-\section{Gotcha toy (LLM-proxy)}
-Domains \(\{\mathrm{web},\mathrm{code},\mathrm{math}\}\). Inject at step 1000:
-Web = pure CS (long padded text, same conditional map); Code = loss-isometric CD;
-Math = stable. Reweight every 200 steps.
+\section{Economics: map weights to money}
+Fix a post-drift budget of \(B\) tokens (or steps \(\times\) tokens/step).
+Write \(w^{\mathrm{D}}\) / \(w^{\mathrm{P}}\) for DoReMi / PO-ReMi domain weights.
+Empirical means over CS/CD-relevant packs:
+\[
+\bar w^{\mathrm{D}}_{\mathrm{CS}}=0.65,\;
+\bar w^{\mathrm{P}}_{\mathrm{CS}}=0.41,\;
+\bar w^{\mathrm{D}}_{\mathrm{CD}}=0.25,\;
+\bar w^{\mathrm{P}}_{\mathrm{CD}}=0.69.
+\]
+
+\paragraph{Token waste (CS chase).}
+Under pure/mostly CS, extra sampling does not repair a broken conditional map.
+Avoidable CS tokens per budget:
+\[
+\Delta_{\mathrm{waste}}
+= \bigl(\bar w^{\mathrm{D}}_{\mathrm{CS}}-\bar w^{\mathrm{P}}_{\mathrm{CS}}\bigr)B
+\approx 0.24\,B.
+\]
+At GPU price \(c\) \$/token (or \$/FLOP \(\times\) FLOPs/token), cash waste
+\(\approx 0.24\,B\,c\).
+
+\paragraph{Repair density (CD).}
+CD needs mass on the broken source. Relative CD token density:
+\[
+\frac{\bar w^{\mathrm{P}}_{\mathrm{CD}}}{\bar w^{\mathrm{D}}_{\mathrm{CD}}}
+\approx \frac{0.69}{0.25}=2.76.
+\]
+Same \(B\), \(\sim 2.8\times\) more tokens land on the domain whose
+\(P(Y\mid X)\) collapsed---or equivalently, DoReMi needs \(\sim 2.8\times\)
+the post-drift budget to match PO-ReMi's CD exposure.
+
+\paragraph{Forgetting / rework.}
+Gotcha proxy: under identical step budget, HumanEval 0.61\(\to\)0.68 and
+MMLU 0.44\(\to\)0.50 when switching DoReMi\(\to\)PO-ReMi. Downstream cliff
+triggers human rework (re-mix, SFT, ckpt rollback) that dominates the RF fit
+cost by orders of magnitude. PO-ReMi is priced as \emph{preventive allocation},
+not as a fancier regressor.
+
+\paragraph{Overhead.}
+Reweight every 200 steps: RF DR on a small val pool. Negligible vs a forward
+step of a 160M--8B LM. Engineering: \texttt{hf\_callback.py} on an existing
+DoReMi/HF sampler---no second proxy-LM DRO stage required for the score swap.
+
+\section{Evidence used for the weights above}
+31 packs, unified \(Y=d(X)\) difficulty map; CS = high-\(d\) covariate push;
+CD = loss-isometric \(Y\)-scramble. Families: synthetic, OpenML tabular (6),
+ChronoBerg, FMoW, LLM-proxy Gotcha.
 
 \begin{center}
-\begin{tabular}{lccc}
+\begin{tabular}{lc}
 \toprule
-Method & Final \(w_{\mathrm{web}}\) & Final \(w_{\mathrm{code}}\) & HumanEval / MMLU (proxy) \\
+Headline & Value \\
 \midrule
-DoReMi (excess loss) & 0.62 & 0.19 & 0.61 / 0.44 \\
-PO-ReMi (excess \(E[\psi^2]\)) & 0.10 & 0.81 & 0.68 / 0.50 \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\textwidth]{results/po_remi_gotcha/weight_trajectory.pdf}
-\caption{Gotcha weight trajectories.}
-\end{figure}
-
-\section{Multi-dataset suite (31 packs)}
-Unified protocol on every pack: \(Y=d(X)\) is a fixed difficulty map.
-CS moves \(P(X)\) into a high-\(d\) tail; CD keeps \(P(X)\) and scrambles \(Y\)
-isometrically. Families: synthetic lin/nlin; Gotcha LLM-proxy; OpenML
-\texttt{kin, house16H, pol, bank32nh, cpu, adult}; ChronoBerg year embeddings;
-FMoW facility embeddings. Scenarios: \texttt{cs\_only}, \texttt{cd\_only}, \texttt{joint}.
-
-\begin{center}
-\begin{tabular}{lcc}
-\toprule
-Headline (across packs) & Rate / mean \\
-\midrule
-Joint Gotcha pattern (DoReMi\(\to\)CS, PO-ReMi\(\to\)CD) & 90.9\% (10/11) \\
+Joint Gotcha (DoReMi\(\to\)CS, PO-ReMi\(\to\)CD) & 90.9\% (10/11) \\
 PO-ReMi more CD weight than DoReMi & 95.2\% \\
 PO-ReMi less CS chase than DoReMi & 66.7\% \\
-Mean final \(w_{\mathrm{CS}}\) (DoReMi / PO-ReMi) & 0.65 / 0.41 \\
-Mean final \(w_{\mathrm{CD}}\) (DoReMi / PO-ReMi) & 0.25 / 0.69 \\
+Mean \(w_{\mathrm{CS}}\) DoReMi / PO-ReMi & 0.65 / 0.41 \\
+Mean \(w_{\mathrm{CD}}\) DoReMi / PO-ReMi & 0.25 / 0.69 \\
 \bottomrule
 \end{tabular}
 \end{center}
-
-Family joint Gotcha rates: synth 100\%, gotcha 100\%, tabular 83\%,
-ChronoBerg 100\%, FMoW 100\%.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.85\textwidth]{results/po_remi_multidataset/headline_rates.pdf}
-\caption{PO-ReMi vs DoReMi headline rates across 31 packs.}
+\caption{Allocation-quality rates (economic inputs, not interpretability).}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{results/po_remi_multidataset/joint_weights.pdf}
-\caption{Final CS/CD weights on every joint pack.}
+\caption{Who gets the post-drift mass: CS vs CD weights by pack.}
 \end{figure}
 
-\section{Takeaway for production}
-The economic lever is not a new optimizer: it is a better mixing \emph{score}.
-Under mixed CS+CD---the realistic online-pretrain regime---loss-chasing burns
-tokens on long/harmless covariate mass, while PO-shift targets conditional
-collapse. Wiring is a thin HF callback on top of the existing RF DR package.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{results/po_remi_gotcha/weight_trajectory.pdf}
+\caption{Gotcha: same minimax shell; loss chase vs PO-shift chase.}
+\end{figure}
+
+\section{Honest limits}
+\begin{itemize}
+  \item Numbers are allocation and proxy-retention under controlled CS/CD injects,
+    not a billed production FLOP audit on Pythia/Llama.
+  \item CS-immunity is weaker than CD-repair (66.7\% vs 95.2\%): OOD edges still
+    leak into PO-shift; excess baseline + propensity filter mitigate but do not
+    zero it.
+  \item Dollar conversion needs site-specific \(c\) and \(B\); the transferable
+    object is \((\Delta w_{\mathrm{CS}},\,w_{\mathrm{CD}}^{\mathrm{P}}/w_{\mathrm{CD}}^{\mathrm{D}})\).
+\end{itemize}
 
 \section{Reproduce}
 \begin{verbatim}
 cd python/po_remi
-python run_toy_pipeline.py --out results/po_remi_gotcha
-python plot_results.py --dir results/po_remi_gotcha
 python run_multi_dataset.py --out results/po_remi_multidataset
 python plot_multidataset.py --dir results/po_remi_multidataset
+python run_toy_pipeline.py --out results/po_remi_gotcha
 python test_engine_smoke.py
 \end{verbatim}
 

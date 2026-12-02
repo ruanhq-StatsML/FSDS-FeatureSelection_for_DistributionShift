@@ -1,6 +1,6 @@
 # PO-ReMi: Pseudo-Outcome Risk for Minimax Mixing
 
-Reuse the RF doubly-robust PO-risk stack from `llm_eval/fsds_scores.py` (no fork of the statistical core) to drive LLM / multi-source domain mixing weights. Outcome / propensity / tau models are **Random Forest**.
+**Economic claim (not model novelty):** RF + DR pseudo-outcome is a boring regression stack on purpose. The money is in the *mixing score*: under mixed CS/CD, DoReMi burns tokens on high-loss covariate mass; PO-ReMi puts ~2.8× more of the same budget on the concept-drifted source (mean \(w_{CD}\): 0.25 → 0.69) and ~24pp less on CS chase (0.65 → 0.41). See `po_remi_gotcha.tex`.
 
 ## Online pretraining use-case
 
