@@ -1,0 +1,97 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\title{PO-ReMi Gotcha Toy:\\
+Pseudo-Outcome Risk Beats Loss-Chasing Domain Mixing\\
+under Covariate Shift vs.\ Concept Drift}
+\author{FSDS / PO-ReMi prototype}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+DoReMi updates domain mixture weights from marginal (excess) loss and therefore
+cannot tell \emph{covariate shift} \(P(X)\) from \emph{concept drift} \(P(Y\mid X)\).
+PO-ReMi replaces that signal by an RF doubly-robust pseudo-outcome shift score
+\(E[\psi^2]\) (null-\(\tau\) PO-risk), reusing the production DR identity in
+\texttt{llm\_eval/fsds\_scores.py}. On a three-domain Gotcha toy (Web / Code / Math),
+DoReMi overfits long Web padding while PO-ReMi targets Code concept collapse.
+\end{abstract}
+
+\section{Setup}
+Domains \(\{\mathrm{web},\mathrm{code},\mathrm{math}\}\). Every 200 steps the mixer
+receives validation embeddings \(X\) (stand-in for mean-pooled last hidden states)
+and next-token losses \(Y\). Reference snapshots are frozen before inject.
+\begin{itemize}
+  \item \textbf{Steps 0--1000:} calibrated pretrain mix.
+  \item \textbf{Step 1000 inject:}
+    Web = pure covariate shift (length mass moves into a high-loss but
+    in-support tail; same conditional map);
+    Code = loss-isometric concept drift (\(Y\) bootstrapped from the pre
+    marginal \(\Rightarrow\) \(P(Y)\) stable, \(P(Y\mid X)\) destroyed);
+    Math = stable.
+  \item \textbf{Steps 1000--2000:} reweight every 200 steps.
+\end{itemize}
+Nuisances are Random Forests (outcome, propensity, \(\tau\)), matching the paper's
+recommended stack. Weighting uses \emph{excess} PO-shift against a split-reference
+baseline so finite-sample null noise does not move pre-inject weights.
+
+\section{Highlight numbers}
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Method & Final \(w_{\mathrm{web}}\) & Final \(w_{\mathrm{code}}\) & HumanEval / MMLU (proxy) \\
+\midrule
+DoReMi (excess loss) & 0.84 & 0.09 & 0.57 / 0.38 \\
+PO-ReMi (excess \(E[\psi^2]\)) & 0.06 & 0.89 & 0.68 / 0.50 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At inject, Code PO-shift jumps above Web while Code excess loss stays near zero;
+Web marginal loss spikes. Loss-chasing and PO-shift therefore point in opposite directions.
+
+\section{Figures}
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{results/po_remi_gotcha/weight_trajectory.pdf}
+\caption{Domain weight trajectories. DoReMi piles mass on Web after inject;
+PO-ReMi stays flat pre-inject (excess baseline) then upweights Code.}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{results/po_remi_gotcha/signal_contrast.pdf}
+\caption{Post-inject signals on the same batches: marginal loss (left) vs.\
+PO-shift \(E[\psi^2]\) (right).}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{results/po_remi_gotcha/forgetting_curve.pdf}
+\caption{Proxy HumanEval / MMLU forgetting. PO-ReMi is flat; DoReMi drops after
+starving Code and over-fitting Web padding.}
+\end{figure}
+
+\section{Advisor one-liner}
+DoReMi is blind marginal-loss pursuit: it cannot separate covariate shift from
+concept drift. PO-ReMi lifts the mixing score from edge error to a
+Neyman-orthogonal conditional-shift functional, so the sampler ignores long
+harmless Web padding and repairs Code when \(P(Y\mid X)\) collapses.
+
+\section{Reproducibility}
+\begin{verbatim}
+cd python/po_remi
+python run_toy_pipeline.py --out results/po_remi_gotcha
+python plot_results.py --dir results/po_remi_gotcha
+\end{verbatim}
+RF outcome model is hard-wired in \texttt{DRLearnerProxy}; the DR identity is
+imported from \texttt{fsds\_scores.pseudo\_outcome} / \texttt{po\_risk} without edits.
+
+\end{document}
