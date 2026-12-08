@@ -1,18 +1,12 @@
-"""Low-hanging fruit use case: fixed-budget multimodal audit under concept drift.
+"""Product use case A: multimodal monitoring under a fixed audit budget.
 
-Setting (constructive, no heavy multimodal models):
-  - Modalities = contiguous feature blocks: text / image / audio.
-  - Each modality is split into atoms (token / patch / frame groups).
-  - Concept drift lives in a few *cross-modal* atom pairs (text_atom0 × image_atom1).
-  - Action A = whether we audited / cleaned the sample historically.
-  - Outcome Y = post-action residual risk (lower after useful audit).
+Ops loop for text/image/audio (or any block modalities):
+  1) tokenShap → which atoms/slices are driving failure (alert board)
+  2) RF PO-risk → which units repay audit/cleanup under budget B
+  3) top-B tickets (+ optional subgroup quotas)
 
-Decision problem: with budget B, which pool items should we audit next?
-
-Method B (main): hierarchical tokenShap localizes important atoms → aggregate s_i;
-                 RF cross-fitted PO-risk ranks decision value → score = norm(s)*PO*gap/cost.
-
-Baselines: random, loss/uncertainty, PO-risk alone, tokenShap alone, shuffled-PO control.
+Constructive DGP encodes the product failure mode hard ≠ high-value:
+audio decoys look lossy/uncertain; planted text×image units have large audit τ.
 """
 from __future__ import annotations
 

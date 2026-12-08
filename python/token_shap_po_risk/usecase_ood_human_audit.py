@@ -1,16 +1,11 @@
-"""Use case aligned with ``python/ood_eval/ood_audit.tex``.
+"""Product use case B: multimodal monitoring on OOD human auditing.
 
-Document claim (OOD-regularized human auditing):
-  estimate pool mean human score μ under audit budget B via IPW-PPI, with
-  inclusion probs π_i ∝ residual-sd × (1 + λ · OOD-rank), mixed with uniform.
+Attaches the tokenShap × PO-risk loop to ``python/ood_eval/ood_audit.tex``:
+  - keep IPW-PPI + π_i mixture for pool mean μ under budget B;
+  - w_i = norm(tokenShap) · PO-risk (RF), OOD tilt applied once in π_i;
+  - atom board says what to repair; π_i says whom to audit.
 
-This script keeps that estimator, and adds the tokenShap × PO-risk decision layer:
-  - tokenShap localizes which feature atoms drive the proxy residual / OOD mass;
-  - RF cross-fitted PO-risk ranks units by historical audit treatment gain on |Y-f|;
-  - two-stage score feeds either top-B selection or OOD-style π_i weights.
-
-Synthetic shift: judge is noisier on a planted feature-block subgroup (the OOD tail).
-Hard decoy metadata inflate residual-sd without being the true shift coordinates.
+Synthetic shift: planted prompt×response atoms; meta decoys inflate residual-sd.
 """
 from __future__ import annotations
 

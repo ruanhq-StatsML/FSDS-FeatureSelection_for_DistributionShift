@@ -1,8 +1,9 @@
-"""tokenShap × PO-risk: cross-modal diagnosis → decision loop.
+"""tokenShap × PO-risk: multimodal monitoring product loop.
 
-Primary route (Method B): hierarchical tokenShap localization, then
-sample/subgroup PO-risk budget allocation. Joint v_PO-Shapley is an ablation.
-Outcome / CATE models default to RandomForest (ModelRegistry rf_regressor).
+Product claim: localize failing modality atoms (tokenShap), then spend a fixed
+audit/cleanup budget on high decision-value units (RF cross-fitted PO-risk).
+
+Primary route (Method B): diagnosis → decision. Joint v_PO-Shapley is ablation only.
 """
 from .po_risk import (
     doubly_robust_pseudo_outcome,
