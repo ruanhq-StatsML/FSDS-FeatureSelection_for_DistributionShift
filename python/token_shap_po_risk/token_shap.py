@@ -56,7 +56,12 @@ def _apply_baseline(
     X_ref: Optional[np.ndarray],
     rng: np.random.Generator,
 ) -> np.ndarray:
-    """Mask dropped columns. Always prefer a multi-row X_ref for mean/shuffle baselines."""
+    """Mask dropped columns.
+
+    mean_impute honors any explicit X_ref, including a 1-row precomputed mean.
+    Callers must not alias a single-row X as its own X_ref (explain_global sets
+    ref=None in that case). shuffle_atom still needs a multi-row replacement pool.
+    """
     Xm = X.copy()
     if drop_cols.size == 0:
         return Xm
@@ -64,8 +69,8 @@ def _apply_baseline(
     if baseline.name == "zero":
         Xm[:, drop_cols] = 0.0
     elif baseline.name == "mean_impute":
-        # Need a multi-row pool; a 1-row ref would impute a row with itself (no-op).
-        if ref is not None and ref.shape[0] > 1:
+        # Explicit X_ref (even 1-row mean vector) wins; else batch mean; else zeros.
+        if ref is not None and ref.shape[0] >= 1:
             Xm[:, drop_cols] = ref[:, drop_cols].mean(axis=0, keepdims=True)
         elif X.shape[0] > 1:
             Xm[:, drop_cols] = X[:, drop_cols].mean(axis=0, keepdims=True)
