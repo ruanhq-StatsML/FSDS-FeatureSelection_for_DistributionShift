@@ -1,0 +1,145 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref,enumitem,graphicx}
+\usepackage{caption}
+\title{tokenShap $\times$ PO-risk:\\Multimodal Monitoring as a Product Loop}
+\author{}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\textbf{Product claim.} Combining hierarchical tokenShap with doubly-robust PO-risk
+gives a shippable \emph{multimodal monitoring} loop: localize which modality atoms
+are driving failure, then spend a fixed audit/cleanup budget on units whose
+intervention value is high. Neither piece alone is enough---attribution without
+budgeting becomes a pretty heat-map; budgeting without localization becomes a
+scalar risk score with no repair target. Constructive checks show the two-stage
+loop recovers planted text$\times$image audit value while loss/uncertainty baselines
+chase audio decoys.
+\end{abstract}
+
+\section{Product use case: multimodal monitoring}
+Deployed multimodal systems (VQA, retrieval, recsys with text+image+audio, agent
+tool traces) fail in fragments: a bad image region, a misleading text span, a
+noisy audio segment, or a cross-modal mismatch. Ops teams have a limited budget
+$B$ per window for human audit, relabel, reweight, or rollback.
+
+\begin{center}
+\begin{tabular}{@{}llp{0.46\textwidth}@{}}
+\toprule
+Layer & Question & Product surface \\
+\midrule
+tokenShap & Where is it? & Modality / atom alert board \\
+PO-risk & Is it worth $B$? & Priority queue under budget \\
+Two-stage loop & What do we do now? & Top-$B$ tickets + subgroup quotas \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{0.5em}
+\noindent\textbf{Landing shape (one release).}
+\begin{enumerate}[leftmargin=*]
+\item Ingest a batch with modality feature blocks (tokens, patches, frames, \ldots).
+\item Run hierarchical tokenShap $\Rightarrow$ atom/subgroup candidates $s_i$.
+\item Cross-fit RF PO-risk on historical audit actions $\Rightarrow$ decision value.
+\item Allocate fixed $B$: $\mathrm{score}\propto \mathrm{norm}(s)\cdot\mathrm{PO\text{-}risk}\cdot g/c$.
+\item Ship tickets: audit / clean / hold; keep shuffled-PO as always-on negative control.
+\item Report precision@$B$, coverage, worst-subgroup risk, and atom hit-rate.
+\end{enumerate}
+This is the Method~B route: diagnosis then decision. Joint $v_{\mathrm{PO}}$-Shapley
+is an offline ablation, not the default product path.
+
+\section{Why the combination}
+\begin{itemize}[leftmargin=*]
+\item \textbf{tokenShap alone:} strong localization (modality$\to$atom$\to$pre-registered
+pairs), weak for spend decisions; high Shapley can be spurious correlation.
+\item \textbf{PO-risk alone:} strong ranking under fixed $B$, weak localization; RF
+cross-fitted $\Gamma_i$ estimates action value but does not say which atom to repair.
+\item \textbf{Together:} monitoring becomes actionable---``text$\times$image pair $j$ on
+slice $g$'' plus ``these $B$ rows repay the audit''.
+\end{itemize}
+Hard $\neq$ high-value is the product failure mode we encode: loss/uncertainty
+often chase decoy modalities; PO-risk prefers units with large audit gain
+$\tau(X)=\mathbb{E}[Y(1)-Y(0)\mid X]$.
+
+\section{PO-risk (RF outcome)}
+Action $A\in\{0,1\}$ = audited/cleaned in history; $Y$ = post-action residual risk
+(or disagreement). Cross-fit propensity $e(X)$ and RF outcomes $m_0,m_1$:
+\[
+\Gamma_i=m_1(X_i)-m_0(X_i)+\frac{A_i(Y_i-m_1)}{e}-\frac{(1-A_i)(Y_i-m_0)}{1-e}.
+\]
+Gain-mode PO-risk$_i=\hat\tau(X_i)$ (RF on $\Gamma$); clip $e$ for overlap;
+shuffled-$\Gamma$ is the standing negative control.
+
+\section{Hierarchical tokenShap}
+Atoms as blocks: text spans, image patches, audio frames, \ldots No full coalition
+search. Owen-style hierarchy: (i) modality Shapley; (ii) within-modality top-$k$
+atoms; (iii) a few pre-registered cross-modal pairs. Baseline is versioned
+(\texttt{mean\_impute}/zero/shuffle/dropout). Engineering default: global
+$v(S)=\mathrm{mean}_i|u_i(X^{(S)})|$, then
+$s_i=\sum_j|\phi_j|\,\mathrm{activation}_{ij}$ with product activations on
+pre-registered pairs. Diagnostic $u$ residualizes audio decoys and fits on
+text+image columns so the alert board tracks planted cross-modal mass.
+
+\section{Constructive product check: Shap versus baselines}
+\paragraph{DGP.} Audio decoys inflate observed loss/uncertainty; planted
+\text{text\_atom0}$\times$\text{image\_atom1} units carry large audit $\tau$.
+Historical propensity chases audio (ops decoy) while keeping overlap on the
+planted slice so DR PO-risk stays identifiable.
+
+\paragraph{Figure contract.}
+\begin{itemize}[leftmargin=*]
+\item Fig.~\ref{fig:methods}: mean true $\tau$ among top-$B$ tickets --- two-stage
+tokenShap$\times$PO-risk versus loss, uncertainty, random, singles, and shuffled-PO.
+\item Fig.~\ref{fig:atoms}: global $|\phi|$ alert board --- planted text/image atoms
+versus audio decoys.
+\item Fig.~\ref{fig:board}: unit board $s_i$ vs $\hat\tau(X_i)$ --- two-stage top-$B$
+circles versus loss-baseline crosses.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_methods_vs_baseline.pdf}
+\caption{Decision metric under fixed budget $B$: two-stage tokenShap$\times$PO-risk
+recovers planted audit gain; loss/uncertainty chase hardness decoys.}
+\label{fig:methods}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.88\textwidth]{fig_atom_shap_vs_decoy.pdf}
+\caption{Diagnosis layer: hierarchical tokenShap $|\phi|$ on the modality atom board.
+Planted cross-modal atoms should dominate audio decoys after residualizing loud sensors.}
+\label{fig:atoms}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.82\textwidth]{fig_unit_board_shap_vs_baseline.pdf}
+\caption{Product unit board. Green points are high-$\tau$ planted units; circles are
+two-stage tickets; crosses are loss-baseline tickets (often miss the planted slice).}
+\label{fig:board}
+\end{figure}
+
+\paragraph{OOD attachment.} Use case B keeps IPW-PPI from \texttt{ood\_audit.tex}:
+$w_i=\mathrm{norm}(s_i)\cdot\mathrm{PO\text{-}risk}_i$, OOD tilt once in $\pi_i$.
+CLI: \texttt{run\_tokenshap\_porisk\_ood\_audit.py}.
+
+\section{Boundaries}
+Shapley is behaviour explanation, not causation---intervene before claiming
+repair. PO-risk needs ignorability, positivity, cross-fitting. Overlap near
+$0/1$ needs clip/strata. Prototype metrics do not license full-model SFT claims.
+
+\section{Code}
+\begin{verbatim}
+python run_tokenshap_porisk_audit.py --n 720 --budget 36 --reps 5 \
+  --out ../results/token_shap_po_risk_audit
+python make_tokenshap_porisk_figures.py \
+  --results ../results/token_shap_po_risk_audit
+\end{verbatim}
+Package: \texttt{python/token\_shap\_po\_risk/}. Figures:
+\texttt{fig\_methods\_vs\_baseline}, \texttt{fig\_atom\_shap\_vs\_decoy},
+\texttt{fig\_unit\_board\_shap\_vs\_baseline}.
+\end{document}
