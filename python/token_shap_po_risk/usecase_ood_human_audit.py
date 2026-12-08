@@ -171,14 +171,10 @@ def run_usecase(
         expl["atom_phi"], ["prompt_atom0", "response_atom1"], top_k=3
     )
 
-    # coverage gap: under-audited OOD mass
-    gap = rk.copy()
+    # w = norm(s)·PO-risk once; OOD tilt applied only inside inclusion_probs (tex form).
     cost = np.ones(n_pool)
-    score_two = allocation_score(s, po_pool, coverage_gap=gap, cost=cost, lambda_tilt=1.0)
-
-    # Inclusion probs from two-stage score (same mixture form as the tex)
+    score_two = allocation_score(s, po_pool, coverage_gap=None, cost=cost, lambda_tilt=1.0)
     w_two = np.maximum(score_two, 0) + 1e-6
-    # normalize like residual-sd channel
     pi_two = inclusion_probs(w_two, rk, budget, lam=ood_lam, alpha=alpha)
     pi_po = inclusion_probs(np.maximum(po_pool, 0) + 1e-6, np.zeros(n_pool), budget, lam=0.0, alpha=alpha)
     pi_uni = np.full(n_pool, budget / n_pool)
@@ -226,7 +222,7 @@ def run_usecase(
                     allocation_score(
                         s,
                         shuffled_po_negative_control(po_pool, seed=seed + 7),
-                        coverage_gap=gap,
+                        coverage_gap=None,
                         cost=cost,
                     ),
                     0,

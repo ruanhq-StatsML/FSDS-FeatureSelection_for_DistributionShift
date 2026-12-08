@@ -56,17 +56,29 @@ def _apply_baseline(
     X_ref: Optional[np.ndarray],
     rng: np.random.Generator,
 ) -> np.ndarray:
+    """Mask dropped columns. Always prefer a multi-row X_ref for mean/shuffle baselines."""
     Xm = X.copy()
     if drop_cols.size == 0:
         return Xm
+    ref = None if X_ref is None else np.asarray(X_ref, dtype=float)
     if baseline.name == "zero":
         Xm[:, drop_cols] = 0.0
     elif baseline.name == "mean_impute":
-        ref = X if X_ref is None else X_ref
-        Xm[:, drop_cols] = ref[:, drop_cols].mean(axis=0, keepdims=True)
+        # Single-row X cannot be its own baseline: that would leave values unchanged.
+        if ref is not None and ref.shape[0] >= 1:
+            Xm[:, drop_cols] = ref[:, drop_cols].mean(axis=0, keepdims=True)
+        elif X.shape[0] > 1:
+            Xm[:, drop_cols] = X[:, drop_cols].mean(axis=0, keepdims=True)
+        else:
+            Xm[:, drop_cols] = 0.0
     elif baseline.name == "shuffle_atom":
+        # Draw replacements from the reference pool (or multi-row X), never permute a 1-row slice.
+        pool = ref if (ref is not None and ref.shape[0] > 1) else (X if X.shape[0] > 1 else None)
         for c in drop_cols:
-            Xm[:, c] = rng.permutation(Xm[:, c])
+            if pool is None:
+                Xm[:, c] = 0.0
+            else:
+                Xm[:, c] = pool[rng.integers(0, len(pool), size=Xm.shape[0]), c]
     elif baseline.name == "modality_dropout":
         Xm[:, drop_cols] = 0.0
     else:
@@ -152,14 +164,30 @@ class HierarchicalTokenShap:
         ref = X if X_ref is None else np.asarray(X_ref, dtype=float)
         modalities = self.atomizer.modalities
 
+        # Method A: v_PO(S) ≈ mean τ̂(X_masked); fit τ̂ on (X, Γ) so masking changes utility.
+        po_predictor = None
+        if use_v_po:
+            if gamma is None:
+                raise ValueError("gamma required for v_PO")
+            from sklearn.ensemble import RandomForestRegressor
+
+            g = _as_arr(gamma)
+            if len(g) != len(X):
+                raise ValueError("gamma length must match X rows for v_PO")
+            po_predictor = RandomForestRegressor(
+                n_estimators=40,
+                max_depth=5,
+                min_samples_leaf=max(1, len(X) // 50),
+                random_state=self.seed + 9,
+                n_jobs=1,
+            ).fit(X, g)
+
         def batch_u(Xm: np.ndarray) -> float:
-            u = value_fn(Xm)
-            if use_v_po:
-                if gamma is None:
-                    raise ValueError("gamma required for v_PO")
-                # surrogate: keep mean |Γ| when features retained (ablation only)
-                return float(np.mean(np.abs(_as_arr(gamma)) * (u / (np.abs(u).mean() + 1e-8))))
-            return float(np.mean(u))
+            # Use mean |utility| so opposite-signed row effects (e.g. ± interactions)
+            # do not cancel under a batch-mean set function.
+            if po_predictor is not None:
+                return float(np.mean(np.abs(po_predictor.predict(Xm))))
+            return float(np.mean(np.abs(value_fn(Xm))))
 
         def v_mod(coal: Sequence[str]) -> float:
             atoms: List[str] = []

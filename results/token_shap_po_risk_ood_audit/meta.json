@@ -1,13 +1,13 @@
 {
-  "n_hist": 300,
-  "n_pool": 400,
-  "budget": 40,
+  "n_hist": 200,
+  "n_pool": 250,
+  "budget": 30,
   "ood_lambda": 1.0,
   "alpha": 0.5,
-  "po_overlap_hist": 1.0,
-  "planted_atom_hit_rate": 0.5,
-  "pair_interaction": -0.003752139771983236,
-  "wall_seconds": 1.82,
+  "po_overlap_hist": 0.985,
+  "planted_atom_hit_rate": 1.0,
+  "pair_interaction": -0.004423943172689258,
+  "wall_seconds": 1.21,
   "latex_source": "python/ood_eval/ood_audit.tex",
   "outcome_model": "RandomForestRegressor"
 }

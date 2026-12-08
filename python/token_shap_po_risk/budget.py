@@ -7,10 +7,11 @@ import numpy as np
 
 
 def _norm01(x: np.ndarray) -> np.ndarray:
+    """Min-max to [0, 1]. Constant inputs become ones so multiplicative scores stay alive."""
     x = np.asarray(x, dtype=float).ravel()
     lo, hi = np.min(x), np.max(x)
     if hi - lo < 1e-12:
-        return np.zeros_like(x)
+        return np.ones_like(x)
     return (x - lo) / (hi - lo)
 
 

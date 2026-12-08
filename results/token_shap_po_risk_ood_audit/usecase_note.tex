@@ -26,11 +26,12 @@ Localization was missing: the design reallocates audits but does not say \emph{w
 \begin{enumerate}
 \item \textbf{Diagnosis (tokenShap).} Hierarchical Shapley over pre-registered feature blocks
 (\texttt{prompt}/\texttt{response}/\texttt{meta} atoms) with a fixed baseline (\texttt{mean\_impute}).
-Value $v(S)$ is batch-mean negative predicted residual under retained atoms.
+Value $v(S)=\mathrm{mean}_i|u_i(X^{(S)})|$ on retained atoms (abs-mean avoids cancellation).
 \item \textbf{Decision (PO-risk).} On historical audits $A$, outcome $=$ residual risk, RF cross-fitted
 $m_0,m_1,e$, then $\Gamma_i$ and $\hat\tau(x)$ (gain $=-\Delta$ residual).
-\item \textbf{Allocate.} Replace or mix the residual-sd channel by
-$w_i=\mathrm{norm}(s_i)\cdot\mathrm{PO\text{-}risk}_i\cdot\rho_i$, then the same $\pi_i$ mixture as the source note.
+\item \textbf{Allocate.} Set $w_i=\mathrm{norm}(s_i)\cdot\mathrm{PO\text{-}risk}_i$, then apply
+the OOD factor $(1+\lambda\rho_i)$ \emph{once} inside the source-note $\pi_i$ mixture
+(do not also multiply $\rho_i$ into $w_i$).
 \end{enumerate}
 
 \paragraph{Constructive check.}

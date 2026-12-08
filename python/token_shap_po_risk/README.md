@@ -28,7 +28,9 @@ python run_tokenshap_porisk_ood_audit.py --n-hist 400 --n-pool 500 --budget 50 -
   --out ../results/token_shap_po_risk_ood_audit
 ```
 
-Short write-up: `results/token_shap_po_risk_ood_audit/usecase_note.tex`.
+Write-ups:
+- Main note: `results/token_shap_po_risk_audit/tokenshap_porisk.tex`
+- OOD attachment: `results/token_shap_po_risk_ood_audit/usecase_note.tex`
 
 ## Design notes
 

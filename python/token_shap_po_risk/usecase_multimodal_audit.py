@@ -190,10 +190,14 @@ def run_usecase(
     ).fit(X[ctrl][:, audio_cols], Y[ctrl])
     y_diag = Y[ctrl] - decoy_model.predict(X[ctrl][:, audio_cols])
     value_fn = _fit_utility_model(X[ctrl], y_diag, seed=seed + 3)
-    i_pool = np.concatenate([i_val, i_test])
-    expl = shap.explain_global(X[i_pool], value_fn, X_ref=X[i_fit])
-    s_pool = expl["sample_s"]
-    s_val, s_test = s_pool[: len(i_val)], s_pool[len(i_val) :]
+    # Fit global ϕ on fit only (no val/test leak); project row scores separately.
+    expl = shap.explain_global(X[i_fit], value_fn, X_ref=X[i_fit])
+    s_val = shap.row_scores_from_global(
+        X[i_val], expl["atom_phi"], expl["modality_phi"], expl["pair_phi"], X_ref=X[i_fit]
+    )
+    s_test = shap.row_scores_from_global(
+        X[i_test], expl["atom_phi"], expl["modality_phi"], expl["pair_phi"], X_ref=X[i_fit]
+    )
     po_val, po_test = po_all[i_val], po_all[i_test]
 
     # λ selected on validation by mean true τ @ budget (decision metric), frozen for test
@@ -250,7 +254,11 @@ def run_usecase(
             precision_at_B=precision_at_budget(sel_q, valuable[i_test]),
             coverage_valuable=coverage_of_valuable(sel_q, valuable[i_test]),
             mean_true_tau=float(data["tau_true"][i_test][sel_q].mean()),
-            worst_subgroup_risk=float(Y[i_test][sel_q].mean()),
+            worst_subgroup_risk=float(
+                Y[i_test][sel_q][subgroup[i_test][sel_q] == 1].mean()
+                if np.any(subgroup[i_test][sel_q] == 1)
+                else Y[i_test][sel_q].mean()
+            ),
             n_selected=int(len(sel_q)),
             lambda_tilt=best_lam,
         ),

@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref,enumitem}
+\title{tokenShap $\times$ PO-risk:\\Cross-Modal Diagnosis--Decision Loop}
+\author{}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We couple hierarchical token-level Shapley attribution (tokenShap) with
+doubly-robust pseudo-outcome risk scores (PO-risk) into a two-stage loop:
+localize which modality atoms matter, then allocate a fixed audit/sampling
+budget to units with high decision value. Outcome and CATE models use
+random forests with cross-fitting. Primary route is Method~B (two-stage);
+joint $v_{\mathrm{PO}}$-Shapley is an ablation only. Two constructive use
+cases are shipped: multimodal fixed-budget audit, and OOD-regularized human
+auditing aligned with \texttt{ood\_audit.tex}.
+\end{abstract}
+
+\section{Problem}
+For unit $i$ with covariates $X_i$ (drift score, modality blocks, subgroup),
+binary action $A_i\in\{0,1\}$ (audit / reweight / clean), and outcome $Y_i$
+(post-action residual risk or label disagreement), estimate
+\[
+\tau(X)=\mathbb{E}[Y(1)-Y(0)\mid X]
+\]
+and, under budget $B$, select a top-$B$ set. tokenShap answers ``where'';
+PO-risk answers ``worth spending $B$''.
+
+\section{PO-risk (RF outcome)}
+Propensity $e(X)=\Pr(A{=}1\mid X)$, outcome models
+$m_a(X)=\mathbb{E}[Y\mid X,A{=}a]$. Cross-fit $e,m_0,m_1$ (RF regressors for
+$m_a$; logistic or RF for $e$), then
+\[
+\Gamma_i=m_1(X_i)-m_0(X_i)+\frac{A_i(Y_i-m_1)}{e}-\frac{(1-A_i)(Y_i-m_0)}{1-e}.
+\]
+Gain-mode PO-risk$_i=\hat\tau(X_i)$ from an RF on $(\Gamma_i,X_i)$; risk-mode
+uses $|\hat\tau|$. Clip $e$ for overlap; shuffled-$\Gamma$ is the standing
+negative control.
+
+\section{Hierarchical tokenShap}
+Atoms: text tokens/spans, image patches, audio frames, \ldots as feature
+blocks. No full coalition search. Owen-style hierarchy:
+\begin{enumerate}[leftmargin=*]
+\item modality Monte Carlo Shapley;
+\item within-modality top-$k$ atom Shapley;
+\item pre-registered cross-modal pairs only.
+\end{enumerate}
+Baseline is pre-registered (\texttt{mean\_impute} / zero / shuffle / modality
+dropout). Engineering default: \emph{global} set function
+$v(S)=\mathrm{mean}_i|u_i(X^{(S)})|$ on a fit batch, then row scores
+$s_i=\sum_j|\phi_j|\,\mathrm{activation}_{ij}$ against the baseline. Joint
+$v_{\mathrm{PO}}$ fits $\hat\tau$ on $\Gamma$ and uses
+$v(S)=\mathrm{mean}|\hat\tau(X^{(S)})|$.
+
+\section{Method B allocation}
+\[
+\mathrm{score}_i=\frac{\mathrm{norm}(s_i)\cdot\mathrm{PO\text{-}risk}_i^{\lambda}\cdot g_i}{c_i},
+\]
+pick top-$B$ (optional subgroup quotas). $\lambda$ and quadrant thresholds
+are chosen on validation and frozen for test. Method~C four-quadrants
+(\texttt{audit\_first} / \texttt{keep\_or\_boost} / \texttt{spurious\_or\_noise} /
+\texttt{compress}) are operational labels, not causal claims.
+
+\section{Use case A: multimodal audit}
+Constructive DGP: audio decoys inflate loss/uncertainty but have small
+audit $\tau$; planted \texttt{text\_atom0}$\times$\texttt{image\_atom1}
+units have large $\tau$. Diagnosis partials out audio on controls before
+tokenShap. Metrics: precision@$B$, coverage of valuable units, mean true
+$\tau$, planted-atom hit rate, shuffled-PO control.
+
+\section{Use case B: OOD human auditing}
+Source note: \texttt{python/ood\_eval/ood\_audit.tex}. Keep IPW-PPI
+\[
+\hat\mu=\tfrac1N\sum f_i+\tfrac1N\sum \xi_i(Y_i-f_i)/\pi_i
+\]
+and
+\[
+\pi_i=B\Big[\tfrac{\alpha}{N}+(1-\alpha)\tfrac{w_i}{\sum_j w_j}\Big].
+\]
+Set $w_i=\mathrm{norm}(s_i)\cdot\mathrm{PO\text{-}risk}_i$, then apply the
+OOD factor $(1+\lambda\rho_i)$ \emph{once} inside $\pi_i$ (no double tilt).
+Metrics: MSE of $\hat\mu$, audit share in top-20\% OOD, precision@$B$ for
+high-residual units.
+
+\section{Boundaries}
+Shapley explains model behaviour, not causation---intervene to validate.
+PO-risk needs ignorability, positivity, and cross-fitting. High-drift
+units with $e\!\approx\!0/1$ need clipping/stratification. Small prototypes
+do not extrapolate to full SFT.
+
+\section{Code}
+\begin{verbatim}
+python run_tokenshap_porisk_audit.py --n 320 --budget 28 --reps 3
+python run_tokenshap_porisk_ood_audit.py --n-hist 400 --n-pool 500 --budget 50
+\end{verbatim}
+Package: \texttt{python/token\_shap\_po\_risk/}.
+\end{document}
