@@ -64,8 +64,8 @@ def _apply_baseline(
     if baseline.name == "zero":
         Xm[:, drop_cols] = 0.0
     elif baseline.name == "mean_impute":
-        # Single-row X cannot be its own baseline: that would leave values unchanged.
-        if ref is not None and ref.shape[0] >= 1:
+        # Need a multi-row pool; a 1-row ref would impute a row with itself (no-op).
+        if ref is not None and ref.shape[0] > 1:
             Xm[:, drop_cols] = ref[:, drop_cols].mean(axis=0, keepdims=True)
         elif X.shape[0] > 1:
             Xm[:, drop_cols] = X[:, drop_cols].mean(axis=0, keepdims=True)
@@ -161,7 +161,13 @@ class HierarchicalTokenShap:
         """
         X = np.asarray(X, dtype=float)
         rng = np.random.default_rng(self.seed)
-        ref = X if X_ref is None else np.asarray(X_ref, dtype=float)
+        # Never alias a single-row X as its own ref (would make mean_impute a no-op).
+        if X_ref is not None:
+            ref = np.asarray(X_ref, dtype=float)
+        elif X.shape[0] > 1:
+            ref = X
+        else:
+            ref = None
         modalities = self.atomizer.modalities
 
         # Method A: v_PO(S) ≈ mean τ̂(X_masked); fit τ̂ on (X, Γ) so masking changes utility.
