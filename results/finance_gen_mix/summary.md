@@ -1,4 +1,4 @@
-# Finance + generative post-training mix (drift-aware)
+# Finance + generative post-training mix (drift-aware + DeepSeek reward)
 
 Config: `python/nano_gpt/config/finance_gen_mix.py`
 
@@ -6,31 +6,43 @@ Config: `python/nano_gpt/config/finance_gen_mix.py`
 
 - Base mix: `finance:stories = 0.55:0.45`
 - Gate: RFPerm-style tree loss permutation + permute-then-refit disagreement (R-risk proxy)
-- Behaviour: **benign passthrough** keeps the base ratio; **concept** shrinks the `finance` weight by `gamma * strength`
+- **DeepSeek reward** (heuristic / api / hf_local):
+  - rank-calibrated base score
+  - **source-conditional** concept penalty (finance only)
+  - syntax-aug invariance bonus
+  - softmax weights + soft `source_floor`
 
-## Detector (Part A, 5 reps)
+## Detector (Part A)
 
 | shift   | P(benign) | P(concept) | mean p_tree | mean p_rrisk |
 |---------|-----------|------------|-------------|--------------|
-| none    | 0.00      | 0.00       | 0.30        | 1.00         |
-| benign  | 0.40      | 0.00       | 0.30        | 1.00         |
-| concept | 0.00      | 1.00       | 0.01        | 0.04         |
+| none    | 0.00      | 0.00       | ~0.30       | ~1.00        |
+| benign  | ~0.40     | 0.00       | ~0.30       | ~1.00        |
+| concept | 0.00      | 1.00       | ~0.01       | ~0.04        |
 
-## Mix trajectories (Part B)
+## Polished reward effect (n=64, heuristic backend)
 
-- Benign half: `aware_finance` stays at **0.550** (same as fixed)
-- Concept half: `aware_finance` drops to **0.502**; fixed stays at 0.550
-- Observed batch share after the stream: fixed finance 0.525 vs aware 0.519
+| shift   | concept | finance_mass_raw | Δ vs no-penalty | DPO finance-win |
+|---------|---------|------------------|-----------------|-----------------|
+| none    | False   | 0.924 → floored 0.80 | ~0           | 0.81            |
+| benign  | False   | 0.924 → floored 0.80 | ~0           | 0.81            |
+| concept | True    | **0.710**            | **-0.212**   | **0.67**        |
 
-## Efficiency (Part C)
+Reading: under concept drift the reward shrinks finance weight mass by ~21pp and DPO pairs stop being finance-monopoly (win rate 0.81 → 0.67). Benign/null keep the base ranking; `source_floor=0.20` only guards starvation.
 
-- Detector ~2.1s / probe (n=800, p=32, B=80) on CPU
-- Illustrative LLM-reward forward budget 32s → detector ≈ **6.7%** of that budget
+## Efficiency
 
-## Smoke train
+- Drift detector ~2s / probe on CPU
+- Heuristic DeepSeek reward synthesis ≪ 10ms for 64 samples
+
+## How to run
 
 ```bash
-python train_bpe.py config/finance_gen_mix.py --max-iters 40 --device cpu
+cd python/nano_gpt
+python prepare_data.py --out data/mix --sources finance stories --token-budget 200000 --synthetic
+python run_mix_demo.py config/finance_gen_mix.py
+python finetune_deepseek.py config/finance_gen_mix.py --backend heuristic --shift concept --dry-run
+# optional API / local model:
+# DEEPSEEK_API_KEY=... python finetune_deepseek.py config/finance_gen_mix.py --backend api
+# python finetune_deepseek.py config/finance_gen_mix.py --backend hf_local --device cuda
 ```
-
-Uses `bank32nh` as the live panel when present; drift steps logged, base weights retained while `concept=False`.

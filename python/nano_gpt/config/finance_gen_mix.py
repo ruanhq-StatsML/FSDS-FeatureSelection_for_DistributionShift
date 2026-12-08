@@ -5,6 +5,7 @@
 # Smoke:
 #   python prepare_data.py --out data/mix --sources finance stories --token-budget 400000 --synthetic
 #   python run_mix_demo.py config/finance_gen_mix.py
+#   python finetune_deepseek.py config/finance_gen_mix.py --backend heuristic --shift concept
 #   python train_bpe.py config/finance_gen_mix.py --max-iters 100 --device cpu
 
 out_dir = "out/finance_gen_mix"
@@ -37,6 +38,32 @@ drift_aware = {
     "seed": 0,
     # Smoke-only: inject a concept panel every 100 iters so the gate is visible on CPU runs.
     "demo_inject_concept": True,
+}
+
+# ---- DeepSeek reward + post-training ----
+# backend: heuristic (offline) | api (DEEPSEEK_API_KEY) | hf_local (transformers)
+deepseek = {
+    "enable": True,
+    "backend": "heuristic",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B",
+    "api_base": "https://api.deepseek.com",
+    "api_model": "deepseek-chat",
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "reward": {
+        "lambda_base": 1.0,
+        "lambda_concept": 0.90,     # source-conditional (finance only)
+        "lambda_invariance": 0.12,
+        "domain_bias": 0.05,        # mild lexicon bonus — not a hard prior
+        "calibrate": "rank",
+        "weight_temperature": 0.55,
+        "source_floor": 0.20,       # soft starvation guard after concept penalty
+        "target_source": "finance",
+    },
+    "finetune": {
+        "method": "weighted_sft",  # or dpo
+        "lora_r": 8,
+        "max_steps": 20,
+    },
 }
 
 # Tiny CPU-friendly model (same footprint as speedrun)

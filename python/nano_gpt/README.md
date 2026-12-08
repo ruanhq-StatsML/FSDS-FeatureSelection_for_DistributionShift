@@ -28,6 +28,15 @@ drift_aware = {
 
 逻辑：用金融 tabular panel（bank32nh 或 quant toy）做 RFPerm + residual/R-risk 探针 → 判定 benign vs concept → 只在 concept 时改 TokenMixer 配比，并可选 `refresh_gate`。
 
+### DeepSeek reward（已 polish）
+
+```bash
+python finetune_deepseek.py config/finance_gen_mix.py --backend heuristic --shift concept --dry-run
+```
+
+`r_syn = rank(r_base) - λ_c · concept · 1[finance] · φ + λ_i · invariance`  
+concept 下 finance 权重 mass 约 **0.92 → 0.71**（Δ≈-0.21），DPO finance-win **0.81 → 0.67**；benign/null 不罚。`backend=api|hf_local` 可换成真 DeepSeek。
+
 ## 速成 (CPU 几分钟, stories only)
 
 ```bash

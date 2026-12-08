@@ -4,6 +4,7 @@ No GPU required. Shows:
   1) detector behaviour on null / benign / concept finance panels
   2) mix-ratio trajectories: fixed vs drift-aware
   3) efficiency (detector wall time vs a fake LLM-reward forward budget)
+  4) polished DeepSeek reward: finance mass delta under concept
 
 Usage:
   python prepare_data.py --out data/mix --sources finance stories --token-budget 200000 --synthetic
@@ -18,9 +19,11 @@ from pathlib import Path
 
 import numpy as np
 
+from deepseek_reward import DeepSeekDriftRewardSynthesizer, DeepSeekRewardConfig
 from drift_aware import DriftAwareRewardSynthesizer, DriftConfig
 from finance_panel import QuantWorld, make_quant_panel
 from mixer import DriftAwareTokenMixer, TokenMixer
+from finetune_deepseek import build_corpus
 
 HERE = Path(__file__).resolve().parent
 
@@ -131,6 +134,40 @@ def part_efficiency(n_perm: int = 200):
     return dict(detector_ms=det_ms, llm_ms_illustrative=llm_ms, n=n, n_perm=n_perm)
 
 
+def part_reward(cfg: dict, n: int = 64):
+    print("\n== Part D: polished DeepSeek reward (finance mass under concept)")
+    ds = DeepSeekRewardConfig.from_mapping(cfg.get("deepseek"))
+    drift = DriftConfig.from_mapping(cfg.get("drift_aware"))
+    rows = []
+    for shift in ("none", "benign", "concept"):
+        world = QuantWorld(p=24, seed=0)
+        X0, y0, X1, y1 = world.draw_pair(n=400, shift=shift)
+        det = DriftAwareRewardSynthesizer(drift).fit_reference(X0, y0)
+        rep = det.score_batch(X1, y1)
+        local = det.local_attribution(X1)
+        samples = build_corpus(n, float(cfg.get("weights", {}).get("finance", 0.55)), seed=7)
+        local = np.interp(np.linspace(0, 1, len(samples)), np.linspace(0, 1, len(local)), local)
+        syn = DeepSeekDriftRewardSynthesizer(ds, drift)
+        out = syn.synthesize(samples, report=rep, local_drift=local)
+        old = syn.cfg.lambda_concept
+        syn.cfg.lambda_concept = 0.0
+        out0 = syn.synthesize(samples, report=rep, local_drift=local)
+        syn.cfg.lambda_concept = old
+        delta = out.finance_weight_mass_raw - out0.finance_weight_mass_raw
+        pairs = syn.preference_pairs(samples, out.r_syn)
+        fin_win = float(np.mean([p["source_win"] == "finance" for p in pairs])) if pairs else None
+        print(
+            f"  shift={shift:7s} concept={rep.concept} raw_fin={out.finance_weight_mass_raw:.3f} "
+            f"delta={delta:+.3f} fin_win={fin_win}"
+        )
+        rows.append(dict(
+            shift=shift, concept=rep.concept, raw_fin=out.finance_weight_mass_raw,
+            floored=out.finance_weight_mass, delta=delta, fin_win=fin_win,
+            penalty=out.concept_penalty,
+        ))
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config", nargs="?", default="config/finance_gen_mix.py")
@@ -144,10 +181,14 @@ def main():
     det = part_detector(n_rep=a.reps, n_perm=int((cfg.get("drift_aware") or {}).get("n_perm", 200)))
     hist = part_mix(cfg, steps=10)
     eff = part_efficiency(n_perm=int((cfg.get("drift_aware") or {}).get("n_perm", 200)))
+    reward = part_reward(cfg)
 
     out = HERE / "out" / "finance_gen_mix_demo.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"detector": det, "mix_history": hist, "efficiency": eff}, indent=2, default=str))
+    out.write_text(json.dumps(
+        {"detector": det, "mix_history": hist, "efficiency": eff, "reward": reward},
+        indent=2, default=str,
+    ))
     print(f"\nwrote {out}")
 
 
