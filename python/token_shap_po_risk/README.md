@@ -1,20 +1,38 @@
-# tokenShap × PO-risk — multimodal audit (low-hanging fruit)
+# tokenShap × PO-risk
 
-**Use case:** fixed-budget audit / re-label selection under multimodal concept drift.
+Two-stage diagnosis→decision loop (Method B). Outcome / CATE models: **RandomForest**.
 
-- **Diagnosis (tokenShap):** localize which modality atoms drive model risk (text tokens / image patches / audio frames as feature blocks).
-- **Decision (PO-risk):** with RF outcome models + cross-fitting, estimate which samples have high audit treatment gain.
-- **Loop (Method B):** `score = norm(tokenShap) × PO-risk × coverage_gap / cost`, pick top-B (optional subgroup quota).
+| Use case | Source | Entry |
+|---|---|---|
+| Multimodal audit (hard ≠ high-value) | tech note constructive | `python run_tokenshap_porisk_audit.py` |
+| OOD-regularized human auditing | `python/ood_eval/ood_audit.tex` | `python run_tokenshap_porisk_ood_audit.py` |
 
-Constructive DGP makes the point of the tech note: **hard ≠ high-value**. Audio decoys look lossy/uncertain but barely respond to audit; text×image interaction units do. Loss/uncertainty chase decoys; two-stage should recover fixable units.
+## 1) Multimodal fixed-budget audit
 
-## Run
+Audio decoys look lossy; text×image interaction units have large audit τ.
 
 ```bash
 cd python
-python run_tokenshap_porisk_audit.py --n 360 --budget 30 --reps 3 --out ../results/token_shap_po_risk_audit
+python run_tokenshap_porisk_audit.py --n 320 --budget 28 --reps 3 \
+  --out ../results/token_shap_po_risk_audit
 ```
 
-Outcome model: `RandomForestRegressor` (same spirit as `model_registry_class.rf_regressor`). Propensity: logistic (clip for overlap). Baseline for Shapley: pre-registered `mean_impute`. Negative control: `shuffled_PO`.
+## 2) OOD human audit (from the LaTeX note)
 
-Joint `v_PO`-Shapley is exposed in `pipeline.run_joint_vpo_ablation` as an ablation only.
+Keeps IPW-PPI + `π_i = B[α/N + (1-α) w_i/∑w]` from `ood_audit.tex`, but builds `w_i` from
+tokenShap localization × RF PO-risk × OOD rank (instead of residual-sd alone).
+
+```bash
+cd python
+python run_tokenshap_porisk_ood_audit.py --n-hist 400 --n-pool 500 --budget 50 --reps 2 \
+  --out ../results/token_shap_po_risk_ood_audit
+```
+
+Short write-up: `results/token_shap_po_risk_ood_audit/usecase_note.tex`.
+
+## Design notes
+
+- Shapley baseline is pre-registered (`mean_impute`); changing it changes attributions.
+- Fast path: **global** hierarchical Shapley → row scores via local activation (not per-row MC).
+- Joint `v_PO`-Shapley remains an ablation in `pipeline.run_joint_vpo_ablation`.
+- Negative control: shuffled-PO (keeps marginal PO scores, breaks X–PO link).

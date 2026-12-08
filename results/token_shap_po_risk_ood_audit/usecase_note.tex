@@ -1,0 +1,45 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,booktabs,hyperref}
+\title{Use case note: tokenShap $\times$ PO-risk on OOD-regularized human auditing}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Source document.}
+This note attaches a decision layer to
+\texttt{python/ood\_eval/ood\_audit.tex}
+(OOD-regularized human auditing for judge/model evaluation).
+The estimator and sampling form are unchanged:
+\[
+\hat\mu=\frac1N\sum_i f_i+\frac1N\sum_i\frac{\xi_i(Y_i-f_i)}{\pi_i},\qquad
+\pi_i=B\Big[\frac{\alpha}{N}+(1-\alpha)\frac{w_i}{\sum_j w_j}\Big].
+\]
+In the source note, $w_i=\hat u_i(1+\lambda\rho_i)$ with residual-sd $\hat u$ and OOD rank $\rho$.
+
+\paragraph{Gap.}
+The LaTeX note already reports that raw PO-risk / MMD row scores were noisy as a sampling channel on Arena-scale budgets.
+Localization was missing: the design reallocates audits but does not say \emph{which atoms} of $X$ drive the residual or the shift.
+
+\paragraph{Closed loop (Method B).}
+\begin{enumerate}
+\item \textbf{Diagnosis (tokenShap).} Hierarchical Shapley over pre-registered feature blocks
+(\texttt{prompt}/\texttt{response}/\texttt{meta} atoms) with a fixed baseline (\texttt{mean\_impute}).
+Value $v(S)$ is batch-mean negative predicted residual under retained atoms.
+\item \textbf{Decision (PO-risk).} On historical audits $A$, outcome $=$ residual risk, RF cross-fitted
+$m_0,m_1,e$, then $\Gamma_i$ and $\hat\tau(x)$ (gain $=-\Delta$ residual).
+\item \textbf{Allocate.} Replace or mix the residual-sd channel by
+$w_i=\mathrm{norm}(s_i)\cdot\mathrm{PO\text{-}risk}_i\cdot\rho_i$, then the same $\pi_i$ mixture as the source note.
+\end{enumerate}
+
+\paragraph{Constructive check.}
+Planted shift in \texttt{prompt\_atom0}$\times$\texttt{response\_atom1}; meta decoys inflate $\hat u$ without high audit gain.
+Metrics: IPW-PPI MSE for $\mu$, audit share in top-20\% OOD, precision@budget for high-residual units, planted-atom hit rate.
+
+\paragraph{Run.}
+\begin{verbatim}
+python run_tokenshap_porisk_ood_audit.py --n-hist 400 --n-pool 500 --budget 50 \
+  --out ../results/token_shap_po_risk_ood_audit
+\end{verbatim}
+\end{document}

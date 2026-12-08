@@ -20,7 +20,14 @@ from .budget import (
     allocation_score,
 )
 from .pipeline import run_two_stage_loop, run_joint_vpo_ablation
-from .usecase_multimodal_audit import make_multimodal_audit_dgp, run_usecase
+from .usecase_multimodal_audit import (
+    make_multimodal_audit_dgp,
+    run_usecase as run_multimodal_audit,
+)
+from .usecase_ood_human_audit import (
+    make_ood_judge_dgp,
+    run_usecase as run_ood_human_audit,
+)
 
 __all__ = [
     "doubly_robust_pseudo_outcome",
@@ -35,5 +42,7 @@ __all__ = [
     "run_two_stage_loop",
     "run_joint_vpo_ablation",
     "make_multimodal_audit_dgp",
-    "run_usecase",
+    "run_multimodal_audit",
+    "make_ood_judge_dgp",
+    "run_ood_human_audit",
 ]

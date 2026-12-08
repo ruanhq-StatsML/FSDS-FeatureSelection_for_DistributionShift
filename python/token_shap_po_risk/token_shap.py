@@ -111,19 +111,135 @@ class HierarchicalTokenShap:
     top_k_atoms: int = 4
     seed: int = 2026
 
+    def _mask_batch(
+        self,
+        X: np.ndarray,
+        kept_atoms: Sequence[str],
+        X_ref: Optional[np.ndarray],
+        rng: np.random.Generator,
+    ) -> np.ndarray:
+        keep_cols = self.atomizer.columns_for(kept_atoms)
+        all_cols = np.arange(X.shape[1])
+        drop = np.setdiff1d(all_cols, keep_cols)
+        return _apply_baseline(X, drop, self.baseline, X_ref, rng)
+
     def _mask_value(
         self,
         X: np.ndarray,
         kept_atoms: Sequence[str],
-        row_value_fn: Callable[[np.ndarray], float],
+        batch_value_fn: Callable[[np.ndarray], float],
         X_ref: Optional[np.ndarray],
         rng: np.random.Generator,
     ) -> float:
-        keep_cols = self.atomizer.columns_for(kept_atoms)
-        all_cols = np.arange(X.shape[1])
-        drop = np.setdiff1d(all_cols, keep_cols)
-        Xm = _apply_baseline(X, drop, self.baseline, X_ref, rng)
-        return float(row_value_fn(Xm))
+        return float(batch_value_fn(self._mask_batch(X, kept_atoms, X_ref, rng)))
+
+    def explain_global(
+        self,
+        X: np.ndarray,
+        value_fn: Callable[[np.ndarray], np.ndarray],
+        *,
+        X_ref: Optional[np.ndarray] = None,
+        use_v_po: bool = False,
+        gamma: Optional[np.ndarray] = None,
+    ) -> Dict:
+        """Batch-mean hierarchical Shapley (fast path for Method B).
+
+        Computes one set of modality/atom/pairwise attributions on the batch, then
+        projects to row scores via local activation against the pre-registered baseline.
+        """
+        X = np.asarray(X, dtype=float)
+        rng = np.random.default_rng(self.seed)
+        ref = X if X_ref is None else np.asarray(X_ref, dtype=float)
+        modalities = self.atomizer.modalities
+
+        def batch_u(Xm: np.ndarray) -> float:
+            u = value_fn(Xm)
+            if use_v_po:
+                if gamma is None:
+                    raise ValueError("gamma required for v_PO")
+                # surrogate: keep mean |Γ| when features retained (ablation only)
+                return float(np.mean(np.abs(_as_arr(gamma)) * (u / (np.abs(u).mean() + 1e-8))))
+            return float(np.mean(u))
+
+        def v_mod(coal: Sequence[str]) -> float:
+            atoms: List[str] = []
+            for m in coal:
+                atoms.extend(self.atomizer.modality_atoms[m])
+            return self._mask_value(X, atoms, batch_u, ref, rng)
+
+        modality_phi = monte_carlo_shapley(
+            modalities, v_mod, n_perm=self.n_perm_modality, seed=self.seed
+        )
+
+        atom_phi: Dict[str, float] = {a: 0.0 for a in self.atomizer.all_atoms}
+        for m in modalities:
+            atoms = self.atomizer.modality_atoms[m]
+            if not atoms:
+                continue
+            full = self._mask_value(X, atoms, batch_u, ref, rng)
+            scores = []
+            for a in atoms:
+                kept = [x for x in atoms if x != a]
+                scores.append((a, full - self._mask_value(X, kept, batch_u, ref, rng)))
+            scores.sort(key=lambda t: abs(t[1]), reverse=True)
+            top = [a for a, _ in scores[: self.top_k_atoms]]
+
+            def v_atom(coal: Sequence[str]) -> float:
+                return self._mask_value(X, list(coal), batch_u, ref, rng)
+
+            a_phi = monte_carlo_shapley(
+                top, v_atom, n_perm=self.n_perm_atom, seed=self.seed + 17
+            )
+            atom_phi.update(a_phi)
+
+        pair_phi: Dict[str, float] = {}
+        for a, b in self.atomizer.pairwise_pairs:
+            v_ab = self._mask_value(X, [a, b], batch_u, ref, rng)
+            v_a = self._mask_value(X, [a], batch_u, ref, rng)
+            v_b = self._mask_value(X, [b], batch_u, ref, rng)
+            v_0 = self._mask_value(X, [], batch_u, ref, rng)
+            pair_phi[f"{a}|{b}"] = v_ab - v_a - v_b + v_0
+
+        sample_s = self.row_scores_from_global(X, atom_phi, modality_phi, pair_phi, X_ref=ref)
+        return {
+            "sample_s": sample_s,
+            "modality_phi": modality_phi,
+            "atom_phi": atom_phi,
+            "pair_phi": pair_phi,
+            "base_utility": value_fn(X),
+            "mode": "global",
+        }
+
+    def row_scores_from_global(
+        self,
+        X: np.ndarray,
+        atom_phi: Dict[str, float],
+        modality_phi: Dict[str, float],
+        pair_phi: Dict[str, float],
+        *,
+        X_ref: Optional[np.ndarray] = None,
+    ) -> np.ndarray:
+        """s_i = Σ_j |ϕ_j| · activation_{ij} (+ modality / pairwise terms)."""
+        X = np.asarray(X, dtype=float)
+        ref = X if X_ref is None else np.asarray(X_ref, dtype=float)
+        n = X.shape[0]
+        s = np.zeros(n)
+        for a, phi in atom_phi.items():
+            cols = self.atomizer.atom_columns[a]
+            act = np.mean(np.abs(X[:, cols] - ref[:, cols].mean(axis=0)), axis=1)
+            s += abs(float(phi)) * act
+        for m, phi in modality_phi.items():
+            cols = self.atomizer.columns_for(self.atomizer.modality_atoms[m])
+            if cols.size == 0:
+                continue
+            act = np.mean(np.abs(X[:, cols] - ref[:, cols].mean(axis=0)), axis=1)
+            s += 0.25 * abs(float(phi)) * act
+        for key, phi in pair_phi.items():
+            a, b = key.split("|", 1)
+            cols = self.atomizer.columns_for([a, b])
+            act = np.mean(np.abs(X[:, cols] - ref[:, cols].mean(axis=0)), axis=1)
+            s += 0.5 * abs(float(phi)) * act
+        return s
 
     def explain_batch(
         self,
@@ -133,96 +249,23 @@ class HierarchicalTokenShap:
         X_ref: Optional[np.ndarray] = None,
         use_v_po: bool = False,
         gamma: Optional[np.ndarray] = None,
-    ) -> Dict[str, np.ndarray]:
-        """Per-row hierarchical Shapley.
+    ) -> Dict:
+        """Alias to the polished global path (Method B default)."""
+        return self.explain_global(
+            X, value_fn, X_ref=X_ref, use_v_po=use_v_po, gamma=gamma
+        )
 
-        value_fn(X) -> (n,) utilities (e.g. -loss or predicted margin).
-        If use_v_po and gamma is provided, utility is -|gamma| under masking (ablation only).
-        """
-        X = np.asarray(X, dtype=float)
-        n = X.shape[0]
-        rng = np.random.default_rng(self.seed)
-        modalities = self.atomizer.modalities
-        modality_phi = {m: np.zeros(n) for m in modalities}
-        atom_phi = {a: np.zeros(n) for a in self.atomizer.all_atoms}
-        pair_phi = {f"{a}|{b}": np.zeros(n) for a, b in self.atomizer.pairwise_pairs}
-
-        base_u = value_fn(X)
-        if use_v_po:
-            if gamma is None:
-                raise ValueError("gamma required for v_PO")
-            # Prefer coalitions that preserve high |Γ| mass when unmasked — diagnostic only.
-            base_u = -np.abs(_as_arr(gamma))
-
-        for i in range(n):
-            Xi = X[i : i + 1]
-            ref_i = None if X_ref is None else X_ref
-
-            def row_u(Xm: np.ndarray) -> float:
-                if use_v_po:
-                    # Proxy: masked features → drop utility toward 0 (less identifiable risk)
-                    # Use model value_fn on masked row as surrogate for E[Γ | S].
-                    return float(value_fn(Xm)[0])
-                return float(value_fn(Xm)[0])
-
-            # 1) modality-level Shapley
-            def v_mod(coal: Sequence[str]) -> float:
-                atoms = []
-                for m in coal:
-                    atoms.extend(self.atomizer.modality_atoms[m])
-                return self._mask_value(Xi, atoms, row_u, ref_i, rng)
-
-            m_phi = monte_carlo_shapley(
-                modalities, v_mod, n_perm=self.n_perm_modality, seed=self.seed + i
-            )
-            for m, v in m_phi.items():
-                modality_phi[m][i] = v
-
-            # 2) within-modality top-k atoms (conditioned on keeping that modality)
-            for m in modalities:
-                atoms = self.atomizer.modality_atoms[m]
-                if not atoms:
-                    continue
-                # cheap pre-rank: leave-one-atom-out drop
-                scores = []
-                full = self._mask_value(Xi, atoms, row_u, ref_i, rng)
-                for a in atoms:
-                    kept = [x for x in atoms if x != a]
-                    scores.append((a, full - self._mask_value(Xi, kept, row_u, ref_i, rng)))
-                scores.sort(key=lambda t: abs(t[1]), reverse=True)
-                top = [a for a, _ in scores[: self.top_k_atoms]]
-
-                def v_atom(coal: Sequence[str]) -> float:
-                    return self._mask_value(Xi, list(coal), row_u, ref_i, rng)
-
-                a_phi = monte_carlo_shapley(
-                    top, v_atom, n_perm=self.n_perm_atom, seed=self.seed + 1000 + i
-                )
-                for a, v in a_phi.items():
-                    atom_phi[a][i] = v
-
-            # 3) pre-registered pairwise interactions (Owen-style pairwise only)
-            for a, b in self.atomizer.pairwise_pairs:
-                v_ab = self._mask_value(Xi, [a, b], row_u, ref_i, rng)
-                v_a = self._mask_value(Xi, [a], row_u, ref_i, rng)
-                v_b = self._mask_value(Xi, [b], row_u, ref_i, rng)
-                v_0 = self._mask_value(Xi, [], row_u, ref_i, rng)
-                # interaction = v({a,b}) - v({a}) - v({b}) + v({})
-                pair_phi[f"{a}|{b}"][i] = v_ab - v_a - v_b + v_0
-
-        sample_s = np.zeros(n)
-        for a, arr in atom_phi.items():
-            sample_s += np.abs(arr)
-        for m, arr in modality_phi.items():
-            sample_s += 0.25 * np.abs(arr)
-
-        return {
-            "sample_s": sample_s,
-            "modality_phi": modality_phi,
-            "atom_phi": atom_phi,
-            "pair_phi": pair_phi,
-            "base_utility": base_u,
-        }
+    def attribution_hit_rate(
+        self,
+        atom_phi: Dict[str, float],
+        planted: Sequence[str],
+        top_k: int = 3,
+    ) -> float:
+        ranked = sorted(atom_phi.items(), key=lambda t: abs(t[1]), reverse=True)
+        top = {a for a, _ in ranked[:top_k]}
+        if not planted:
+            return 0.0
+        return float(len(top.intersection(planted)) / len(set(planted)))
 
 
 def _as_arr(x) -> np.ndarray:

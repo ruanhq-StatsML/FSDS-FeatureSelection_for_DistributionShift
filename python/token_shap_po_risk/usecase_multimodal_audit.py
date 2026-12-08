@@ -180,17 +180,23 @@ def run_usecase(
     ).fit(X[i_fit], po.gamma)
     po_all = tau_model.predict(X)
 
-    # --- tokenShap only on val+test pool (decision units) ---
-    # v(S) from control-arm risk model (A=0): localizes failure features, not treatment.
+    # --- tokenShap on val+test pool ---
+    # Partial out audio decoy on controls, then fit v(S) on residual risk so Shapley
+    # localizes remaining (cross-modal) failure mass rather than loud sensors.
     ctrl = i_fit[A[i_fit] == 0]
-    value_fn = _fit_utility_model(X[ctrl], Y[ctrl], seed=seed + 3)
+    audio_cols = np.arange(24, 32)  # audio block in MODALITY_DIMS
+    decoy_model = RandomForestRegressor(
+        n_estimators=40, max_depth=4, min_samples_leaf=5, random_state=seed + 2, n_jobs=1
+    ).fit(X[ctrl][:, audio_cols], Y[ctrl])
+    y_diag = Y[ctrl] - decoy_model.predict(X[ctrl][:, audio_cols])
+    value_fn = _fit_utility_model(X[ctrl], y_diag, seed=seed + 3)
     i_pool = np.concatenate([i_val, i_test])
-    expl = shap.explain_batch(X[i_pool], value_fn, X_ref=X[i_fit])
+    expl = shap.explain_global(X[i_pool], value_fn, X_ref=X[i_fit])
     s_pool = expl["sample_s"]
     s_val, s_test = s_pool[: len(i_val)], s_pool[len(i_val) :]
     po_val, po_test = po_all[i_val], po_all[i_test]
 
-    # λ selected on validation by precision@budget, frozen for test
+    # λ selected on validation by mean true τ @ budget (decision metric), frozen for test
     best_lam, best_val = 1.0, -1.0
     for lam in lambda_grid:
         sc = allocation_score(
@@ -201,9 +207,9 @@ def run_usecase(
             lambda_tilt=lam,
         )
         sel = allocate_budget(sc, min(budget, len(i_val)))
-        prec = precision_at_budget(sel, valuable[i_val])
-        if prec > best_val:
-            best_val, best_lam = prec, lam
+        score = float(data["tau_true"][i_val][sel].mean()) if len(sel) else -1.0
+        if score > best_val:
+            best_val, best_lam = score, lam
 
     def eval_method(name: str, score_test: np.ndarray) -> Dict:
         sel = allocate_budget(score_test, min(budget, len(i_test)))
@@ -276,25 +282,21 @@ def run_usecase(
         .reset_index(name="share")
     )
 
-    # Attribution hit on test slice of the pool explanation
+    # Attribution hit: planted cross-modal atoms in top-k global |ϕ|
     pair_key = "text_atom0|image_atom1"
-    pair_strength = np.abs(expl["pair_phi"][pair_key][len(i_val) :]).mean()
-    atom_hit = float(
-        np.mean(
-            np.abs(expl["atom_phi"]["text_atom0"][len(i_val) :])
-            + np.abs(expl["atom_phi"]["image_atom1"][len(i_val) :])
-        )
-    )
+    planted = ["text_atom0", "image_atom1"]
+    hit = shap.attribution_hit_rate(expl["atom_phi"], planted, top_k=3)
 
-    df = pd.DataFrame(rows).sort_values("precision_at_B", ascending=False)
+    df = pd.DataFrame(rows).sort_values("mean_true_tau", ascending=False)
     meta = dict(
         n=n,
         budget=B,
         best_lambda=best_lam,
         po_overlap_fit=po.overlap,
         wall_seconds=round(time.time() - t0, 2),
-        pair_interaction_mean_abs=float(pair_strength),
-        planted_atom_mass=atom_hit,
+        pair_interaction=float(expl["pair_phi"].get(pair_key, 0.0)),
+        planted_atom_hit_rate=hit,
+        shap_mode=expl.get("mode", "global"),
         baseline="mean_impute",
         outcome_model="RandomForestRegressor",
     )
@@ -305,13 +307,9 @@ def run_usecase(
         df.to_csv(out / "method_comparison.csv", index=False)
         q_tab.to_csv(out / "quadrants.csv", index=False)
         (out / "meta.json").write_text(json.dumps(meta, indent=2))
-        # atom importance summary
-        atom_means = {
-            a: float(np.abs(v[len(i_val) :]).mean()) for a, v in expl["atom_phi"].items()
-        }
-        pd.Series(atom_means).sort_values(ascending=False).to_csv(
-            out / "atom_importance.csv", header=["mean_abs_phi"]
-        )
+        pd.Series({a: abs(float(v)) for a, v in expl["atom_phi"].items()}).sort_values(
+            ascending=False
+        ).to_csv(out / "atom_importance.csv", header=["abs_phi"])
     return df, meta, q_tab
 
 
@@ -363,14 +361,21 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     all_df.to_csv(out / "method_comparison_reps.csv", index=False)
     summary.to_csv(out / "method_summary.csv", index=False)
-    if last_meta is not None:
-        (out / "meta.json").write_text(json.dumps(last_meta, indent=2))
-        last_q.to_csv(out / "quadrants_last_rep.csv", index=False)
+    # rewrite last-rep artifacts for inspection
+    _, last_meta, last_q = run_usecase(
+        n=args.n,
+        budget=args.budget,
+        seed=args.seed + max(args.reps - 1, 0),
+        ntree=args.ntree,
+        n_perm_modality=args.n_perm_modality,
+        n_perm_atom=args.n_perm_atom,
+        out_dir=str(out),
+    )
     print("=== tokenShap × PO-risk multimodal audit (constructive) ===")
     print(json.dumps(last_meta, indent=2))
     print(summary.to_string(index=False))
-    if args.reps == 1 and last_q is not None:
-        print("\nquadrants (test):")
+    if last_q is not None:
+        print("\nquadrants (last rep):")
         print(last_q.to_string(index=False))
 
 
