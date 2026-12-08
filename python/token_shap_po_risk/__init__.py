@@ -1,0 +1,39 @@
+"""tokenShap × PO-risk: cross-modal diagnosis → decision loop.
+
+Primary route (Method B): hierarchical tokenShap localization, then
+sample/subgroup PO-risk budget allocation. Joint v_PO-Shapley is an ablation.
+Outcome / CATE models default to RandomForest (ModelRegistry rf_regressor).
+"""
+from .po_risk import (
+    doubly_robust_pseudo_outcome,
+    cross_fit_po_risk,
+    po_risk_mse,
+)
+from .token_shap import (
+    Atomizer,
+    HierarchicalTokenShap,
+    BaselineSpec,
+)
+from .budget import (
+    allocate_budget,
+    quadrant_labels,
+    allocation_score,
+)
+from .pipeline import run_two_stage_loop, run_joint_vpo_ablation
+from .usecase_multimodal_audit import make_multimodal_audit_dgp, run_usecase
+
+__all__ = [
+    "doubly_robust_pseudo_outcome",
+    "cross_fit_po_risk",
+    "po_risk_mse",
+    "Atomizer",
+    "HierarchicalTokenShap",
+    "BaselineSpec",
+    "allocate_budget",
+    "quadrant_labels",
+    "allocation_score",
+    "run_two_stage_loop",
+    "run_joint_vpo_ablation",
+    "make_multimodal_audit_dgp",
+    "run_usecase",
+]

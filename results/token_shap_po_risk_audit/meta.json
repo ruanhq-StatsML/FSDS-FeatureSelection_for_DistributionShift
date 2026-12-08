@@ -1,0 +1,11 @@
+{
+  "n": 240,
+  "budget": 24,
+  "best_lambda": 0.5,
+  "po_overlap_fit": 0.8397435897435898,
+  "wall_seconds": 31.43,
+  "pair_interaction_mean_abs": 0.001452386795739017,
+  "planted_atom_mass": 0.009083812524029889,
+  "baseline": "mean_impute",
+  "outcome_model": "RandomForestRegressor"
+}

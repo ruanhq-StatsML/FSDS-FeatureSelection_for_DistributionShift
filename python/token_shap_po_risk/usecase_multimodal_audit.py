@@ -1,0 +1,378 @@
+"""Low-hanging fruit use case: fixed-budget multimodal audit under concept drift.
+
+Setting (constructive, no heavy multimodal models):
+  - Modalities = contiguous feature blocks: text / image / audio.
+  - Each modality is split into atoms (token / patch / frame groups).
+  - Concept drift lives in a few *cross-modal* atom pairs (text_atom0 × image_atom1).
+  - Action A = whether we audited / cleaned the sample historically.
+  - Outcome Y = post-action residual risk (lower after useful audit).
+
+Decision problem: with budget B, which pool items should we audit next?
+
+Method B (main): hierarchical tokenShap localizes important atoms → aggregate s_i;
+                 RF cross-fitted PO-risk ranks decision value → score = norm(s)*PO*gap/cost.
+
+Baselines: random, loss/uncertainty, PO-risk alone, tokenShap alone, shuffled-PO control.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+from typing import Dict, Optional
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.model_selection import train_test_split
+
+from .budget import (
+    allocate_budget,
+    allocation_score,
+    coverage_of_valuable,
+    precision_at_budget,
+    quadrant_labels,
+)
+from .po_risk import cross_fit_po_risk, shuffled_po_negative_control
+from .token_shap import BaselineSpec, HierarchicalTokenShap, build_block_atomizer
+
+
+MODALITY_DIMS = {"text": 12, "image": 12, "audio": 8}
+
+
+def make_multimodal_audit_dgp(
+    n: int = 600,
+    seed: int = 2026,
+    drift_strength: float = 1.6,
+) -> Dict[str, np.ndarray]:
+    """Synthetic multimodal pool where hard ≠ high-value-to-audit.
+
+    Decoy: audio-driven high loss units look uncertain but barely respond to audit.
+    Target: text×image interaction units have large audit gain (tau); tokenShap
+    should localize those atoms; PO-risk should rank the gain.
+    """
+    rng = np.random.default_rng(seed)
+    p = sum(MODALITY_DIMS.values())
+    X = rng.normal(size=(n, p))
+
+    # atom layout: text_atom0 cols0:3, image_atom1 cols15:18, audio_atom0 cols24:26
+    text_a0 = X[:, 0:3].mean(axis=1)
+    image_a1 = X[:, 15:18].mean(axis=1)
+    audio_a0 = X[:, 24:26].mean(axis=1)
+    audio_noise = X[:, 26:28].mean(axis=1)
+
+    # Cross-modal failure the diagnosis layer should hit
+    cross = text_a0 * image_a1
+    drift = drift_strength * cross
+    subgroup = (np.abs(drift) > np.median(np.abs(drift))).astype(int)
+
+    # Decoy hardness: loud audio artifacts → high observed loss, low fixability
+    decoy_hard = 1.4 * np.abs(audio_a0) + 0.8 * np.abs(audio_noise)
+    # Fixable risk from the planted cross-modal bug
+    fixable = 1.0 / (1.0 + np.exp(-drift))
+    risk0 = 0.25 * decoy_hard + 0.75 * fixable
+    risk0 = (risk0 - risk0.min()) / (np.ptp(risk0) + 1e-8)
+
+    # High audit value: strong cross-modal drift, NOT merely high loss
+    valuable = np.abs(drift) >= np.quantile(np.abs(drift), 0.75)
+
+    # Propensity: historically audited when audio looks bad (selects decoys!) — overlap trap
+    e_true = 1.0 / (1.0 + np.exp(-(1.1 * np.abs(audio_a0) - 0.4 * np.abs(cross) - 0.2)))
+    A = (rng.random(n) < np.clip(e_true, 0.08, 0.92)).astype(int)
+
+    # Big treatment effect only on valuable cross-modal units
+    tau_true = 0.02 + 0.85 * valuable.astype(float) + 0.03 * subgroup
+    Y = risk0 - A * tau_true + rng.normal(0.0, 0.03, size=n)
+    Y = np.clip(Y, 0.0, 1.0)
+
+    # Baselines that chase hardness / decoys
+    loss_proxy = risk0 + rng.normal(0, 0.02, size=n)
+    uncertainty = np.abs(risk0 - 0.5) + 0.3 * np.abs(audio_a0)
+
+    gap = np.where(subgroup == 1, 1.3, 0.6) * (1.0 - e_true)
+    cost = np.ones(n)
+
+    return dict(
+        X=X.astype(float),
+        Y=Y,
+        A=A,
+        valuable=valuable.astype(bool),
+        subgroup=subgroup,
+        tau_true=tau_true,
+        e_true=e_true,
+        loss_proxy=loss_proxy,
+        uncertainty=uncertainty,
+        coverage_gap=gap,
+        cost=cost,
+        drift=drift,
+    )
+
+
+def _fit_utility_model(X: np.ndarray, y: np.ndarray, seed: int = 0):
+    """Small RF whose -predicted_risk is the tokenShap value function v(S)."""
+    model = RandomForestRegressor(
+        n_estimators=80,
+        max_depth=6,
+        min_samples_leaf=5,
+        random_state=seed,
+        n_jobs=1,
+    ).fit(X, y)
+
+    def value_fn(Xm: np.ndarray) -> np.ndarray:
+        # higher utility = lower predicted residual risk
+        return -model.predict(np.asarray(Xm, dtype=float))
+
+    return value_fn
+
+
+def run_usecase(
+    n: int = 500,
+    budget: int = 40,
+    seed: int = 2026,
+    ntree: int = 80,
+    n_perm_modality: int = 16,
+    n_perm_atom: int = 24,
+    lambda_grid=(0.5, 1.0, 1.5),
+    out_dir: Optional[str] = None,
+) -> pd.DataFrame:
+    data = make_multimodal_audit_dgp(n=n, seed=seed)
+    X, Y, A = data["X"], data["Y"], data["A"]
+    valuable, subgroup = data["valuable"], data["subgroup"]
+
+    # Hold out an independent test slice for threshold / λ selection discipline
+    idx = np.arange(n)
+    i_fit, i_test = train_test_split(
+        idx, test_size=0.35, random_state=seed, stratify=A
+    )
+    i_val, i_test = train_test_split(
+        i_test, test_size=0.5, random_state=seed + 1, stratify=A[i_test]
+    )
+
+    atomizer = build_block_atomizer(
+        MODALITY_DIMS,
+        atoms_per_modality={"text": 4, "image": 4, "audio": 4},
+        pairwise=[("text_atom0", "image_atom1")],  # pre-registered high-frequency pair
+    )
+    shap = HierarchicalTokenShap(
+        atomizer=atomizer,
+        baseline=BaselineSpec("mean_impute"),
+        n_perm_modality=n_perm_modality,
+        n_perm_atom=n_perm_atom,
+        top_k_atoms=3,
+        seed=seed,
+    )
+
+    t0 = time.time()
+    # Y is residual risk (lower better). For gain-style PO-risk, flip to utility.
+    Y_util = -Y
+    # --- PO-risk on fit fold (RF outcome, cross-fit) ---
+    po = cross_fit_po_risk(
+        X[i_fit], Y_util[i_fit], A[i_fit], n_folds=3, seed=seed, ntree=ntree, mode="gain"
+    )
+    # Predict PO-risk on val/test via a RF tau trained on fit Γ
+    tau_model = RandomForestRegressor(
+        n_estimators=ntree,
+        max_features=max(1, round(X.shape[1] / 3)),
+        min_samples_leaf=max(1, int(round(np.sqrt(len(i_fit)) / 2))),
+        random_state=seed + 7,
+        n_jobs=1,
+    ).fit(X[i_fit], po.gamma)
+    po_all = tau_model.predict(X)
+
+    # --- tokenShap only on val+test pool (decision units) ---
+    # v(S) from control-arm risk model (A=0): localizes failure features, not treatment.
+    ctrl = i_fit[A[i_fit] == 0]
+    value_fn = _fit_utility_model(X[ctrl], Y[ctrl], seed=seed + 3)
+    i_pool = np.concatenate([i_val, i_test])
+    expl = shap.explain_batch(X[i_pool], value_fn, X_ref=X[i_fit])
+    s_pool = expl["sample_s"]
+    s_val, s_test = s_pool[: len(i_val)], s_pool[len(i_val) :]
+    po_val, po_test = po_all[i_val], po_all[i_test]
+
+    # λ selected on validation by precision@budget, frozen for test
+    best_lam, best_val = 1.0, -1.0
+    for lam in lambda_grid:
+        sc = allocation_score(
+            s_val,
+            po_val,
+            coverage_gap=data["coverage_gap"][i_val],
+            cost=data["cost"][i_val],
+            lambda_tilt=lam,
+        )
+        sel = allocate_budget(sc, min(budget, len(i_val)))
+        prec = precision_at_budget(sel, valuable[i_val])
+        if prec > best_val:
+            best_val, best_lam = prec, lam
+
+    def eval_method(name: str, score_test: np.ndarray) -> Dict:
+        sel = allocate_budget(score_test, min(budget, len(i_test)))
+        return dict(
+            method=name,
+            precision_at_B=precision_at_budget(sel, valuable[i_test]),
+            coverage_valuable=coverage_of_valuable(sel, valuable[i_test]),
+            mean_true_tau=float(data["tau_true"][i_test][sel].mean()) if len(sel) else 0.0,
+            worst_subgroup_risk=float(
+                Y[i_test][sel][subgroup[i_test][sel] == 1].mean()
+                if np.any(subgroup[i_test][sel] == 1)
+                else Y[i_test][sel].mean()
+            )
+            if len(sel)
+            else np.nan,
+            n_selected=int(len(sel)),
+            lambda_tilt=best_lam if name.startswith("two_stage") else np.nan,
+        )
+
+    score_two = allocation_score(
+        s_test,
+        po_test,
+        coverage_gap=data["coverage_gap"][i_test],
+        cost=data["cost"][i_test],
+        lambda_tilt=best_lam,
+    )
+    # subgroup quota: keep at least 30% budget for high-drift subgroup
+    B = min(budget, len(i_test))
+    quota = {1: max(1, int(0.3 * B))}
+    sel_q = allocate_budget(
+        score_two, B, subgroup=subgroup[i_test], subgroup_quota=quota
+    )
+
+    rows = [
+        eval_method("two_stage_tokenshap_porisk", score_two),
+        dict(
+            method="two_stage_with_subgroup_quota",
+            precision_at_B=precision_at_budget(sel_q, valuable[i_test]),
+            coverage_valuable=coverage_of_valuable(sel_q, valuable[i_test]),
+            mean_true_tau=float(data["tau_true"][i_test][sel_q].mean()),
+            worst_subgroup_risk=float(Y[i_test][sel_q].mean()),
+            n_selected=int(len(sel_q)),
+            lambda_tilt=best_lam,
+        ),
+        eval_method("po_risk_alone", po_test),
+        eval_method("tokenshap_alone", s_test),
+        eval_method("loss_proxy", data["loss_proxy"][i_test]),
+        eval_method("uncertainty", data["uncertainty"][i_test]),
+        eval_method("random", np.random.default_rng(seed + 9).random(len(i_test))),
+        eval_method(
+            "shuffled_po_neg_control",
+            allocation_score(
+                s_test,
+                shuffled_po_negative_control(po_test, seed=seed + 11),
+                coverage_gap=data["coverage_gap"][i_test],
+                cost=data["cost"][i_test],
+                lambda_tilt=best_lam,
+            ),
+        ),
+    ]
+
+    # Quadrant snapshot on test (thresholds from val medians — pre-registered)
+    s_thr = float(np.median(s_val))
+    po_thr = float(np.median(po_val))
+    q = quadrant_labels(s_test, po_test, s_threshold=s_thr, po_threshold=po_thr)
+    q_tab = (
+        pd.Series(q)
+        .value_counts(normalize=True)
+        .rename_axis("quadrant")
+        .reset_index(name="share")
+    )
+
+    # Attribution hit on test slice of the pool explanation
+    pair_key = "text_atom0|image_atom1"
+    pair_strength = np.abs(expl["pair_phi"][pair_key][len(i_val) :]).mean()
+    atom_hit = float(
+        np.mean(
+            np.abs(expl["atom_phi"]["text_atom0"][len(i_val) :])
+            + np.abs(expl["atom_phi"]["image_atom1"][len(i_val) :])
+        )
+    )
+
+    df = pd.DataFrame(rows).sort_values("precision_at_B", ascending=False)
+    meta = dict(
+        n=n,
+        budget=B,
+        best_lambda=best_lam,
+        po_overlap_fit=po.overlap,
+        wall_seconds=round(time.time() - t0, 2),
+        pair_interaction_mean_abs=float(pair_strength),
+        planted_atom_mass=atom_hit,
+        baseline="mean_impute",
+        outcome_model="RandomForestRegressor",
+    )
+
+    if out_dir:
+        out = Path(out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        df.to_csv(out / "method_comparison.csv", index=False)
+        q_tab.to_csv(out / "quadrants.csv", index=False)
+        (out / "meta.json").write_text(json.dumps(meta, indent=2))
+        # atom importance summary
+        atom_means = {
+            a: float(np.abs(v[len(i_val) :]).mean()) for a, v in expl["atom_phi"].items()
+        }
+        pd.Series(atom_means).sort_values(ascending=False).to_csv(
+            out / "atom_importance.csv", header=["mean_abs_phi"]
+        )
+    return df, meta, q_tab
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(
+        description="Low-hanging fruit: multimodal audit budget via tokenShap × PO-risk"
+    )
+    ap.add_argument("--n", type=int, default=480)
+    ap.add_argument("--budget", type=int, default=40)
+    ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--reps", type=int, default=1, help="repeat over seed, seed+1, ...")
+    ap.add_argument("--ntree", type=int, default=60)
+    ap.add_argument("--n-perm-modality", type=int, default=12)
+    ap.add_argument("--n-perm-atom", type=int, default=16)
+    ap.add_argument(
+        "--out",
+        default="results/token_shap_po_risk_audit",
+    )
+    args = ap.parse_args(argv)
+    frames = []
+    last_q = None
+    last_meta = None
+    for r in range(args.reps):
+        df, meta, q = run_usecase(
+            n=args.n,
+            budget=args.budget,
+            seed=args.seed + r,
+            ntree=args.ntree,
+            n_perm_modality=args.n_perm_modality,
+            n_perm_atom=args.n_perm_atom,
+            out_dir=None if args.reps > 1 else args.out,
+        )
+        df = df.copy()
+        df["rep"] = r
+        frames.append(df)
+        last_q, last_meta = q, meta
+    all_df = pd.concat(frames, ignore_index=True)
+    summary = (
+        all_df.groupby("method", sort=False)[
+            ["precision_at_B", "coverage_valuable", "mean_true_tau"]
+        ]
+        .agg(["mean", "std"])
+        .reset_index()
+    )
+    summary.columns = [
+        "_".join(c).strip("_") if isinstance(c, tuple) else c for c in summary.columns
+    ]
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    all_df.to_csv(out / "method_comparison_reps.csv", index=False)
+    summary.to_csv(out / "method_summary.csv", index=False)
+    if last_meta is not None:
+        (out / "meta.json").write_text(json.dumps(last_meta, indent=2))
+        last_q.to_csv(out / "quadrants_last_rep.csv", index=False)
+    print("=== tokenShap × PO-risk multimodal audit (constructive) ===")
+    print(json.dumps(last_meta, indent=2))
+    print(summary.to_string(index=False))
+    if args.reps == 1 and last_q is not None:
+        print("\nquadrants (test):")
+        print(last_q.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
