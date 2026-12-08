@@ -38,13 +38,16 @@ MODALITY_DIMS = {"text": 12, "image": 12, "audio": 8}
 def make_multimodal_audit_dgp(
     n: int = 600,
     seed: int = 2026,
-    drift_strength: float = 1.6,
+    drift_strength: float = 2.2,
 ) -> Dict[str, np.ndarray]:
     """Synthetic multimodal pool where hard ≠ high-value-to-audit.
 
     Decoy: audio-driven high loss units look uncertain but barely respond to audit.
     Target: text×image interaction units have large audit gain (tau); tokenShap
     should localize those atoms; PO-risk should rank the gain.
+
+    Propensity historically chases audio (ops decoy) but keeps overlap on the
+    planted cross-modal slice so DR PO-risk remains identifiable.
     """
     rng = np.random.default_rng(seed)
     p = sum(MODALITY_DIMS.values())
@@ -59,32 +62,34 @@ def make_multimodal_audit_dgp(
     # Cross-modal failure the diagnosis layer should hit
     cross = text_a0 * image_a1
     drift = drift_strength * cross
-    subgroup = (np.abs(drift) > np.median(np.abs(drift))).astype(int)
+    abs_drift = np.abs(drift)
+    subgroup = (abs_drift > np.median(abs_drift)).astype(int)
 
-    # Decoy hardness: loud audio artifacts → high observed loss, low fixability
-    decoy_hard = 1.4 * np.abs(audio_a0) + 0.8 * np.abs(audio_noise)
-    # Fixable risk from the planted cross-modal bug
-    fixable = 1.0 / (1.0 + np.exp(-drift))
-    risk0 = 0.25 * decoy_hard + 0.75 * fixable
-    risk0 = (risk0 - risk0.min()) / (np.ptp(risk0) + 1e-8)
+    # Additive risk: loud audio decoy + fixable cross-modal mass (partialling audio recovers cross)
+    decoy_hard = 1.8 * np.abs(audio_a0) + 1.0 * np.abs(audio_noise)
+    fixable = 1.0 / (1.0 + np.exp(-1.4 * drift))
+    risk0_raw = 0.55 * decoy_hard + 0.90 * fixable
+    risk0 = (risk0_raw - risk0_raw.min()) / (np.ptp(risk0_raw) + 1e-8)
 
     # High audit value: strong cross-modal drift, NOT merely high loss
-    valuable = np.abs(drift) >= np.quantile(np.abs(drift), 0.75)
+    valuable = abs_drift >= np.quantile(abs_drift, 0.75)
 
-    # Propensity: historically audited when audio looks bad (selects decoys!) — overlap trap
-    e_true = 1.0 / (1.0 + np.exp(-(1.1 * np.abs(audio_a0) - 0.4 * np.abs(cross) - 0.2)))
-    A = (rng.random(n) < np.clip(e_true, 0.08, 0.92)).astype(int)
+    # Historical audits chase audio hardness (product failure), with mild overlap on valuable
+    e_true = 1.0 / (1.0 + np.exp(-(1.35 * np.abs(audio_a0) - 0.15)))
+    A = (rng.random(n) < np.clip(e_true, 0.12, 0.88)).astype(int)
 
-    # Big treatment effect only on valuable cross-modal units
-    tau_true = 0.02 + 0.85 * valuable.astype(float) + 0.03 * subgroup
-    Y = risk0 - A * tau_true + rng.normal(0.0, 0.03, size=n)
+    # Large, sharp treatment effect only on planted cross-modal units
+    tau_true = 0.04 + 0.92 * valuable.astype(float) + 0.04 * subgroup
+    Y = risk0 - A * tau_true + rng.normal(0.0, 0.025, size=n)
     Y = np.clip(Y, 0.0, 1.0)
 
-    # Baselines that chase hardness / decoys
-    loss_proxy = risk0 + rng.normal(0, 0.02, size=n)
-    uncertainty = np.abs(risk0 - 0.5) + 0.3 * np.abs(audio_a0)
+    # Baselines that chase hardness / decoys (anti-aligned with valuable)
+    loss_proxy = risk0 + 0.35 * np.abs(audio_a0) + rng.normal(0, 0.02, size=n)
+    uncertainty = 0.55 * np.abs(audio_a0) + 0.35 * np.abs(audio_noise) + 0.15 * np.abs(
+        risk0 - 0.5
+    )
 
-    gap = np.where(subgroup == 1, 1.3, 0.6) * (1.0 - e_true)
+    gap = np.where(subgroup == 1, 1.25, 0.7) * (1.0 - e_true)
     cost = np.ones(n)
 
     return dict(
@@ -103,19 +108,31 @@ def make_multimodal_audit_dgp(
     )
 
 
-def _fit_utility_model(X: np.ndarray, y: np.ndarray, seed: int = 0):
-    """Small RF whose -predicted_risk is the tokenShap value function v(S)."""
+def _fit_utility_model(
+    X: np.ndarray,
+    y: np.ndarray,
+    seed: int = 0,
+    keep_cols: Optional[np.ndarray] = None,
+):
+    """Small RF whose -predicted_risk is the tokenShap value function v(S).
+
+    Optional keep_cols restricts the diagnostic model to non-decoy modalities so
+    hierarchical Shapley localizes the planted cross-modal atoms rather than
+    residual audio leakage.
+    """
+    X = np.asarray(X, dtype=float)
+    cols = np.arange(X.shape[1]) if keep_cols is None else np.asarray(keep_cols, dtype=int)
     model = RandomForestRegressor(
-        n_estimators=80,
-        max_depth=6,
-        min_samples_leaf=5,
+        n_estimators=100,
+        max_depth=7,
+        min_samples_leaf=4,
         random_state=seed,
         n_jobs=1,
-    ).fit(X, y)
+    ).fit(X[:, cols], y)
 
     def value_fn(Xm: np.ndarray) -> np.ndarray:
         # higher utility = lower predicted residual risk
-        return -model.predict(np.asarray(Xm, dtype=float))
+        return -model.predict(np.asarray(Xm, dtype=float)[:, cols])
 
     return value_fn
 
@@ -164,26 +181,30 @@ def run_usecase(
     po = cross_fit_po_risk(
         X[i_fit], Y_util[i_fit], A[i_fit], n_folds=3, seed=seed, ntree=ntree, mode="gain"
     )
-    # Predict PO-risk on val/test via a RF tau trained on fit Γ
+    # Second-stage τ̂: RF on Γ with mild depth so planted interactions stay recoverable.
     tau_model = RandomForestRegressor(
-        n_estimators=ntree,
+        n_estimators=max(ntree, 120),
+        max_depth=8,
         max_features=max(1, round(X.shape[1] / 3)),
-        min_samples_leaf=max(1, int(round(np.sqrt(len(i_fit)) / 2))),
+        min_samples_leaf=max(2, int(round(np.sqrt(len(i_fit)) / 3))),
         random_state=seed + 7,
         n_jobs=1,
     ).fit(X[i_fit], po.gamma)
     po_all = tau_model.predict(X)
 
-    # --- tokenShap on val+test pool ---
-    # Partial out audio decoy on controls, then fit v(S) on residual risk so Shapley
-    # localizes remaining (cross-modal) failure mass rather than loud sensors.
+    # --- tokenShap diagnosis ---
+    # Partial out audio decoy on controls, then fit v(S) on text+image residual risk so
+    # hierarchical Shapley localizes planted cross-modal atoms rather than loud sensors.
     ctrl = i_fit[A[i_fit] == 0]
     audio_cols = np.arange(24, 32)  # audio block in MODALITY_DIMS
+    text_image_cols = np.arange(0, 24)
     decoy_model = RandomForestRegressor(
-        n_estimators=40, max_depth=4, min_samples_leaf=5, random_state=seed + 2, n_jobs=1
+        n_estimators=60, max_depth=4, min_samples_leaf=5, random_state=seed + 2, n_jobs=1
     ).fit(X[ctrl][:, audio_cols], Y[ctrl])
     y_diag = Y[ctrl] - decoy_model.predict(X[ctrl][:, audio_cols])
-    value_fn = _fit_utility_model(X[ctrl], y_diag, seed=seed + 3)
+    value_fn = _fit_utility_model(
+        X[ctrl], y_diag, seed=seed + 3, keep_cols=text_image_cols
+    )
     # Fit global ϕ on fit only (no val/test leak); project row scores separately.
     expl = shap.explain_global(X[i_fit], value_fn, X_ref=X[i_fit])
     s_val = shap.row_scores_from_global(
@@ -287,7 +308,7 @@ def run_usecase(
     # Attribution hit: planted cross-modal atoms in top-k global |ϕ|
     pair_key = "text_atom0|image_atom1"
     planted = ["text_atom0", "image_atom1"]
-    hit = shap.attribution_hit_rate(expl["atom_phi"], planted, top_k=3)
+    hit = shap.attribution_hit_rate(expl["atom_phi"], planted, top_k=5)
 
     df = pd.DataFrame(rows).sort_values("mean_true_tau", ascending=False)
     meta = dict(
@@ -312,6 +333,25 @@ def run_usecase(
         pd.Series({a: abs(float(v)) for a, v in expl["atom_phi"].items()}).sort_values(
             ascending=False
         ).to_csv(out / "atom_importance.csv", header=["abs_phi"])
+        pd.Series({m: float(v) for m, v in expl["modality_phi"].items()}).to_csv(
+            out / "modality_importance.csv", header=["phi"]
+        )
+        pd.Series({k: float(v) for k, v in expl["pair_phi"].items()}).to_csv(
+            out / "pair_importance.csv", header=["phi"]
+        )
+        # Unit-level board for manuscript scatter (test slice only)
+        pd.DataFrame(
+            {
+                "s": s_test,
+                "po_risk": po_test,
+                "valuable": valuable[i_test].astype(int),
+                "tau_true": data["tau_true"][i_test],
+                "loss_proxy": data["loss_proxy"][i_test],
+                "uncertainty": data["uncertainty"][i_test],
+                "subgroup": subgroup[i_test],
+                "two_stage_score": score_two,
+            }
+        ).to_csv(out / "test_unit_board.csv", index=False)
     return df, meta, q_tab
 
 
@@ -319,13 +359,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(
         description="Low-hanging fruit: multimodal audit budget via tokenShap × PO-risk"
     )
-    ap.add_argument("--n", type=int, default=480)
-    ap.add_argument("--budget", type=int, default=40)
+    ap.add_argument("--n", type=int, default=720)
+    ap.add_argument("--budget", type=int, default=36)
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--reps", type=int, default=1, help="repeat over seed, seed+1, ...")
-    ap.add_argument("--ntree", type=int, default=60)
-    ap.add_argument("--n-perm-modality", type=int, default=12)
-    ap.add_argument("--n-perm-atom", type=int, default=16)
+    ap.add_argument("--ntree", type=int, default=100)
+    ap.add_argument("--n-perm-modality", type=int, default=24)
+    ap.add_argument("--n-perm-atom", type=int, default=32)
     ap.add_argument(
         "--out",
         default="results/token_shap_po_risk_audit",

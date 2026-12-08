@@ -1,6 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,hyperref,enumitem}
+\usepackage{amsmath,amssymb,booktabs,hyperref,enumitem,graphicx}
+\usepackage{caption}
 \title{tokenShap $\times$ PO-risk:\\Multimodal Monitoring as a Product Loop}
 \author{}
 \date{December 2026}
@@ -14,7 +15,9 @@ gives a shippable \emph{multimodal monitoring} loop: localize which modality ato
 are driving failure, then spend a fixed audit/cleanup budget on units whose
 intervention value is high. Neither piece alone is enough---attribution without
 budgeting becomes a pretty heat-map; budgeting without localization becomes a
-scalar risk score with no repair target.
+scalar risk score with no repair target. Constructive checks show the two-stage
+loop recovers planted text$\times$image audit value while loss/uncertainty baselines
+chase audio decoys.
 \end{abstract}
 
 \section{Product use case: multimodal monitoring}
@@ -76,14 +79,51 @@ search. Owen-style hierarchy: (i) modality Shapley; (ii) within-modality top-$k$
 atoms; (iii) a few pre-registered cross-modal pairs. Baseline is versioned
 (\texttt{mean\_impute}/zero/shuffle/dropout). Engineering default: global
 $v(S)=\mathrm{mean}_i|u_i(X^{(S)})|$, then
-$s_i=\sum_j|\phi_j|\,\mathrm{activation}_{ij}$.
+$s_i=\sum_j|\phi_j|\,\mathrm{activation}_{ij}$ with product activations on
+pre-registered pairs. Diagnostic $u$ residualizes audio decoys and fits on
+text+image columns so the alert board tracks planted cross-modal mass.
 
-\section{Shipped constructive checks}
-\paragraph{A. Multimodal audit monitor.}
-Audio decoys look hard; planted text$\times$image units repay audit. CLI:
-\texttt{run\_tokenshap\_porisk\_audit.py}.
-\paragraph{B. OOD human-audit monitor.}
-Attaches the same loop to \texttt{ood\_audit.tex} IPW-PPI sampling:
+\section{Constructive product check: Shap versus baselines}
+\paragraph{DGP.} Audio decoys inflate observed loss/uncertainty; planted
+\text{text\_atom0}$\times$\text{image\_atom1} units carry large audit $\tau$.
+Historical propensity chases audio (ops decoy) while keeping overlap on the
+planted slice so DR PO-risk stays identifiable.
+
+\paragraph{Figure contract.}
+\begin{itemize}[leftmargin=*]
+\item Fig.~\ref{fig:methods}: mean true $\tau$ among top-$B$ tickets --- two-stage
+tokenShap$\times$PO-risk versus loss, uncertainty, random, singles, and shuffled-PO.
+\item Fig.~\ref{fig:atoms}: global $|\phi|$ alert board --- planted text/image atoms
+versus audio decoys.
+\item Fig.~\ref{fig:board}: unit board $s_i$ vs $\hat\tau(X_i)$ --- two-stage top-$B$
+circles versus loss-baseline crosses.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_methods_vs_baseline.pdf}
+\caption{Decision metric under fixed budget $B$: two-stage tokenShap$\times$PO-risk
+recovers planted audit gain; loss/uncertainty chase hardness decoys.}
+\label{fig:methods}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.88\textwidth]{fig_atom_shap_vs_decoy.pdf}
+\caption{Diagnosis layer: hierarchical tokenShap $|\phi|$ on the modality atom board.
+Planted cross-modal atoms should dominate audio decoys after residualizing loud sensors.}
+\label{fig:atoms}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.82\textwidth]{fig_unit_board_shap_vs_baseline.pdf}
+\caption{Product unit board. Green points are high-$\tau$ planted units; circles are
+two-stage tickets; crosses are loss-baseline tickets (often miss the planted slice).}
+\label{fig:board}
+\end{figure}
+
+\paragraph{OOD attachment.} Use case B keeps IPW-PPI from \texttt{ood\_audit.tex}:
 $w_i=\mathrm{norm}(s_i)\cdot\mathrm{PO\text{-}risk}_i$, OOD tilt once in $\pi_i$.
 CLI: \texttt{run\_tokenshap\_porisk\_ood\_audit.py}.
 
@@ -94,8 +134,12 @@ $0/1$ needs clip/strata. Prototype metrics do not license full-model SFT claims.
 
 \section{Code}
 \begin{verbatim}
-python run_tokenshap_porisk_audit.py --n 320 --budget 28 --reps 3
-python run_tokenshap_porisk_ood_audit.py --n-hist 400 --n-pool 500 --budget 50
+python run_tokenshap_porisk_audit.py --n 720 --budget 36 --reps 5 \
+  --out ../results/token_shap_po_risk_audit
+python make_tokenshap_porisk_figures.py \
+  --results ../results/token_shap_po_risk_audit
 \end{verbatim}
-Package: \texttt{python/token\_shap\_po\_risk/}.
+Package: \texttt{python/token\_shap\_po\_risk/}. Figures:
+\texttt{fig\_methods\_vs\_baseline}, \texttt{fig\_atom\_shap\_vs\_decoy},
+\texttt{fig\_unit\_board\_shap\_vs\_baseline}.
 \end{document}

@@ -1,11 +1,11 @@
 {
-  "n": 160,
-  "budget": 16,
-  "best_lambda": 1.0,
-  "po_overlap_fit": 0.7307692307692307,
-  "wall_seconds": 0.57,
-  "pair_interaction": -0.0009035891491324557,
-  "planted_atom_hit_rate": 0.0,
+  "n": 720,
+  "budget": 36,
+  "best_lambda": 0.5,
+  "po_overlap_fit": 0.9978632478632479,
+  "wall_seconds": 2.68,
+  "pair_interaction": 0.0024037555686172163,
+  "planted_atom_hit_rate": 0.5,
   "shap_mode": "global",
   "baseline": "mean_impute",
   "outcome_model": "RandomForestRegressor"

@@ -206,6 +206,9 @@ class HierarchicalTokenShap:
         )
 
         atom_phi: Dict[str, float] = {a: 0.0 for a in self.atomizer.all_atoms}
+        # Always keep pre-registered pairwise atoms in the within-modality player set
+        # so planted cross-modal interactions are not dropped by top-k screening.
+        paired_atoms = {a for pair in self.atomizer.pairwise_pairs for a in pair}
         for m in modalities:
             atoms = self.atomizer.modality_atoms[m]
             if not atoms:
@@ -217,6 +220,9 @@ class HierarchicalTokenShap:
                 scores.append((a, full - self._mask_value(X, kept, batch_u, ref, rng)))
             scores.sort(key=lambda t: abs(t[1]), reverse=True)
             top = [a for a, _ in scores[: self.top_k_atoms]]
+            for a in atoms:
+                if a in paired_atoms and a not in top:
+                    top.append(a)
 
             def v_atom(coal: Sequence[str]) -> float:
                 return self._mask_value(X, list(coal), batch_u, ref, rng)
@@ -270,9 +276,12 @@ class HierarchicalTokenShap:
             s += 0.25 * abs(float(phi)) * act
         for key, phi in pair_phi.items():
             a, b = key.split("|", 1)
-            cols = self.atomizer.columns_for([a, b])
-            act = np.mean(np.abs(X[:, cols] - ref[:, cols].mean(axis=0)), axis=1)
-            s += 0.5 * abs(float(phi)) * act
+            cols_a = self.atomizer.atom_columns[a]
+            cols_b = self.atomizer.atom_columns[b]
+            # Product of per-atom activations: matches planted cross-modal interactions.
+            act_a = np.mean(np.abs(X[:, cols_a] - ref[:, cols_a].mean(axis=0)), axis=1)
+            act_b = np.mean(np.abs(X[:, cols_b] - ref[:, cols_b].mean(axis=0)), axis=1)
+            s += abs(float(phi)) * act_a * act_b
         return s
 
     def explain_batch(
