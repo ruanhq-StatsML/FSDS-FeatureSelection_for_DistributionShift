@@ -1,0 +1,199 @@
+{
+  "detector": [
+    {
+      "shift": "none",
+      "benign_rate": 0.0,
+      "concept_rate": 0.0,
+      "p_tree": 0.3037037037037037,
+      "p_rrisk": 1.0,
+      "strength": 0.1499775074771951,
+      "ms_per_rep": 1557.0961325999974
+    },
+    {
+      "shift": "benign",
+      "benign_rate": 0.4,
+      "concept_rate": 0.0,
+      "p_tree": 0.30123456790123454,
+      "p_rrisk": 1.0,
+      "strength": 0.20127649462642588,
+      "ms_per_rep": 1557.5061182000013
+    },
+    {
+      "shift": "concept",
+      "benign_rate": 0.0,
+      "concept_rate": 1.0,
+      "p_tree": 0.012345679012345678,
+      "p_rrisk": 0.037037037037037035,
+      "strength": 0.4394449154672439,
+      "ms_per_rep": 1566.5915151999911
+    }
+  ],
+  "mix_history": [
+    {
+      "t": 0,
+      "shift": "benign",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "concept": false,
+      "benign": false,
+      "strength": 0.21972245773362195,
+      "refresh": false
+    },
+    {
+      "t": 1,
+      "shift": "benign",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "concept": false,
+      "benign": false,
+      "strength": 0.24485390056171258,
+      "refresh": false
+    },
+    {
+      "t": 2,
+      "shift": "benign",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "concept": false,
+      "benign": true,
+      "strength": 0.3295836866004329,
+      "refresh": false
+    },
+    {
+      "t": 3,
+      "shift": "benign",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "concept": false,
+      "benign": false,
+      "strength": 0.20918640616783932,
+      "refresh": false
+    },
+    {
+      "t": 4,
+      "shift": "benign",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "concept": false,
+      "benign": true,
+      "strength": 0.3295836866004329,
+      "refresh": false
+    },
+    {
+      "t": 5,
+      "shift": "concept",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.5018388338604868,
+        "stories": 0.4981611661395132
+      },
+      "concept": true,
+      "benign": false,
+      "strength": 0.4394449154672439,
+      "refresh": false
+    },
+    {
+      "t": 6,
+      "shift": "concept",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.5018388338604868,
+        "stories": 0.4981611661395132
+      },
+      "concept": true,
+      "benign": false,
+      "strength": 0.4394449154672439,
+      "refresh": false
+    },
+    {
+      "t": 7,
+      "shift": "concept",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.5018388338604868,
+        "stories": 0.4981611661395132
+      },
+      "concept": true,
+      "benign": false,
+      "strength": 0.4394449154672439,
+      "refresh": false
+    },
+    {
+      "t": 8,
+      "shift": "concept",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.5018388338604868,
+        "stories": 0.4981611661395132
+      },
+      "concept": true,
+      "benign": false,
+      "strength": 0.4394449154672439,
+      "refresh": false
+    },
+    {
+      "t": 9,
+      "shift": "concept",
+      "fixed": {
+        "finance": 0.55,
+        "stories": 0.45
+      },
+      "aware": {
+        "finance": 0.5018388338604868,
+        "stories": 0.4981611661395132
+      },
+      "concept": true,
+      "benign": false,
+      "strength": 0.4394449154672439,
+      "refresh": false
+    }
+  ],
+  "efficiency": {
+    "detector_ms": 2149.284783199994,
+    "llm_ms_illustrative": 32000.0,
+    "n": 800,
+    "n_perm": 80
+  }
+}
