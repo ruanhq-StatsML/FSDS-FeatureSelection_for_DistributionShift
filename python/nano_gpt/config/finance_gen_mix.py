@@ -30,14 +30,14 @@ drift_aware = {
     "gamma": 0.40,              # how hard to shrink the drifted source
     "benign_passthrough": True, # benign covariate shift: keep base mix
     "refresh_gate": True,       # emit refresh when concept & strength >= tau
-    "tau": 0.55,
+    "tau": 0.55,                # strength is normalized to [0,1] vs min attainable p
     "update_every": 25,         # training steps between drift probes
     "n_perm": 80,               # online permutation budget (offline: 1000+)
     "w_min": 0.15,
     "target_source": "finance", # which mix key to shrink under concept drift
     "seed": 0,
-    # Smoke-only: inject a concept panel every 100 iters so the gate is visible on CPU runs.
-    "demo_inject_concept": True,
+    # Smoke-only: temporarily inject a concept panel (restored after the step).
+    "demo_inject_concept": False,
 }
 
 # ---- DeepSeek reward + post-training ----

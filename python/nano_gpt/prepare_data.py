@@ -106,7 +106,9 @@ def _write_source(name: str, folder: Path, enc, per_source: int, val_every: int,
     if synthetic:
         if name not in ("finance", "stories"):
             raise ValueError(f"--synthetic only supports finance/stories, got {name}")
-        iterator = _synthetic_rows(name, max(per_source, 2000), seed + hash(name) % 10_000)
+        # Stable across processes (avoid randomized hash()).
+        name_salt = int.from_bytes(hashlib.md5(name.encode()).digest()[:4], "little") % 10_000
+        iterator = _synthetic_rows(name, max(per_source, 2000), seed + name_salt)
         meta = {"repo": "synthetic", "config": name, "tokens": counts}
     else:
         iterator = _hf_stream(name, seed)

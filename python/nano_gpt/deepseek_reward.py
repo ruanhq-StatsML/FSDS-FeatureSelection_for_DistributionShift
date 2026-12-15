@@ -355,23 +355,27 @@ class DeepSeekDriftRewardSynthesizer:
         max_pairs: int = 32,
         min_margin: float = 0.05,
     ) -> List[Dict]:
-        """Top-vs-bottom DPO pairs with a minimum reward margin."""
-        idx = np.argsort(-rewards)
+        """Build DPO pairs **within the same prompt** (chosen vs rejected completions)."""
+        by_prompt: Dict[str, List[int]] = {}
+        for i, s in enumerate(samples):
+            by_prompt.setdefault(s.prompt, []).append(i)
         pairs = []
-        i, j = 0, len(idx) - 1
-        while i < j and len(pairs) < max_pairs:
-            a, b = idx[i], idx[j]
+        for prompt, idxs in by_prompt.items():
+            if len(idxs) < 2:
+                continue
+            order = sorted(idxs, key=lambda i: rewards[i], reverse=True)
+            a, b = order[0], order[-1]
             margin = float(rewards[a] - rewards[b])
             if margin < min_margin:
-                break
+                continue
             pairs.append({
-                "prompt": samples[a].prompt,
+                "prompt": prompt,
                 "chosen": samples[a].completion,
                 "rejected": samples[b].completion,
                 "margin": margin,
                 "source_win": samples[a].source,
                 "source_lose": samples[b].source,
             })
-            i += 1
-            j -= 1
+            if len(pairs) >= max_pairs:
+                break
         return pairs

@@ -89,7 +89,7 @@ def run_dry(
     out = syn.synthesize(samples, report=report, local_drift=local)
     w = out.sample_weights
     pairs = syn.preference_pairs(samples, out.r_syn)
-    # Toy weighted SFT objective on bag-of-words features (no LLM weights needed).
+    # Toy objectives on bag-of-words features (no LLM weights needed).
     vocab: Dict[str, int] = {}
     for s in samples:
         for tok in s.completion.lower().split():
@@ -106,7 +106,13 @@ def run_dry(
         grad = X.T @ (w * (p - y)) / len(y) + 1e-2 * b
         b -= 0.5 * grad
     p = 1 / (1 + np.exp(-np.clip(X @ b, -20, 20)))
-    loss = float(np.mean(w * (-(y * np.log(p + 1e-8) + (1 - y) * np.log(1 - p + 1e-8)))))
+    sft_loss = float(np.mean(w * (-(y * np.log(p + 1e-8) + (1 - y) * np.log(1 - p + 1e-8)))))
+    # Toy DPO: logistic on reward margins of same-prompt pairs (proxy without LLM).
+    if pairs:
+        dpo_loss = float(np.mean([-np.log(1 / (1 + np.exp(-m))) for m in (p["margin"] for p in pairs)]))
+    else:
+        dpo_loss = None
+    loss = dpo_loss if method == "dpo" and dpo_loss is not None else sft_loss
     # Effect metrics: does concept shrink finance mass vs a no-penalty baseline?
     base_only = syn.cfg.lambda_concept
     syn.cfg.lambda_concept = 0.0
@@ -125,7 +131,9 @@ def run_dry(
         "n_pairs": len(pairs),
         "pairs_preview": pairs[:5],
         "pair_finance_win_rate": float(np.mean([p["source_win"] == "finance" for p in pairs])) if pairs else None,
-        "toy_weighted_sft_loss": loss,
+        "toy_weighted_sft_loss": sft_loss,
+        "toy_dpo_loss": dpo_loss,
+        "active_loss": loss,
         "seconds": time.perf_counter() - t0,
         "concept": None if report is None else report.concept,
         "benign": None if report is None else report.benign,
@@ -133,9 +141,10 @@ def run_dry(
     }
 
 
-def run_hf_lora(cfg: dict, samples, rewards, args) -> dict:
-    """Optional real DeepSeek LoRA SFT when transformers+peft+GPU/CPU allow."""
+def run_hf_lora(cfg: dict, samples, rewards, args, method: str = "weighted_sft", pairs=None) -> dict:
+    """Optional real DeepSeek LoRA SFT/DPO when transformers+peft+GPU/CPU allow."""
     import torch
+    import torch.nn.functional as F
     from torch.utils.data import DataLoader, Dataset
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -162,38 +171,98 @@ def run_hf_lora(cfg: dict, samples, rewards, args) -> dict:
     model.to(device)
     w = np.asarray(rewards, dtype=np.float64)
     w = w / (w.mean() + 1e-12)
+    pad_id = tok.pad_token_id
+
+    def _encode(text: str):
+        enc = tok(text, truncation=True, max_length=256, padding="max_length", return_tensors="pt")
+        item = {k: v.squeeze(0) for k, v in enc.items()}
+        labels = item["input_ids"].clone()
+        labels[item["attention_mask"] == 0] = -100
+        # also ignore pure pad ids if pad==eos leaked into content mask edge cases
+        labels[item["input_ids"] == pad_id] = -100
+        item["labels"] = labels
+        return item
 
     class Txt(Dataset):
         def __len__(self): return len(samples)
         def __getitem__(self, i):
             text = f"{samples[i].prompt}\n{samples[i].completion}"
-            enc = tok(text, truncation=True, max_length=256, padding="max_length", return_tensors="pt")
-            return {k: v.squeeze(0) for k, v in enc.items()}, float(w[i])
+            return _encode(text), float(w[i])
+
+    class Pref(Dataset):
+        def __init__(self, pairs):
+            self.pairs = pairs or []
+        def __len__(self): return max(1, len(self.pairs))
+        def __getitem__(self, i):
+            if not self.pairs:
+                # fallback dummy
+                z = _encode("empty")
+                return z, z, 0.0
+            p = self.pairs[i % len(self.pairs)]
+            chosen = _encode(f"{p['prompt']}\n{p['chosen']}")
+            rejected = _encode(f"{p['prompt']}\n{p['rejected']}")
+            return chosen, rejected, float(p.get("margin", 1.0))
+
+    def _token_nll(batch):
+        out = model(input_ids=batch["input_ids"], attention_mask=batch["attention_mask"])
+        logits = out.logits[:, :-1].contiguous()
+        labels = batch["labels"][:, 1:].contiguous()
+        loss = F.cross_entropy(
+            logits.view(-1, logits.size(-1)),
+            labels.view(-1),
+            reduction="none",
+            ignore_index=-100,
+        ).view(labels.size(0), -1)
+        # mean over non-ignored tokens per sample
+        mask = (labels != -100).float()
+        denom = mask.sum(1).clamp_min(1.0)
+        return (loss * mask).sum(1) / denom
 
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr)
-    loader = DataLoader(Txt(), batch_size=args.batch_size, shuffle=True)
-    model.train()
     step, losses = 0, []
     t0 = time.perf_counter()
-    while step < args.max_steps:
-        for batch, bw in loader:
-            batch = {k: v.to(device) for k, v in batch.items()}
-            out = model(**batch, labels=batch["input_ids"])
-            # weight the mean token loss by sample weights
-            loss = out.loss * float(np.mean(bw.numpy() if hasattr(bw, "numpy") else bw))
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
-            losses.append(float(loss.detach().cpu()))
-            step += 1
-            if step >= args.max_steps:
-                break
+    if method == "dpo":
+        loader = DataLoader(Pref(pairs), batch_size=1, shuffle=True)
+        beta = 0.1
+        while step < args.max_steps:
+            for chosen, rejected, _margin in loader:
+                chosen = {k: v.to(device) for k, v in chosen.items()}
+                rejected = {k: v.to(device) for k, v in rejected.items()}
+                nll_w = _token_nll(chosen)
+                nll_l = _token_nll(rejected)
+                # higher reward => lower NLL for chosen; DPO-style logistic on -NLL gap
+                loss = -F.logsigmoid(beta * ((-nll_w) - (-nll_l))).mean()
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+                losses.append(float(loss.detach().cpu()))
+                step += 1
+                if step >= args.max_steps:
+                    break
+    else:
+        loader = DataLoader(Txt(), batch_size=args.batch_size, shuffle=True)
+        while step < args.max_steps:
+            for batch, bw in loader:
+                batch = {k: v.to(device) for k, v in batch.items()}
+                bw = bw.to(device).float() if torch.is_tensor(bw) else torch.tensor(bw, device=device).float()
+                if bw.ndim == 0:
+                    bw = bw.unsqueeze(0)
+                per = _token_nll(batch)
+                loss = (per * bw).mean()
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+                losses.append(float(loss.detach().cpu()))
+                step += 1
+                if step >= args.max_steps:
+                    break
     out_dir = HERE / cfg.get("out_dir", "out/finance_gen_mix") / "deepseek_lora"
     out_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(out_dir)
     tok.save_pretrained(out_dir)
     return {
         "mode": "hf_local",
+        "method": method,
         "lora": lora,
         "model": model_id,
         "steps": step,
@@ -260,9 +329,13 @@ def main():
     if use_hf:
         try:
             reward = syn.synthesize(samples, report=report, local_drift=local)
-            result = run_hf_lora(C, samples, reward.sample_weights, a)
+            pairs = syn.preference_pairs(samples, reward.r_syn) if method == "dpo" else None
+            result = run_hf_lora(
+                C, samples, reward.sample_weights, a, method=method, pairs=pairs
+            )
             result["reward"] = reward.to_dict()
             result["finance_weight_mass"] = reward.finance_weight_mass
+            result["n_pairs"] = 0 if pairs is None else len(pairs)
             result["concept"] = report.concept
             result["benign"] = report.benign
         except Exception as e:

@@ -150,7 +150,10 @@ class DriftAwareRewardSynthesizer:
         alpha = self.cfg.alpha
         benign = (p_tree < alpha) and (p_rrisk >= alpha)
         concept = (p_tree < alpha) and (p_rrisk < alpha)
-        strength = float(np.clip(-np.log(max(min(p_tree, p_rrisk), 1e-12)) / 10.0, 0.0, 1.0))
+        # Normalize by the strongest attainable p under B permutations: 1/(B+1).
+        p_min = 1.0 / (self.cfg.n_perm + 1)
+        p_obs = max(min(p_tree, p_rrisk), p_min)
+        strength = float(np.clip(np.log(p_obs) / np.log(p_min), 0.0, 1.0))
         imp = self.model.feature_importances_
         top_idx = np.argsort(imp)[-5:][::-1]
         top = [(self.feature_names[i], float(imp[i])) for i in top_idx]

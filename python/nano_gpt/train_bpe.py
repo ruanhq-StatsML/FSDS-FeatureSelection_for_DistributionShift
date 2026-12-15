@@ -165,12 +165,11 @@ def main():
         # Drift-aware mix reweight: probe finance panel, then set TokenMixer weights.
         if isinstance(mixer, DriftAwareTokenMixer) and mixer._drift_probe is not None:
             Xp, yp = mixer._drift_probe
-            # Mild online concept injection every 100 steps so the gate is observable in smoke runs.
+            # Optional one-shot smoke: score a concept panel without permanently replacing the probe.
             if drift_cfg.get("demo_inject_concept") and iter_num > 0 and iter_num % 100 == 0:
                 _, _, Xp, yp = make_quant_panel(
                     n=len(yp), p=Xp.shape[1], seed=C.get("seed", 1337) + iter_num, shift="concept"
                 )
-                mixer._drift_probe = (Xp, yp)
             rep = mixer.maybe_reweight(iter_num, Xp, yp)
             if rep is not None and master:
                 print(
