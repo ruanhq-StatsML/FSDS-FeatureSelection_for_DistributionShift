@@ -1,0 +1,13 @@
+{
+  "first": 121,
+  "last": 125,
+  "n": 225,
+  "failed": 0,
+  "SUM_k": 77,
+  "SUM_rate": 0.3422222222222222,
+  "SIGNED_SUM_k": 85,
+  "SIGNED_SUM_rate": 0.37777777777777777,
+  "alpha": 0.05,
+  "n_perm": 999,
+  "note": "Shard summary for rounds 121-125 only; not the full-study result."
+}
