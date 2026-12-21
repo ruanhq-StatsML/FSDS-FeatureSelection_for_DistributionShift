@@ -1,0 +1,45 @@
+{
+  "first": 31,
+  "last": 35,
+  "valid": 225,
+  "expected": 225,
+  "failed": 0,
+  "alpha": 0.05,
+  "n_perm": 999,
+  "stage": "main",
+  "master": 20261221,
+  "note": "Shard rejection rates for rounds 31-35 only; not the full-study result.",
+  "SUM": {
+    "k": 78,
+    "n": 225,
+    "rate": 0.3466666666666667
+  },
+  "SIGNED_SUM": {
+    "k": 85,
+    "n": 225,
+    "rate": 0.37777777777777777
+  },
+  "by_metric": {
+    "power": {
+      "n": 220,
+      "SUM_k": 78,
+      "SUM_rate": 0.35454545454545455,
+      "SIGNED_SUM_k": 85,
+      "SIGNED_SUM_rate": 0.38636363636363635
+    },
+    "type_I": {
+      "n": 5,
+      "SUM_k": 0,
+      "SUM_rate": 0.0,
+      "SIGNED_SUM_k": 0,
+      "SIGNED_SUM_rate": 0.0
+    }
+  },
+  "N0": {
+    "n": 5,
+    "SUM_k": 0,
+    "SUM_rate": 0.0,
+    "SIGNED_SUM_k": 0,
+    "SIGNED_SUM_rate": 0.0
+  }
+}
