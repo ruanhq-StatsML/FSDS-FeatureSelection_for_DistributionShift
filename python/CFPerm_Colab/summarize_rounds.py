@@ -12,8 +12,15 @@ sys.path.insert(0, str(HERE / "code"))
 from CFPerm_AB import grid, seeds
 from summarize import design, wilson
 
-TESTS = ("SUM", "MAX", "SUMMAX", "Q")
+# SIGNED_SUM is recomputed from the saved VIMP matrix. The fit already stored that matrix,
+# so this test adds no refit. SUM remains the absolute-sum statistic written by the runner.
+TESTS = ("SIGNED_SUM", "SUM", "MAX", "SUMMAX", "Q")
 KEYS = {"SUM": "sum", "MAX": "max", "SUMMAX": "summax", "Q": "Q"}
+
+
+def signed_sum_pvalue(scores):
+    signed = np.asarray(scores[:, :20], float).sum(axis=1)
+    return float((1 + np.sum(signed[1:] >= signed[0])) / signed.size)
 
 
 def load_row(path, i, r):
@@ -29,6 +36,9 @@ def load_row(path, i, r):
                    H=float(tau.var()), cpu_seconds=float(z["cpu_seconds"]),
                    rej_alter=int(z["rej_alter"]), rej_whole=int(z["rej_whole"]),
                    n_selected=int(len(z["rejected_feature"])))
+        p_signed = signed_sum_pvalue(z["scores"])
+        row["p_SIGNED_SUM"] = p_signed
+        row["reject_SIGNED_SUM"] = int(p_signed <= 0.05)
         for name, key in KEYS.items():
             row["p_" + name] = float(z["p_" + key])
             row["reject_" + name] = int(z["rej_" + key])
@@ -96,7 +106,7 @@ def main():
             continue
         table = summarize(frame[frame.rep.isin(reps)], reps)
         table.to_csv(a.out / f"summary_{name}.csv", index=False)
-        for col in ("R", "MSE", "SUM", "MAX", "SUMMAX", "Q_rate", "rej_alter", "rej_whole"):
+        for col in ("R", "MSE", "SIGNED_SUM", "SUM", "MAX", "SUMMAX", "Q_rate", "rej_alter", "rej_whole"):
             comparison[f"{col}_{name}"] = table[col].to_numpy()
     comparison.to_csv(a.out / "comparison.csv", index=False)
     info = dict(first=a.first, last=a.last, valid=len(seen),
