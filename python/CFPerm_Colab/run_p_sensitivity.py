@@ -79,7 +79,7 @@ def run_one(job):
     t0 = time.time()
     try:
         res = cfperm_feature_pvals_with_alter(
-            X, df.Y.to_numpy(), df.T.to_numpy(), n_perm=n_perm, model_e="rf_classifier",
+            X, df.Y.to_numpy(), df["T"].to_numpy(), n_perm=n_perm, model_e="rf_classifier",
             streams=s, native=False)
     except Exception as exc:
         fail = out / "failed" / f"{stem}.json"

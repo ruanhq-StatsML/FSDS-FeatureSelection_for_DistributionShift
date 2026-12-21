@@ -63,7 +63,7 @@ def run_one(job):
     X = df.iloc[:, :p].to_numpy()
     t0 = time.time()
     try:
-        fit = fit_observed_tau(X, df.Y.to_numpy(), df.T.to_numpy(), s)
+        fit = fit_observed_tau(X, df.Y.to_numpy(), df["T"].to_numpy(), s)
     except Exception as exc:
         fail = out / "failed" / f"{stem}.json"
         fail.write_text(json.dumps(dict(stem=stem, error=repr(exc), trace=traceback.format_exc())) + "\n")
