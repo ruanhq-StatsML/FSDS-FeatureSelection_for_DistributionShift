@@ -24,8 +24,10 @@ def main():
     frame.sort_values(["p", "setting", "strength", "rep"]).to_csv(a.out / "replicates.csv", index=False)
     keys = ["p", "setting", "strength"]
     metrics = ["Q", "level_sq", "H", "MSE", "truth_Q", "tau_mean", "psi_var", "e_sd",
-               "n_selected", "seconds", "rej_Q", "rej_SUMMAX", "rej_sum", "rej_max",
+               "n_selected", "seconds", "rej_Q", "rej_SUMMAX", "rej_signed_sum", "rej_sum", "rej_max",
                "rej_alter", "rej_whole"]
+    if "rej_signed_sum" not in frame.columns:
+        frame["rej_signed_sum"] = np.nan
     frame = frame.rename(columns={"rej_summax": "rej_SUMMAX"})
     grouped = []
     for key, g in frame.groupby(keys, dropna=False):

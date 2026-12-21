@@ -86,7 +86,10 @@ def run_one(job):
         fail.write_text(json.dumps(dict(stem=stem, error=repr(exc), trace=traceback.format_exc())) + "\n")
         return dict(status="failed", stem=stem, error=repr(exc))
     tau = np.asarray(res["tau0"], float)
-    V = np.asarray(res["scores"][0, :p], float)
+    scores = np.asarray(res["scores"], float)
+    V = scores[0, :p]
+    signed = scores[:, :p].sum(axis=1)
+    p_signed = float((1 + np.sum(signed[1:] >= signed[0])) / signed.size)
     order = np.argsort(-np.abs(V))
     row = dict(
         p=int(p), setting=setting, strength=strength, rep=int(rep), n_perm=int(n_perm),
@@ -95,6 +98,7 @@ def run_one(job):
         MSE=float(np.mean((tau - truth) ** 2)), truth_Q=float(np.mean(truth ** 2)),
         tau_mean=float(tau.mean()), psi_var=float(np.var(res["pseudo"])),
         e_sd=float(np.std(res["propensity"])),
+        p_signed_sum=p_signed, rej_signed_sum=int(p_signed <= 0.05),
         p_sum=float(res["p_sum"]), p_max=float(res["p_max"]),
         p_summax=float(res["p_summax"]), p_Q=float(res["p_Q"]),
         rej_sum=int(res["rej_sum"]), rej_max=int(res["rej_max"]),
@@ -107,6 +111,8 @@ def run_one(job):
         V_signal=[float(V[j]) for j in range(min(5, p))],
         seeds=s,
     )
+    # Keep the permutation VIMP matrix so SIGNED_SUM and later rules need no refit.
+    np.savez_compressed(dest.with_suffix(".npz"), scores=scores)
     tmp = dest.with_suffix(".tmp")
     tmp.write_text(json.dumps(row) + "\n")
     tmp.replace(dest)
