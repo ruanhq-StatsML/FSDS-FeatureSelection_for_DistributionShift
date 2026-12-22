@@ -1,0 +1,17 @@
+{
+  "first": 101,
+  "last": 104,
+  "valid": 180,
+  "expected": 180,
+  "n_perm": 999,
+  "alpha": 0.05,
+  "non_signed": "stored p_sum/rej_sum absolute-sum test",
+  "signed_sum": "scores[:, :20].sum(axis=1); p=(1+sum(signed[1:]>=signed[0]))/len(signed); reject if p<=0.05",
+  "note": "Shard summary is not the study result.",
+  "complete_reps": [
+    101,
+    102,
+    103,
+    104
+  ]
+}
