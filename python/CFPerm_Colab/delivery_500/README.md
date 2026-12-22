@@ -6,9 +6,10 @@ Protocol: `n0 = n1 = 500`, `p = 20`, `R = 500`, `B = 999`, `alpha = 0.05`, maste
 
 ## What is in the archive
 
-- `results/CFPerm_Experiments_A_and_B_results.pdf` — rejection-rate tables, power plots, diagnostics, implementation notes, and paired comparisons.
+- `results/CFPerm_Experiments_A_and_B_results.pdf` — rejection-rate tables, power plots, diagnostics, interpretation, runtime, and implementation notes.
 - `results/power_A.pdf`, `results/power_B_mean.pdf`, `results/power_B_variance.pdf` — rejection rate versus strength, with a horizontal line at 0.05.
-- `tables/summary.csv` — one row per setting. For each test: rejection count, rate, Monte Carlo SE, and 95% Wilson interval.
+- `tables/summary.csv` — one row per setting. For each test: rejection count, rate, Monte Carlo SE, and 95% Wilson interval. `Q` is the median observed Q; `Q_rate` is the Q rejection rate.
+- `tables/runtime.json` — total and mean CPU seconds. Per-dataset `cpu_seconds` are in `replicates.csv.gz` and in each checkpoint. `statistics.csv.gz` does not store runtime.
 - `tables/wilson.csv` — the same rates in long form.
 - `tables/replicates.csv.gz` — one row per dataset: seeds, four protocol p-values and rejections, diagnostics, and the observed importance vector.
 - `tables/statistics.csv.gz` — observed and shuffled labeling statistics used by the rank calculation.
@@ -22,11 +23,11 @@ The four protocol tests are absolute SUM, MAX, calibrated SUM–MAX, and Q. `SIG
 
 ## Reproduce the tables and the PDF
 
-From this directory, with the package versions in `code/requirements.txt` plus matplotlib:
+From this directory, with the package versions in `code/requirements.txt` plus matplotlib, reportlab, and Pillow:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r code/requirements.txt matplotlib
+.venv/bin/pip install -r code/requirements.txt matplotlib reportlab pillow
 .venv/bin/python code/aggregate_ab.py --raw . --out tables --require-complete
 .venv/bin/python code/report_ab.py --tables tables --out results
 ```
