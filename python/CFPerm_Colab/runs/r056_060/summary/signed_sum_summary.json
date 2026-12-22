@@ -1,0 +1,16 @@
+{
+  "first": 56,
+  "last": 58,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "signed_sum_rule": "p=(1+sum(signed[1:]>=signed[0]))/len(signed); reject p<=0.05",
+  "note": "Shard summary is not the study result."
+}
