@@ -1,0 +1,18 @@
+{
+  "first": 443,
+  "last": 450,
+  "valid": 360,
+  "expected": 360,
+  "complete_reps": [
+    443,
+    444,
+    445,
+    446,
+    447,
+    448,
+    449,
+    450
+  ],
+  "complete_R": 8,
+  "pending": 0
+}
