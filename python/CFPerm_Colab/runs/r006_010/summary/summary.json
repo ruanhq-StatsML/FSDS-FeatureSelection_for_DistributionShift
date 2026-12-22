@@ -1,0 +1,13 @@
+{
+  "first": 6,
+  "last": 8,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "complete_reps": [6, 7, 8],
+  "n_perm": 999,
+  "alpha": 0.05,
+  "native": true,
+  "tests": ["SUM", "MAX", "SUMMAX", "Q", "SIGNED_SUM"],
+  "note": "Shard summary is not the study result."
+}
