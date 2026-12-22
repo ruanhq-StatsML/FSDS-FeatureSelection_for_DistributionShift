@@ -1,0 +1,16 @@
+{
+  "first": 126,
+  "last": 128,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "complete_reps": [
+    126,
+    127,
+    128
+  ],
+  "native": true,
+  "n_perm": 999,
+  "master": 20261221,
+  "note": "Shard summary only; not the study result."
+}
