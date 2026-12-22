@@ -1,0 +1,13 @@
+{
+  "first": 467,
+  "last": 469,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "complete_reps": [
+    467,
+    468,
+    469
+  ],
+  "note": "Shard summary for rounds 467-469 only. Not the study result."
+}
