@@ -1,0 +1,15 @@
+{
+  "first": 96,
+  "last": 98,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "note": "Shard summary only; not the study result."
+}
