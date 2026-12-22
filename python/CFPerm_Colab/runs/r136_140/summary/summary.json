@@ -1,0 +1,15 @@
+{
+  "first": 136,
+  "last": 138,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "complete_reps": [136, 137, 138],
+  "complete_R": 3,
+  "pending": 0,
+  "n_perm": 999,
+  "stage": "main",
+  "master": 20261221,
+  "native": true,
+  "note": "Shard summary for the kept range only. This is not the study result."
+}
