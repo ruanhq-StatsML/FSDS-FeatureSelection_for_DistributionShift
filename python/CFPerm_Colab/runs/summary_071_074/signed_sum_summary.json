@@ -1,0 +1,14 @@
+{
+  "first": 71,
+  "last": 74,
+  "valid": 180,
+  "expected": 180,
+  "tests": [
+    "SUM",
+    "SIGNED_SUM"
+  ],
+  "note": "Shard summary of saved checkpoints only; not the study result.",
+  "SUM_reject_count": 60,
+  "SIGNED_SUM_reject_count": 66,
+  "n": 180
+}
