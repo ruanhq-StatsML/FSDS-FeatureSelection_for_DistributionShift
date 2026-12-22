@@ -31,9 +31,13 @@ def strength_label(row):
     return f"{key} = {row.strength:g}"
 
 
+def rate_column(test):
+    return "Q_rate" if test == "Q" else test
+
+
 def rate_cell(summary, i, test):
     row = summary.loc[i]
-    return f"{row[test]:.3f} [{row[f'{test}_lo']:.3f}, {row[f'{test}_hi']:.3f}]"
+    return f"{row[rate_column(test)]:.3f} [{row[f'{test}_lo']:.3f}, {row[f'{test}_hi']:.3f}]"
 
 
 def wrap_lines(lines, width):
@@ -98,7 +102,7 @@ def plot_block(summary, names, xlabel, path):
         g = summary[summary.setting == name].sort_values("strength")
         x = g.strength.to_numpy(float)
         for test in ALL_TESTS:
-            ax.plot(x, g[test], marker="o", label=test, color=COLORS[test])
+            ax.plot(x, g[rate_column(test)], marker="o", label=test, color=COLORS[test])
         ax.axhline(0.05, color="0.4", ls="--", lw=1)
         ax.set_title(name)
         ax.set_xlabel(xlabel)
@@ -135,7 +139,7 @@ def median_lookup(diag, i, col):
 
 def discussion(summary, diag):
     def rate(i, test):
-        return float(summary.loc[i, test])
+        return float(summary.loc[i, rate_column(test)])
 
     lines = []
     pairs = [

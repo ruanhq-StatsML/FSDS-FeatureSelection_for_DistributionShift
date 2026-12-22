@@ -243,7 +243,9 @@ def main():
                    MSE=float(g.MSE.mean()), Q=float(g.Q.mean()))
         for test in TESTS:
             w = wilson(int(g["reject_" + test].sum()), len(g))
-            row[test] = w["rate"]
+            # Q is the mean observed statistic. Its rejection rate is Q_rate.
+            rate_key = "Q_rate" if test == "Q" else test
+            row[rate_key] = w["rate"]
             row[f"{test}_k"] = w["k"]
             row[f"{test}_mcse"] = w["mcse"]
             row[f"{test}_lo"] = w["lo"]
