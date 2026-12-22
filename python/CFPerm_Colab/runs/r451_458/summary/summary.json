@@ -1,0 +1,21 @@
+{
+  "first": 451,
+  "last": 453,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "complete_reps": [
+    451,
+    452,
+    453
+  ],
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "signed_sum_rule": "p=(1+sum(signed[1:]>=signed[0]))/len(signed); reject p<=0.05; signed=scores[:, :20].sum(axis=1)",
+  "note": "Shard summary for rounds 451-453 only. Not the study result."
+}
