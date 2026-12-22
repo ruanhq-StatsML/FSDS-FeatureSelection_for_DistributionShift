@@ -1,0 +1,41 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[data] csqa2arc: train_A=2000, eval_A=150, probe_B=200, eval_B=400
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 9316.32it/s]
+[eval] step   0 acc_B=0.435 p_B=0.395 acc_A=0.527 p_A=0.465 wall=42s
+[train] step 5 reward=0.547 zero_adv=0.38 wall=47s
+[train] step 10 reward=0.422 zero_adv=0.62 wall=52s
+[eval] step  10 acc_B=0.448 p_B=0.420 acc_A=0.513 p_A=0.462 wall=79s
+[train] step 15 reward=0.406 zero_adv=0.50 wall=83s
+[train] step 20 reward=0.344 zero_adv=0.62 wall=87s
+[eval] step  20 acc_B=0.412 p_B=0.403 acc_A=0.513 p_A=0.507 wall=113s
+[train] step 25 reward=0.266 zero_adv=0.38 wall=117s
+[train] step 30 reward=0.562 zero_adv=0.50 wall=120s
+[eval] step  30 acc_B=0.440 p_B=0.432 acc_A=0.527 p_A=0.517 wall=140s
+[train] step 35 reward=0.406 zero_adv=0.50 wall=144s
+[train] step 40 reward=0.797 zero_adv=0.62 wall=147s
+[eval] step  40 acc_B=0.448 p_B=0.438 acc_A=0.540 p_A=0.526 wall=170s
+[train] step 45 reward=0.703 zero_adv=0.88 wall=173s
+[train] step 50 reward=0.672 zero_adv=0.38 wall=177s
+[eval] step  50 acc_B=0.427 p_B=0.427 acc_A=0.513 p_A=0.498 wall=196s
+[train] step 55 reward=0.359 zero_adv=0.88 wall=199s
+[train] step 60 reward=0.406 zero_adv=0.88 wall=203s
+[eval] step  60 acc_B=0.435 p_B=0.443 acc_A=0.540 p_A=0.540 wall=226s
+[train] step 65 reward=0.625 zero_adv=0.75 wall=230s
+[train] step 70 reward=0.188 zero_adv=0.75 wall=233s
+[eval] step  70 acc_B=0.425 p_B=0.419 acc_A=0.520 p_A=0.508 wall=254s
+[train] step 75 reward=0.672 zero_adv=0.62 wall=258s
+[train] step 80 reward=0.625 zero_adv=1.00 wall=263s
+[eval] step  80 acc_B=0.453 p_B=0.446 acc_A=0.513 p_A=0.507 wall=284s
+[train] step 85 reward=0.703 zero_adv=0.62 wall=288s
+[train] step 90 reward=0.500 zero_adv=1.00 wall=291s
+[eval] step  90 acc_B=0.443 p_B=0.442 acc_A=0.533 p_A=0.530 wall=313s
+[train] step 95 reward=0.562 zero_adv=0.88 wall=318s
+[train] step 100 reward=0.500 zero_adv=1.00 wall=322s
+[eval] step 100 acc_B=0.435 p_B=0.436 acc_A=0.540 p_A=0.539 wall=343s
+[train] step 105 reward=0.672 zero_adv=0.62 wall=346s
+[train] step 110 reward=0.484 zero_adv=0.88 wall=350s
+[eval] step 110 acc_B=0.445 p_B=0.443 acc_A=0.540 p_A=0.552 wall=373s
+[train] step 115 reward=0.844 zero_adv=0.88 wall=377s
+[train] step 120 reward=0.297 zero_adv=0.88 wall=380s
+[eval] step 120 acc_B=0.445 p_B=0.444 acc_A=0.567 p_A=0.566 wall=401s
+[done] wrote ../results/rlvr/csqa2arc/uniform_seed0.json

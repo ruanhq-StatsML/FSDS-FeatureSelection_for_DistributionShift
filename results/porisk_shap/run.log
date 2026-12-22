@@ -1,0 +1,106 @@
+[syn] linear_concept_drift rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.009 9.3s
+[syn] linear_concept_drift rep1 status=ok F1=0.67 sigP=1.00 sigR=0.67 R2=0.048 9.4s
+[syn] linear_concept_drift rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.052 9.3s
+[syn] nonlinear_concept_drift rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.154 9.5s
+[syn] nonlinear_concept_drift rep1 status=ok F1=1.00 sigP=1.00 sigR=0.75 R2=0.154 9.6s
+[syn] nonlinear_concept_drift rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.085 9.7s
+[syn] linear_covariate_shift rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.303 9.6s
+[syn] linear_covariate_shift rep1 status=ok F1=1.00 sigP=1.00 sigR=0.75 R2=0.258 9.5s
+[syn] linear_covariate_shift rep2 status=ok F1=1.00 sigP=1.00 sigR=0.25 R2=0.241 9.4s
+[syn] nonlinear_covariate_shift rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.235 9.7s
+[syn] nonlinear_covariate_shift rep1 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.368 9.6s
+[syn] nonlinear_covariate_shift rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.380 9.7s
+[null] null_concept rep0 status=noise n_sig=0 R2=-0.035
+[null] null_concept rep1 status=noise n_sig=0 R2=-0.029
+[null] null_concept rep2 status=noise n_sig=0 R2=-0.020
+[null] null_concept rep3 status=noise n_sig=0 R2=-0.037
+[null] null_concept rep4 status=noise n_sig=0 R2=-0.033
+[null] null_concept rep5 status=noise n_sig=0 R2=-0.013
+[null] null_concept rep6 status=noise n_sig=0 R2=-0.008
+[null] null_concept rep7 status=noise n_sig=0 R2=-0.035
+[null] null_concept rep8 status=noise n_sig=0 R2=-0.019
+[null] null_concept rep9 status=noise n_sig=0 R2=-0.023
+[null] null_covariate rep0 status=noise n_sig=0 R2=-0.017
+[null] null_covariate rep1 status=noise n_sig=0 R2=-0.020
+[null] null_covariate rep2 status=weak n_sig=1 R2=-0.034
+[null] null_covariate rep3 status=weak n_sig=1 R2=-0.019
+[null] null_covariate rep4 status=noise n_sig=0 R2=-0.009
+[null] null_covariate rep5 status=noise n_sig=0 R2=-0.017
+[null] null_covariate rep6 status=weak n_sig=1 R2=-0.023
+[null] null_covariate rep7 status=noise n_sig=0 R2=-0.000
+[null] null_covariate rep8 status=noise n_sig=0 R2=-0.026
+[null] null_covariate rep9 status=noise n_sig=0 R2=-0.021
+[tab] adult/linear rep0 status=ok F1=0.75 sigP=1.00 sigR=0.75 R2=0.237 8.4s
+[tab] adult/linear rep1 status=ok F1=0.75 sigP=0.67 sigR=0.50 R2=0.180 8.0s
+[tab] adult/linear rep2 status=ok F1=0.75 sigP=1.00 sigR=0.75 R2=0.207 7.9s
+[tab] adult/nonlinear rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.547 8.0s
+[tab] adult/nonlinear rep1 status=ok F1=0.75 sigP=1.00 sigR=0.50 R2=0.054 8.1s
+[tab] adult/nonlinear rep2 status=ok F1=0.75 sigP=0.50 sigR=0.25 R2=0.080 7.9s
+[tab] adult/nonlinear_interaction rep0 status=ok F1=1.00 sigP=1.00 sigR=0.75 R2=0.100 8.2s
+[tab] adult/nonlinear_interaction rep1 status=ok F1=1.00 sigP=1.00 sigR=0.25 R2=0.132 8.0s
+[tab] adult/nonlinear_interaction rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.330 8.0s
+[tab] bank32nh/linear rep0 status=ok F1=0.67 sigP=0.75 sigR=0.50 R2=0.684 9.2s
+[tab] bank32nh/linear rep1 status=ok F1=0.83 sigP=0.80 sigR=0.67 R2=0.626 9.0s
+[tab] bank32nh/linear rep2 status=ok F1=0.50 sigP=0.40 sigR=0.33 R2=0.455 8.9s
+[tab] bank32nh/nonlinear rep0 status=ok F1=0.67 sigP=1.00 sigR=0.17 R2=0.667 9.6s
+[tab] bank32nh/nonlinear rep1 status=ok F1=0.50 sigP=0.67 sigR=0.33 R2=0.182 9.5s
+[tab] bank32nh/nonlinear rep2 status=ok F1=0.83 sigP=1.00 sigR=0.33 R2=0.179 9.8s
+[tab] bank32nh/nonlinear_interaction rep0 status=ok F1=0.50 sigP=0.00 sigR=0.00 R2=0.249 9.4s
+[tab] bank32nh/nonlinear_interaction rep1 status=ok F1=0.67 sigP=0.67 sigR=0.67 R2=0.029 9.1s
+[tab] bank32nh/nonlinear_interaction rep2 status=ok F1=0.50 sigP=1.00 sigR=0.17 R2=0.234 9.6s
+[tab] cpu/linear rep0 status=ok F1=0.75 sigP=0.75 sigR=0.75 R2=0.520 8.4s
+[tab] cpu/linear rep1 status=ok F1=0.50 sigP=0.67 sigR=0.50 R2=0.704 8.3s
+[tab] cpu/linear rep2 status=ok F1=0.50 sigP=0.50 sigR=0.50 R2=0.638 8.3s
+[tab] cpu/nonlinear rep0 status=ok F1=0.75 sigP=nan sigR=0.00 R2=0.076 8.8s
+[tab] cpu/nonlinear rep1 status=ok F1=0.75 sigP=0.80 sigR=1.00 R2=0.277 8.6s
+[tab] cpu/nonlinear rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.105 8.6s
+[tab] cpu/nonlinear_interaction rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.312 8.5s
+[tab] cpu/nonlinear_interaction rep1 status=ok F1=1.00 sigP=1.00 sigR=0.50 R2=0.582 8.6s
+[tab] cpu/nonlinear_interaction rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.295 8.4s
+[tab] elevators/linear rep0 status=noise F1=0.00 sigP=nan sigR=0.00 R2=-0.015 7.0s
+[tab] elevators/linear rep1 status=noise F1=1.00 sigP=nan sigR=0.00 R2=-0.039 6.8s
+[tab] elevators/linear rep2 status=noise F1=0.00 sigP=nan sigR=0.00 R2=-0.026 7.4s
+[tab] elevators/nonlinear rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.364 7.7s
+[tab] elevators/nonlinear rep1 status=ok F1=1.00 sigP=0.50 sigR=1.00 R2=0.314 7.2s
+[tab] elevators/nonlinear rep2 status=ok F1=1.00 sigP=0.50 sigR=1.00 R2=0.236 7.1s
+[tab] elevators/nonlinear_interaction rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.187 7.5s
+[tab] elevators/nonlinear_interaction rep1 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.140 7.0s
+[tab] elevators/nonlinear_interaction rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.262 7.0s
+[tab] house16H/linear rep0 status=ok F1=0.60 sigP=0.60 sigR=0.60 R2=0.277 9.1s
+[tab] house16H/linear rep1 status=ok F1=0.80 sigP=1.00 sigR=0.60 R2=0.274 8.8s
+[tab] house16H/linear rep2 status=ok F1=0.40 sigP=0.67 sigR=0.40 R2=0.319 8.8s
+[tab] house16H/nonlinear rep0 status=ok F1=0.60 sigP=0.50 sigR=0.20 R2=0.333 9.3s
+[tab] house16H/nonlinear rep1 status=ok F1=0.80 sigP=0.75 sigR=0.60 R2=0.230 9.2s
+[tab] house16H/nonlinear rep2 status=ok F1=0.80 sigP=0.50 sigR=0.20 R2=0.439 9.1s
+[tab] house16H/nonlinear_interaction rep0 status=ok F1=0.60 sigP=0.00 sigR=0.00 R2=0.053 8.9s
+[tab] house16H/nonlinear_interaction rep1 status=ok F1=0.80 sigP=1.00 sigR=0.20 R2=0.368 8.9s
+[tab] house16H/nonlinear_interaction rep2 status=ok F1=0.60 sigP=nan sigR=0.00 R2=0.093 9.2s
+[tab] kin/linear rep0 status=ok F1=0.50 sigP=1.00 sigR=0.50 R2=0.299 7.9s
+[tab] kin/linear rep1 status=ok F1=0.50 sigP=1.00 sigR=0.50 R2=0.253 7.9s
+[tab] kin/linear rep2 status=ok F1=0.50 sigP=1.00 sigR=0.50 R2=0.251 7.9s
+[tab] kin/nonlinear rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.272 7.8s
+[tab] kin/nonlinear rep1 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.280 7.8s
+[tab] kin/nonlinear rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.294 7.9s
+[tab] kin/nonlinear_interaction rep0 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.227 7.9s
+[tab] kin/nonlinear_interaction rep1 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.260 8.0s
+[tab] kin/nonlinear_interaction rep2 status=ok F1=1.00 sigP=1.00 sigR=1.00 R2=0.234 7.9s
+[tab] pol/linear rep0 status=ok F1=0.75 sigP=1.00 sigR=0.62 R2=0.391 9.9s
+[tab] pol/linear rep1 status=ok F1=0.38 sigP=0.67 sigR=0.25 R2=0.170 10.0s
+[tab] pol/linear rep2 status=ok F1=0.62 sigP=1.00 sigR=0.38 R2=0.462 9.9s
+[tab] pol/nonlinear rep0 status=ok F1=0.75 sigP=1.00 sigR=0.25 R2=0.338 10.2s
+[tab] pol/nonlinear rep1 status=ok F1=0.75 sigP=1.00 sigR=0.62 R2=0.340 10.2s
+[tab] pol/nonlinear rep2 status=ok F1=0.75 sigP=0.00 sigR=0.00 R2=0.294 10.2s
+[tab] pol/nonlinear_interaction rep0 status=ok F1=0.88 sigP=1.00 sigR=0.62 R2=0.440 9.7s
+[tab] pol/nonlinear_interaction rep1 status=ok F1=0.62 sigP=0.83 sigR=0.62 R2=0.384 9.9s
+[tab] pol/nonlinear_interaction rep2 status=ok F1=0.75 sigP=0.75 sigR=0.38 R2=0.525 9.6s
+ scenario                     shift  shap_F1  shap_AUC  sig_precision  sig_recall  po_r2  frac_noise  rank_stability  additivity_err  seconds
+synthetic      linear_concept_drift    0.889     0.974          1.000       0.889  0.036       0.000           0.861             0.0    9.352
+synthetic    linear_covariate_shift    1.000     1.000          1.000       0.667  0.268       0.000           0.912             0.0    9.515
+synthetic   nonlinear_concept_drift    1.000     1.000          1.000       0.917  0.131       0.000           0.824             0.0    9.579
+synthetic nonlinear_covariate_shift    1.000     1.000          1.000       1.000  0.328       0.000           0.852             0.0    9.687
+  tabular                    linear    0.574     0.760          0.804       0.457  0.327       0.143           0.910             0.0    8.472
+  tabular                 nonlinear    0.831     0.945          0.786       0.593  0.281       0.000           0.956             0.0    8.688
+  tabular     nonlinear_interaction    0.853     0.951          0.862       0.627  0.259       0.000           0.937             0.0    8.533
+       dataset  frac_noise  frac_weak  frac_ok  mean_n_significant  po_r2
+  null_concept         1.0        0.0      0.0                 0.0 -0.025
+null_covariate         0.7        0.3      0.0                 0.3 -0.019

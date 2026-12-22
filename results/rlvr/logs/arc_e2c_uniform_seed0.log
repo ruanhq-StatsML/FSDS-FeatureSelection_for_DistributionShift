@@ -1,0 +1,41 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[data] arc_e2c: train_A=2000, eval_A=150, probe_B=200, eval_B=400
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 8699.76it/s]
+[eval] step   0 acc_B=0.430 p_B=0.402 acc_A=0.713 p_A=0.611 wall=37s
+[train] step 5 reward=0.562 zero_adv=0.38 wall=42s
+[train] step 10 reward=0.547 zero_adv=0.75 wall=46s
+[eval] step  10 acc_B=0.438 p_B=0.418 acc_A=0.713 p_A=0.655 wall=63s
+[train] step 15 reward=0.500 zero_adv=0.38 wall=67s
+[train] step 20 reward=0.547 zero_adv=0.50 wall=72s
+[eval] step  20 acc_B=0.450 p_B=0.445 acc_A=0.700 p_A=0.694 wall=89s
+[train] step 25 reward=0.641 zero_adv=0.88 wall=93s
+[train] step 30 reward=0.859 zero_adv=0.62 wall=97s
+[eval] step  30 acc_B=0.465 p_B=0.453 acc_A=0.700 p_A=0.703 wall=116s
+[train] step 35 reward=0.719 zero_adv=0.75 wall=120s
+[train] step 40 reward=0.844 zero_adv=0.88 wall=124s
+[eval] step  40 acc_B=0.472 p_B=0.458 acc_A=0.693 p_A=0.691 wall=143s
+[train] step 45 reward=0.797 zero_adv=0.88 wall=147s
+[train] step 50 reward=0.500 zero_adv=1.00 wall=152s
+[eval] step  50 acc_B=0.460 p_B=0.460 acc_A=0.700 p_A=0.687 wall=171s
+[train] step 55 reward=0.875 zero_adv=1.00 wall=175s
+[train] step 60 reward=0.750 zero_adv=1.00 wall=180s
+[eval] step  60 acc_B=0.460 p_B=0.463 acc_A=0.680 p_A=0.670 wall=206s
+[train] step 65 reward=0.625 zero_adv=1.00 wall=210s
+[train] step 70 reward=0.500 zero_adv=0.75 wall=215s
+[eval] step  70 acc_B=0.480 p_B=0.464 acc_A=0.700 p_A=0.702 wall=236s
+[train] step 75 reward=0.969 zero_adv=0.88 wall=241s
+[train] step 80 reward=0.750 zero_adv=1.00 wall=247s
+[eval] step  80 acc_B=0.470 p_B=0.466 acc_A=0.693 p_A=0.698 wall=271s
+[train] step 85 reward=0.625 zero_adv=1.00 wall=278s
+[train] step 90 reward=0.875 zero_adv=0.75 wall=283s
+[eval] step  90 acc_B=0.460 p_B=0.463 acc_A=0.680 p_A=0.684 wall=304s
+[train] step 95 reward=0.844 zero_adv=0.88 wall=308s
+[train] step 100 reward=0.734 zero_adv=0.88 wall=313s
+[eval] step 100 acc_B=0.472 p_B=0.466 acc_A=0.673 p_A=0.673 wall=334s
+[train] step 105 reward=0.625 zero_adv=1.00 wall=338s
+[train] step 110 reward=0.875 zero_adv=1.00 wall=343s
+[eval] step 110 acc_B=0.450 p_B=0.455 acc_A=0.667 p_A=0.668 wall=369s
+[train] step 115 reward=0.750 zero_adv=1.00 wall=374s
+[train] step 120 reward=1.000 zero_adv=1.00 wall=378s
+[eval] step 120 acc_B=0.438 p_B=0.446 acc_A=0.687 p_A=0.681 wall=400s
+[done] wrote ../results/rlvr/arc_e2c/uniform_seed0.json

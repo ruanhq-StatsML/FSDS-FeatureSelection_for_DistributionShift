@@ -1,0 +1,46 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[data] arc_e2c: train_A=2000, eval_A=150, probe_B=200, eval_B=400
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 12386.06it/s]
+[feat] tfidf features (2000, 21) in 0s
+[eval] step   0 acc_B=0.432 p_B=0.398 acc_A=0.713 p_A=0.603 wall=47s
+[fsds] step 0 score_seconds=31.224 mean_y_A=0.612 mean_y_B=0.445 fsds_seconds=0.232 ess_frac=0.917
+[train] step 5 reward=0.656 zero_adv=0.50 wall=85s
+[train] step 10 reward=0.688 zero_adv=0.25 wall=93s
+[eval] step  10 acc_B=0.463 p_B=0.421 acc_A=0.667 p_A=0.627 wall=114s
+[train] step 15 reward=0.453 zero_adv=0.75 wall=119s
+[train] step 20 reward=0.750 zero_adv=0.75 wall=124s
+[eval] step  20 acc_B=0.430 p_B=0.427 acc_A=0.700 p_A=0.664 wall=148s
+[train] step 25 reward=0.516 zero_adv=0.75 wall=154s
+[train] step 30 reward=0.766 zero_adv=0.62 wall=159s
+[eval] step  30 acc_B=0.465 p_B=0.444 acc_A=0.687 p_A=0.678 wall=188s
+[fsds] step 30 score_seconds=19.451 mean_y_A=0.682 mean_y_B=0.527 fsds_seconds=0.241 ess_frac=0.922
+[train] step 35 reward=0.562 zero_adv=0.75 wall=213s
+[train] step 40 reward=0.891 zero_adv=0.75 wall=218s
+[eval] step  40 acc_B=0.455 p_B=0.452 acc_A=0.713 p_A=0.698 wall=242s
+[train] step 45 reward=0.719 zero_adv=0.88 wall=246s
+[train] step 50 reward=0.531 zero_adv=0.88 wall=251s
+[eval] step  50 acc_B=0.475 p_B=0.458 acc_A=0.707 p_A=0.701 wall=271s
+[train] step 55 reward=0.750 zero_adv=1.00 wall=276s
+[train] step 60 reward=0.750 zero_adv=0.75 wall=281s
+[eval] step  60 acc_B=0.480 p_B=0.469 acc_A=0.673 p_A=0.692 wall=304s
+[fsds] step 60 score_seconds=18.076 mean_y_A=0.744 mean_y_B=0.518 fsds_seconds=0.231 ess_frac=0.885
+[train] step 65 reward=0.766 zero_adv=0.75 wall=327s
+[train] step 70 reward=0.875 zero_adv=1.00 wall=333s
+[eval] step  70 acc_B=0.475 p_B=0.463 acc_A=0.693 p_A=0.689 wall=356s
+[train] step 75 reward=0.688 zero_adv=0.50 wall=360s
+[train] step 80 reward=0.875 zero_adv=1.00 wall=365s
+[eval] step  80 acc_B=0.465 p_B=0.463 acc_A=0.687 p_A=0.679 wall=386s
+[train] step 85 reward=0.719 zero_adv=0.62 wall=392s
+[train] step 90 reward=0.672 zero_adv=0.88 wall=399s
+[eval] step  90 acc_B=0.468 p_B=0.458 acc_A=0.673 p_A=0.666 wall=420s
+[fsds] step 90 score_seconds=19.177 mean_y_A=0.711 mean_y_B=0.509 fsds_seconds=0.233 ess_frac=0.915
+[train] step 95 reward=0.750 zero_adv=0.62 wall=445s
+[train] step 100 reward=0.875 zero_adv=1.00 wall=452s
+[eval] step 100 acc_B=0.470 p_B=0.458 acc_A=0.733 p_A=0.710 wall=473s
+[train] step 105 reward=0.797 zero_adv=0.88 wall=478s
+[train] step 110 reward=0.906 zero_adv=0.88 wall=482s
+[eval] step 110 acc_B=0.480 p_B=0.483 acc_A=0.660 p_A=0.671 wall=507s
+[train] step 115 reward=0.609 zero_adv=0.88 wall=511s
+[train] step 120 reward=0.750 zero_adv=1.00 wall=516s
+[eval] step 120 acc_B=0.472 p_B=0.464 acc_A=0.693 p_A=0.689 wall=537s
+[done] wrote ../results/rlvr/arc_e2c/cov_iw_seed0.json

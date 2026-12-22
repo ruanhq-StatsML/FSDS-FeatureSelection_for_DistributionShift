@@ -1,0 +1,8 @@
+{
+  "reps": 5,
+  "n_perm": 25,
+  "n_tab": 2000,
+  "n_estimators": 150,
+  "out": "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/python/../results/porisk_rf",
+  "only": "tabular"
+}

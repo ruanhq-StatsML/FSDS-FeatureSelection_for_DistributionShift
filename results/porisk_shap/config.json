@@ -1,0 +1,9 @@
+{
+  "reps": 3,
+  "null_reps": 10,
+  "n_tab": 2000,
+  "n_estimators": 150,
+  "n_null": 19,
+  "n_explain": 400,
+  "out": "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/python/../results/porisk_shap"
+}

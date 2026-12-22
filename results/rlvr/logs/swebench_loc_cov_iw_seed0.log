@@ -1,0 +1,46 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[data] swebench_loc: train_A=2000, eval_A=150, probe_B=200, eval_B=400
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 10852.50it/s]
+[feat] tfidf features (2000, 21) in 1s
+[eval] step   0 acc_B=0.312 p_B=0.301 acc_A=0.427 p_A=0.366 wall=118s
+[fsds] step 0 score_seconds=103.530 mean_y_A=0.326 mean_y_B=0.309 fsds_seconds=0.222 ess_frac=0.760
+[train] step 5 reward=0.359 zero_adv=0.25 wall=235s
+[train] step 10 reward=0.234 zero_adv=0.38 wall=248s
+[eval] step  10 acc_B=0.395 p_B=0.371 acc_A=0.333 p_A=0.386 wall=301s
+[train] step 15 reward=0.359 zero_adv=0.38 wall=310s
+[train] step 20 reward=0.453 zero_adv=0.50 wall=323s
+[eval] step  20 acc_B=0.562 p_B=0.530 acc_A=0.493 p_A=0.493 wall=387s
+[train] step 25 reward=0.672 zero_adv=0.75 wall=402s
+[train] step 30 reward=0.484 zero_adv=0.25 wall=414s
+[eval] step  30 acc_B=0.662 p_B=0.632 acc_A=0.713 p_A=0.657 wall=497s
+[fsds] step 30 score_seconds=75.429 mean_y_A=0.562 mean_y_B=0.607 fsds_seconds=0.212 ess_frac=0.813
+[train] step 35 reward=0.516 zero_adv=0.75 wall=587s
+[train] step 40 reward=0.422 zero_adv=0.88 wall=599s
+[eval] step  40 acc_B=0.680 p_B=0.675 acc_A=0.720 p_A=0.713 wall=666s
+[train] step 45 reward=0.453 zero_adv=0.62 wall=680s
+[train] step 50 reward=0.734 zero_adv=0.88 wall=692s
+[eval] step  50 acc_B=0.730 p_B=0.717 acc_A=0.747 p_A=0.734 wall=746s
+[train] step 55 reward=0.672 zero_adv=0.75 wall=759s
+[train] step 60 reward=0.984 zero_adv=0.88 wall=770s
+[eval] step  60 acc_B=0.743 p_B=0.735 acc_A=0.760 p_A=0.746 wall=826s
+[fsds] step 60 score_seconds=48.476 mean_y_A=0.660 mean_y_B=0.691 fsds_seconds=0.345 ess_frac=0.805
+[train] step 65 reward=0.625 zero_adv=1.00 wall=889s
+[train] step 70 reward=0.641 zero_adv=0.88 wall=901s
+[eval] step  70 acc_B=0.787 p_B=0.770 acc_A=0.760 p_A=0.757 wall=954s
+[train] step 75 reward=0.703 zero_adv=0.50 wall=969s
+[train] step 80 reward=0.531 zero_adv=0.88 wall=980s
+[eval] step  80 acc_B=0.797 p_B=0.795 acc_A=0.780 p_A=0.781 wall=1032s
+[train] step 85 reward=0.719 zero_adv=0.88 wall=1043s
+[train] step 90 reward=0.750 zero_adv=1.00 wall=1056s
+[eval] step  90 acc_B=0.777 p_B=0.778 acc_A=0.793 p_A=0.783 wall=1109s
+[fsds] step 90 score_seconds=46.451 mean_y_A=0.685 mean_y_B=0.732 fsds_seconds=0.220 ess_frac=0.740
+[train] step 95 reward=0.688 zero_adv=0.75 wall=1165s
+[train] step 100 reward=0.750 zero_adv=1.00 wall=1175s
+[eval] step 100 acc_B=0.785 p_B=0.785 acc_A=0.780 p_A=0.781 wall=1227s
+[train] step 105 reward=0.750 zero_adv=1.00 wall=1238s
+[train] step 110 reward=0.453 zero_adv=0.50 wall=1249s
+[eval] step 110 acc_B=0.795 p_B=0.794 acc_A=0.793 p_A=0.791 wall=1302s
+[train] step 115 reward=0.500 zero_adv=1.00 wall=1318s
+[train] step 120 reward=0.469 zero_adv=0.88 wall=1328s
+[eval] step 120 acc_B=0.795 p_B=0.794 acc_A=0.800 p_A=0.792 wall=1380s
+[done] wrote ../results/rlvr/swebench_loc/cov_iw_seed0.json
