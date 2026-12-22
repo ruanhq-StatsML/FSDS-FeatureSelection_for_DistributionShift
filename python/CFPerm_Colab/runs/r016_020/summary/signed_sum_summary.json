@@ -1,0 +1,22 @@
+{
+  "first": 16,
+  "last": 18,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "signed_sum_rule": "p=(1+sum(signed[1:]>=signed[0]))/len(signed); reject p<=0.05",
+  "signed": "scores[:, :20].sum(axis=1)",
+  "stored_absolute": [
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ]
+}
