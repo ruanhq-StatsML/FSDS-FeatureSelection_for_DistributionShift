@@ -1,0 +1,9 @@
+{
+  "first": 183,
+  "last": 185,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "status": "complete",
+  "note": "Shard completion record only; not the study result."
+}
