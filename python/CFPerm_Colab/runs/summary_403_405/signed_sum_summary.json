@@ -1,0 +1,15 @@
+{
+  "first": 403,
+  "last": 405,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "note": "Shard summary for rounds 403-405 only. Not the study result."
+}
