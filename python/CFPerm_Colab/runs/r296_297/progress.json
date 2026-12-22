@@ -1,0 +1,14 @@
+{
+  "first": 296,
+  "last": 297,
+  "expected": 90,
+  "valid": 88,
+  "remaining": 2,
+  "n_perm": 999,
+  "workers": 4,
+  "available_cpu": 4,
+  "status": "running",
+  "complete_reps": [
+    296
+  ]
+}
