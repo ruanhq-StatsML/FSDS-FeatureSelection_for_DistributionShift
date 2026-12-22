@@ -1,0 +1,13 @@
+{
+  "first": 1,
+  "last": 4,
+  "valid": 180,
+  "expected": 180,
+  "failed": 0,
+  "n_perm": 999,
+  "alpha": 0.05,
+  "signed_sum_rule": "scores[:, :20].sum(axis=1)",
+  "p_value": "(1 + sum(signed[1:] >= signed[0])) / len(signed)",
+  "reject": "p <= 0.05",
+  "note": "Shard summary is not the study result."
+}
