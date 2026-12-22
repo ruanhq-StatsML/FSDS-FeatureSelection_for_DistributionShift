@@ -1,0 +1,17 @@
+{
+  "first": 146,
+  "last": 148,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "complete_reps": [
+    146,
+    147,
+    148
+  ],
+  "native": true,
+  "n_perm": 999,
+  "alpha": 0.05,
+  "signed_sum_rule": "p=(1+sum(signed[1:]>=signed[0]))/len(signed); reject p<=0.05",
+  "note": "Shard summary is not the study result."
+}
