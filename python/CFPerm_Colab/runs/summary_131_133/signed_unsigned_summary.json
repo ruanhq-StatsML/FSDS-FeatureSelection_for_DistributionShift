@@ -1,0 +1,10 @@
+{
+  "first": 131,
+  "last": 133,
+  "valid": 135,
+  "expected": 135,
+  "n_perm": 999,
+  "alpha": 0.05,
+  "native": true,
+  "note": "Shard summary from saved checkpoints; not the study result."
+}
