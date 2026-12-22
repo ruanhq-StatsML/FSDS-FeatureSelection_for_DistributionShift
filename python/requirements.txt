@@ -4,6 +4,7 @@ pandas
 scipy
 scikit-learn
 statsmodels
+matplotlib
 cvxpy
 scs
 shap
