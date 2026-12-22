@@ -1,0 +1,17 @@
+{
+  "first": 26,
+  "last": 28,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "signed_sum_rule": "p=(1+sum(signed[1:]>=signed[0]))/len(signed); reject p<=0.05",
+  "signed": "scores[:, :20].sum(axis=1)",
+  "note": "Shard tables are not the 500-round study result."
+}
