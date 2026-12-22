@@ -1,0 +1,73 @@
+{
+  "shard": "r061_065",
+  "first": 61,
+  "last": 65,
+  "stage": "main",
+  "master": 20261221,
+  "n_perm": 999,
+  "alpha": 0.05,
+  "valid": 225,
+  "expected": 225,
+  "failed": 0,
+  "note": "Shard-only rates from saved VIMP. Not the study result.",
+  "unsigned_SUM": "stored p_sum/rej_sum (absolute-sum test)",
+  "SIGNED_SUM": "p = (1 + sum(signed[1:] >= signed[0])) / len(signed); signed = scores[:, :20].sum(axis=1); reject if p <= 0.05",
+  "overall": {
+    "SUM": {
+      "k": 77,
+      "n": 225,
+      "rate": 0.3422222222222222,
+      "lo": 0.2833421472448422,
+      "hi": 0.4063993866280424,
+      "mcse": 0.03163023678834375
+    },
+    "SIGNED_SUM": {
+      "k": 82,
+      "n": 225,
+      "rate": 0.36444444444444446,
+      "lo": 0.30432317879336457,
+      "hi": 0.42911673059038136,
+      "mcse": 0.032084935292163705
+    }
+  },
+  "by_null_or_alt": {
+    "N0": {
+      "SUM": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2
+      },
+      "SIGNED_SUM": {
+        "k": 1,
+        "n": 5,
+        "rate": 0.2
+      }
+    },
+    "alternatives": {
+      "SUM": {
+        "k": 76,
+        "n": 220,
+        "rate": 0.34545454545454546
+      },
+      "SIGNED_SUM": {
+        "k": 81,
+        "n": 220,
+        "rate": 0.36818181818181817
+      }
+    },
+    "all": {
+      "SUM": {
+        "k": 77,
+        "n": 225,
+        "rate": 0.3422222222222222
+      },
+      "SIGNED_SUM": {
+        "k": 82,
+        "n": 225,
+        "rate": 0.36444444444444446
+      }
+    }
+  },
+  "rej_sum_matches_p_sum_le_alpha": true,
+  "mismatches": []
+}
