@@ -1,0 +1,14 @@
+{
+  "first": 21,
+  "last": 24,
+  "valid": 180,
+  "expected": 180,
+  "failed": 0,
+  "n_perm": 999,
+  "alpha": 0.05,
+  "stage": "main",
+  "master": 20261221,
+  "note": "Shard summary for rounds 21-24 only; not the study result.",
+  "SUM_rejects": 58,
+  "SIGNED_SUM_rejects": 66
+}
