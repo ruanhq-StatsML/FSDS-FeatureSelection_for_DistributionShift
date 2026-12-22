@@ -1,0 +1,20 @@
+{
+  "first": 259,
+  "last": 261,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "complete_reps": [
+    259,
+    260,
+    261
+  ],
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "note": "Shard summary for rounds 259-261 only. Not the study result."
+}
