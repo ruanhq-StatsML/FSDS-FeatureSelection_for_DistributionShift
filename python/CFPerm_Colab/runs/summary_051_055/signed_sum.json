@@ -1,0 +1,17 @@
+{
+  "first": 51,
+  "last": 55,
+  "valid": 225,
+  "expected": 225,
+  "failed": 0,
+  "n_perm": 999,
+  "alpha": 0.05,
+  "stage": "main",
+  "master": 20261221,
+  "SUM_rejections": 77,
+  "SUM_rate": 0.3422222222222222,
+  "SIGNED_SUM_rejections": 82,
+  "SIGNED_SUM_rate": 0.36444444444444446,
+  "stored_sum_mismatches": 0,
+  "note": "Shard summary for rounds 51-55 only. Not the study result."
+}
