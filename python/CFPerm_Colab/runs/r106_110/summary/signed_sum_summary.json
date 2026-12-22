@@ -1,0 +1,197 @@
+{
+  "first": 106,
+  "last": 108,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "note": "Shard summary is not the study result.",
+  "R_by_grid": [
+    {
+      "grid_id": 0,
+      "R": 3
+    },
+    {
+      "grid_id": 1,
+      "R": 3
+    },
+    {
+      "grid_id": 2,
+      "R": 3
+    },
+    {
+      "grid_id": 3,
+      "R": 3
+    },
+    {
+      "grid_id": 4,
+      "R": 3
+    },
+    {
+      "grid_id": 5,
+      "R": 3
+    },
+    {
+      "grid_id": 6,
+      "R": 3
+    },
+    {
+      "grid_id": 7,
+      "R": 3
+    },
+    {
+      "grid_id": 8,
+      "R": 3
+    },
+    {
+      "grid_id": 9,
+      "R": 3
+    },
+    {
+      "grid_id": 10,
+      "R": 3
+    },
+    {
+      "grid_id": 11,
+      "R": 3
+    },
+    {
+      "grid_id": 12,
+      "R": 3
+    },
+    {
+      "grid_id": 13,
+      "R": 3
+    },
+    {
+      "grid_id": 14,
+      "R": 3
+    },
+    {
+      "grid_id": 15,
+      "R": 3
+    },
+    {
+      "grid_id": 16,
+      "R": 3
+    },
+    {
+      "grid_id": 17,
+      "R": 3
+    },
+    {
+      "grid_id": 18,
+      "R": 3
+    },
+    {
+      "grid_id": 19,
+      "R": 3
+    },
+    {
+      "grid_id": 20,
+      "R": 3
+    },
+    {
+      "grid_id": 21,
+      "R": 3
+    },
+    {
+      "grid_id": 22,
+      "R": 3
+    },
+    {
+      "grid_id": 23,
+      "R": 3
+    },
+    {
+      "grid_id": 24,
+      "R": 3
+    },
+    {
+      "grid_id": 25,
+      "R": 3
+    },
+    {
+      "grid_id": 26,
+      "R": 3
+    },
+    {
+      "grid_id": 27,
+      "R": 3
+    },
+    {
+      "grid_id": 28,
+      "R": 3
+    },
+    {
+      "grid_id": 29,
+      "R": 3
+    },
+    {
+      "grid_id": 30,
+      "R": 3
+    },
+    {
+      "grid_id": 31,
+      "R": 3
+    },
+    {
+      "grid_id": 32,
+      "R": 3
+    },
+    {
+      "grid_id": 33,
+      "R": 3
+    },
+    {
+      "grid_id": 34,
+      "R": 3
+    },
+    {
+      "grid_id": 35,
+      "R": 3
+    },
+    {
+      "grid_id": 36,
+      "R": 3
+    },
+    {
+      "grid_id": 37,
+      "R": 3
+    },
+    {
+      "grid_id": 38,
+      "R": 3
+    },
+    {
+      "grid_id": 39,
+      "R": 3
+    },
+    {
+      "grid_id": 40,
+      "R": 3
+    },
+    {
+      "grid_id": 41,
+      "R": 3
+    },
+    {
+      "grid_id": 42,
+      "R": 3
+    },
+    {
+      "grid_id": 43,
+      "R": 3
+    },
+    {
+      "grid_id": 44,
+      "R": 3
+    }
+  ]
+}
