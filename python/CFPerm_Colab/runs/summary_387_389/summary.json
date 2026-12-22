@@ -1,0 +1,21 @@
+{
+  "first": 387,
+  "last": 389,
+  "valid": 135,
+  "expected": 135,
+  "failed": 0,
+  "complete_reps": [
+    387,
+    388,
+    389
+  ],
+  "tests": [
+    "SIGNED_SUM",
+    "SUM",
+    "MAX",
+    "SUMMAX",
+    "Q"
+  ],
+  "signed_sum_rule": "p=(1+sum(signed[1:]>=signed[0]))/len(signed) from scores[:, :20].sum(axis=1); reject at p<=0.05",
+  "note": "Shard summary for rounds 387-389 only; not the study result."
+}
