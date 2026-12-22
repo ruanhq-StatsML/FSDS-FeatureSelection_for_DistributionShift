@@ -2,13 +2,14 @@
   "first": 19,
   "last": 20,
   "expected": 90,
-  "valid": 82,
-  "remaining": 8,
+  "valid": 90,
+  "remaining": 0,
   "n_perm": 999,
   "workers": 4,
   "available_cpu": 4,
-  "status": "running",
+  "status": "complete",
   "complete_reps": [
-    19
+    19,
+    20
   ]
 }
