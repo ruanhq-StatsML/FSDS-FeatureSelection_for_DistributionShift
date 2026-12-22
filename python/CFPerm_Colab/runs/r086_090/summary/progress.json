@@ -1,0 +1,13 @@
+{
+  "first": 86,
+  "last": 88,
+  "valid": 135,
+  "expected": 135,
+  "complete_reps": [
+    86,
+    87,
+    88
+  ],
+  "complete_R": 3,
+  "pending": 0
+}
