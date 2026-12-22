@@ -1,0 +1,22 @@
+{
+  "first": 41,
+  "last": 44,
+  "valid": 180,
+  "expected": 180,
+  "failed": 0,
+  "n_perm": 999,
+  "alpha": 0.05,
+  "stage": "main",
+  "master": 20261221,
+  "tests": [
+    "SUM",
+    "SIGNED_SUM"
+  ],
+  "note": "Shard summary is not the study result.",
+  "complete_reps": [
+    41,
+    42,
+    43,
+    44
+  ]
+}
