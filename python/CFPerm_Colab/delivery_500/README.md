@@ -23,11 +23,11 @@ The four protocol tests are absolute SUM, MAX, calibrated SUM–MAX, and Q. `SIG
 
 ## Reproduce the tables and the PDF
 
-From this directory, with the package versions in `code/requirements.txt` plus matplotlib:
+From this directory, with the package versions in `code/requirements.txt` plus matplotlib, reportlab, and Pillow:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r code/requirements.txt matplotlib
+.venv/bin/pip install -r code/requirements.txt matplotlib reportlab pillow
 .venv/bin/python code/aggregate_ab.py --raw . --out tables --require-complete
 .venv/bin/python code/report_ab.py --tables tables --out results
 ```
