@@ -117,3 +117,17 @@
 23:18:37 done 200 ('hard', 'core', 3, 200, 'sin2', 5, 11) 12.45s elapsed 251s
 23:19:21 done 220 ('hard', 'core', 3, 30, 'mixed', 3, 5) 8.56s elapsed 295s
 23:20:14 done 240 ('hard', 'core', 3, 200, 'gated', 6, 10) 14.45s elapsed 348s
+23:21:23 done 260 ('hard', 'core', 24, 10, 'triple', 4, 1) 1.77s elapsed 418s
+23:21:30 done 280 ('hard', 'core', 24, 800, 'cos2', 4, 1) 1.55s elapsed 425s
+23:21:38 done 300 ('hard', 'core', 24, 800, 'sin1', 5, 8) 1.55s elapsed 433s
+23:21:47 done 320 ('hard', 'core', 24, 800, 'sin3', 3, 3) 1.58s elapsed 441s
+23:21:55 done 340 ('hard', 'core', 24, 30, 'gated', 6, 13) 1.81s elapsed 450s
+23:22:28 done 360 ('hard', 'core', 4, 200, 'interaction', 4, 13) 13.60s elapsed 483s
+23:23:51 done 380 ('hard', 'core', 4, 200, 'interaction', 5, 14) 25.99s elapsed 566s
+23:25:00 done 400 ('hard', 'core', 4, 30, 'interaction', 3, 9) 13.35s elapsed 635s
+23:26:32 done 420 ('hard', 'core', 4, 200, 'interaction', 6, 13) 24.18s elapsed 727s
+23:27:17 done 440 ('hard', 'core', 32, 10, 'quadratic', 4, 6) 1.97s elapsed 771s
+23:27:26 done 460 ('hard', 'core', 32, 30, 'mixed', 5, 3) 1.95s elapsed 781s
+23:27:36 done 480 ('hard', 'core', 32, 30, 'cos1', 3, 2) 2.00s elapsed 791s
+23:27:46 done 500 ('hard', 'core', 32, 30, 'sin1', 6, 3) 2.12s elapsed 800s
+23:29:31 done 520 ('hard', 'core', 5, 30, 'sin2', 4, 9) 21.68s elapsed 906s
