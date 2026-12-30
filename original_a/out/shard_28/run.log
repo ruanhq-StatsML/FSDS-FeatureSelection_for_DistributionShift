@@ -1,0 +1,27 @@
+23:41:42 start shard=28/32 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+23:41:42 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+23:41:46 done 1 ('hard', 'core', 1, 30, 'triple', 4, 2) 3.22s elapsed 4s
+23:41:46 done 2 ('hard', 'core', 1, 10, 'gated', 4, 0) 3.21s elapsed 4s
+23:41:46 done 3 ('hard', 'core', 1, 10, 'gated', 4, 11) 3.19s elapsed 4s
+23:41:46 done 4 ('hard', 'core', 1, 10, 'gated', 4, 14) 3.28s elapsed 4s
+23:41:48 done 5 ('hard', 'core', 1, 30, 'gated', 4, 7) 2.22s elapsed 6s
+23:41:56 done 20 ('hard', 'core', 1, 200, 'sin3', 5, 6) 3.13s elapsed 14s
+23:42:08 done 40 ('hard', 'core', 1, 10, 'cos2', 3, 6) 2.26s elapsed 26s
+23:42:25 done 60 ('hard', 'core', 1, 30, 'cos2', 6, 13) 3.63s elapsed 43s
+23:42:29 done 80 ('hard', 'core', 8, 30, 'H3', 5, 1) 0.98s elapsed 47s
+23:42:33 done 100 ('hard', 'core', 8, 10, 'sin1', 3, 2) 0.94s elapsed 52s
+23:42:38 done 120 ('hard', 'core', 8, 400, 'sin2', 6, 0) 0.88s elapsed 57s
+23:43:06 done 140 ('hard', 'core', 2, 30, 'cos2', 5, 0) 5.65s elapsed 84s
+23:43:35 done 160 ('hard', 'core', 2, 200, 'H3', 6, 10) 8.90s elapsed 113s
+23:43:56 done 180 ('hard', 'core', 16, 600, 'quadratic', 4, 11) 1.64s elapsed 134s
+23:44:05 done 200 ('hard', 'core', 16, 600, 'quadratic', 3, 1) 1.62s elapsed 143s
+23:44:12 done 220 ('hard', 'core', 16, 600, 'sin1', 6, 11) 1.28s elapsed 150s
+23:44:48 done 240 ('hard', 'core', 3, 30, 'cos2', 4, 13) 9.19s elapsed 187s
+23:45:45 done 260 ('hard', 'core', 3, 200, 'sin3', 3, 3) 8.90s elapsed 244s
+23:46:46 done 280 ('hard', 'core', 3, 30, 'mixed', 6, 7) 16.43s elapsed 305s
+23:47:08 done 300 ('hard', 'core', 24, 10, 'sin1', 4, 9) 1.73s elapsed 326s
+23:47:17 done 320 ('hard', 'core', 24, 10, 'sin2', 5, 7) 1.81s elapsed 335s
+23:47:25 done 340 ('hard', 'core', 24, 10, 'sin3', 6, 6) 1.76s elapsed 344s
+23:47:58 done 360 ('hard', 'core', 4, 200, 'cos3', 4, 14) 12.73s elapsed 376s
+23:49:27 done 380 ('hard', 'core', 4, 10, 'cos3', 5, 13) 17.47s elapsed 465s
+23:50:52 done 400 ('hard', 'core', 4, 30, 'mixed', 3, 11) 18.66s elapsed 550s
