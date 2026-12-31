@@ -9,3 +9,7 @@
 07:11:07 done 40 ('hard', 'core', 29, 800, 'sin1', 5, 10) 190.71s elapsed 1208s
 07:27:07 done 60 ('hard', 'core', 33, 10, 'cos1', 3, 5) 14.51s elapsed 2169s
 07:32:19 done 80 ('hard', 'core', 36, 10, 'interaction', 5, 12) 119.12s elapsed 2481s
+07:54:58 done 100 ('hard', 'core', 39, 1000, 'interaction', 5, 13) 455.97s elapsed 3840s
+07:58:08 done 120 ('hard', 'old', 2, 10, 'highly_complex', 0, 16) 4.00s elapsed 4029s
+07:58:37 done 140 ('hard', 'old', 3, 15, 'linear', 0, 22) 7.29s elapsed 4058s
+07:59:33 done 160 ('hard', 'old', 5, 10, 'nonlinear', 1, 23) 16.71s elapsed 4115s
