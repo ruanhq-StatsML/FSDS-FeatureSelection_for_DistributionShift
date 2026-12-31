@@ -1,0 +1,24 @@
+06:53:58 start shard=18/32 part=5/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:53:58 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+06:59:24 done 1 ('hard', 'core', 23, 600, 'triple', 4, 7) 324.15s elapsed 326s
+07:00:11 done 2 ('hard', 'core', 23, 30, 'gated', 4, 0) 371.37s elapsed 373s
+07:00:20 done 3 ('hard', 'core', 23, 10, 'sin3', 5, 7) 380.65s elapsed 382s
+07:00:20 done 4 ('hard', 'core', 23, 30, 'cos1', 5, 11) 343.09s elapsed 382s
+07:06:10 done 5 ('hard', 'core', 23, 10, 'cos3', 3, 2) 405.81s elapsed 732s
+07:12:29 done 20 ('hard', 'core', 25, 800, 'sin2', 5, 0) 12.17s elapsed 1111s
+07:15:56 done 40 ('hard', 'core', 27, 800, 'triple', 6, 4) 62.65s elapsed 1318s
+07:27:58 done 60 ('hard', 'core', 30, 30, 'sin3', 5, 1) 215.86s elapsed 2040s
+07:50:37 done 80 ('hard', 'core', 33, 10, 'sin3', 4, 3) 20.44s elapsed 3398s
+07:54:00 done 100 ('hard', 'core', 35, 1000, 'triple', 5, 3) 94.39s elapsed 3602s
+08:07:15 done 120 ('hard', 'core', 37, 1000, 'gated', 3, 3) 212.13s elapsed 4397s
+09:33:06 done 140 ('hard', 'old', 1, 20, 'highly_complex', 4, 4) 1.74s elapsed 9548s
+09:33:23 done 160 ('hard', 'old', 2, 25, 'nonlinear', 0, 0) 3.82s elapsed 9565s
+09:33:59 done 180 ('hard', 'old', 4, 5, 'linear', 5, 7) 9.52s elapsed 9601s
+09:35:00 done 200 ('hard', 'old', 5, 15, 'linear', 4, 26) 12.85s elapsed 9662s
+09:36:27 done 220 ('hard', 'old', 6, 5, 'highly_complex', 6, 12) 23.37s elapsed 9749s
+09:38:26 done 240 ('hard', 'old', 7, 15, 'highly_complex', 4, 3) 28.45s elapsed 9868s
+09:39:34 done 260 ('hard', 'old', 9, 15, 'linear', 4, 16) 5.32s elapsed 9936s
+09:40:26 done 280 ('hard', 'old', 10, 20, 'linear', 3, 3) 13.60s elapsed 9988s
+09:42:10 done 300 ('hard', 'old', 11, 20, 'highly_complex', 4, 10) 26.02s elapsed 10092s
+09:44:50 done 320 ('hard', 'old', 12, 15, 'linear', 3, 27) 41.96s elapsed 10252s
+13:45:17 done 340 ('hard', 'old', 14, 15, 'highly_complex', 6, 4) 89.15s elapsed 24679s
