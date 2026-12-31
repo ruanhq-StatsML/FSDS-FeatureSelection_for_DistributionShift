@@ -1,0 +1,23 @@
+05:40:30 start shard=9/32 part=3/4 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+05:40:30 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+05:44:14 done 1 ('hard', 'core', 21, 600, 'quadratic', 5, 6) 221.24s elapsed 224s
+05:44:25 done 2 ('hard', 'core', 21, 600, 'sin1', 5, 9) 232.92s elapsed 235s
+05:44:25 done 3 ('hard', 'core', 21, 600, 'sin2', 5, 4) 228.94s elapsed 235s
+05:45:23 done 4 ('hard', 'core', 21, 600, 'quadratic', 3, 8) 290.86s elapsed 293s
+05:49:03 done 5 ('hard', 'core', 21, 30, 'quadratic', 3, 10) 289.05s elapsed 513s
+06:03:24 done 20 ('hard', 'core', 22, 30, 'interaction', 3, 6) 396.19s elapsed 1374s
+06:29:31 done 40 ('hard', 'core', 23, 10, 'mixed', 6, 9) 284.51s elapsed 2941s
+06:31:01 done 60 ('hard', 'core', 26, 800, 'sin1', 5, 3) 31.83s elapsed 3031s
+06:35:50 done 80 ('hard', 'core', 27, 10, 'mixed', 5, 8) 66.32s elapsed 3320s
+06:45:35 done 100 ('hard', 'core', 28, 800, 'triple', 6, 8) 179.28s elapsed 3905s
+06:50:12 start shard=9/32 part=3/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:50:12 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+06:55:27 done 1 ('hard', 'core', 29, 30, 'H3', 4, 3) 311.93s elapsed 316s
+06:55:29 done 2 ('hard', 'core', 29, 30, 'H3', 4, 5) 313.56s elapsed 317s
+06:55:29 done 3 ('hard', 'core', 29, 10, 'cos1', 4, 3) 308.26s elapsed 317s
+06:55:29 done 4 ('hard', 'core', 29, 10, 'mixed', 5, 11) 311.42s elapsed 317s
+07:00:24 done 5 ('hard', 'core', 29, 30, 'triple', 3, 14) 300.30s elapsed 612s
+07:15:45 done 20 ('hard', 'core', 31, 800, 'sin1', 4, 6) 292.51s elapsed 1534s
+07:52:26 done 40 ('hard', 'core', 34, 10, 'sin3', 3, 11) 52.00s elapsed 3734s
+08:03:14 done 60 ('hard', 'core', 36, 10, 'cos2', 6, 3) 124.78s elapsed 4383s
+09:06:08 done 80 ('hard', 'core', 38, 10, 'cos1', 6, 10) 248.71s elapsed 8156s
