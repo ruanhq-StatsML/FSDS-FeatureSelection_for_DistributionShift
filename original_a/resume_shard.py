@@ -32,6 +32,12 @@ def shard_of(key, nshards):
     return int(hashlib.sha256(raw).hexdigest(), 16) % nshards
 
 
+def part_of(key, parts):
+    """Split one shard across machines. Salted so the part is independent of the shard."""
+    raw = b"part|" + json.dumps(key, separators=(",", ":"), ensure_ascii=True).encode()
+    return int(hashlib.sha256(raw).hexdigest(), 16) % parts
+
+
 def connect(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=120)
@@ -72,7 +78,23 @@ def tree_tasks():
     base.close()
 
 
-def hard_tasks(mode):
+def core_sparse_keep(cell, r):
+    """A thinner core grid: all widths, all 12 mechanisms, 15 seeds.
+    Keep k in {10, 30, 0.4p} and SNR 0.01, 0.1, 1, 10.
+    """
+    import hard_run as H
+    b, k, name, h = cell
+    p = H.L.BATCHES[b][0]
+    if r >= 15:
+        return False
+    if h not in (3, 4, 5, 6):
+        return False
+    if k not in (10, 30, p * 2 // 5):
+        return False
+    return True
+
+
+def hard_tasks(mode, core_sparse=False):
     import hard_run as H
     base = sqlite3.connect(f"file:{HARD / 'hard.sqlite'}?mode=ro", uri=True)
     cells = H.original() if mode == "old" else H.plan()
@@ -80,8 +102,11 @@ def hard_tasks(mode):
         done = {r for r, in base.execute(
             "SELECT r FROM runs WHERE mode=? AND b=? AND k=? AND name=? AND h=?", (mode, *cell))}
         for r in range(30):
-            if r not in done:
-                yield ("hard", mode, *cell, r)
+            if r in done:
+                continue
+            if mode == "core" and core_sparse and not core_sparse_keep(cell, r):
+                continue
+            yield ("hard", mode, *cell, r)
     base.close()
 
 
@@ -313,12 +338,12 @@ def already_written(task, out):
     return False
 
 
-def iter_tasks(shard, nshards, queues):
+def iter_tasks(shard, nshards, queues, core_sparse=False, part=0, parts=1):
     setup_paths()
     hard_modes, large_modes = runnable_slow_modes()
     builders = []
     if "core" in queues:
-        builders.append(lambda: hard_tasks("core"))
+        builders.append(lambda: hard_tasks("core", core_sparse=core_sparse))
     if "old" in queues:
         builders.append(lambda: hard_tasks("old"))
     if "ratio" in queues:
@@ -338,7 +363,7 @@ def iter_tasks(shard, nshards, queues):
         builders.append(bmatch_tasks)
     for build in builders:
         for task in build():
-            if shard_of(task, nshards) == shard:
+            if shard_of(task, nshards) == shard and part_of(task, parts) == part:
                 yield task
 
 
@@ -346,11 +371,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shard", type=int, required=True)
     ap.add_argument("--nshards", type=int, default=24)
+    ap.add_argument("--part", type=int, default=0)
+    ap.add_argument("--parts", type=int, default=1)
     ap.add_argument("--jobs", type=int, default=max(1, os.cpu_count() or 1))
     ap.add_argument("--queues", default="core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch")
+    ap.add_argument("--core-sparse", action="store_true")
     ap.add_argument("--out", default="")
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
+    if args.parts < 1 or not 0 <= args.part < args.parts:
+        raise SystemExit("part must satisfy 0 <= part < parts")
     out = Path(args.out) if args.out else ROOT / "out" / f"shard_{args.shard:02d}"
     out.mkdir(parents=True, exist_ok=True)
     queues = [q.strip() for q in args.queues.split(",") if q.strip()]
@@ -366,11 +396,11 @@ def main():
             fh.write(line + "\n")
             fh.flush()
 
-        emit(f"start shard={args.shard}/{args.nshards} jobs={args.jobs} queues={','.join(queues)}")
+        emit(f"start shard={args.shard}/{args.nshards} part={args.part}/{args.parts} jobs={args.jobs} queues={','.join(queues)} core_sparse={args.core_sparse}")
         hard_modes, large_modes = runnable_slow_modes()
         emit(f"hardslow={hard_modes} largeslow={large_modes}")
         inflight = []
-        for task in iter_tasks(args.shard, args.nshards, queues):
+        for task in iter_tasks(args.shard, args.nshards, queues, core_sparse=args.core_sparse, part=args.part, parts=args.parts):
             if already_written(task, out):
                 continue
             inflight.append(pool.apply_async(worker, (task, out)))
