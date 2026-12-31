@@ -6,3 +6,6 @@
 06:54:22 done 4 ('hard', 'core', 36, 1000, 'cos2', 4, 0) 116.88s elapsed 118s
 06:55:41 done 5 ('hard', 'core', 36, 10, 'quadratic', 5, 1) 120.01s elapsed 198s
 07:04:39 done 20 ('hard', 'core', 37, 30, 'sin3', 6, 5) 200.51s elapsed 735s
+07:54:04 done 40 ('hard', 'old', 1, 20, 'highly_complex', 6, 0) 2.63s elapsed 3701s
+07:54:23 done 60 ('hard', 'old', 3, 5, 'nonlinear', 1, 10) 6.40s elapsed 3720s
+07:55:14 done 80 ('hard', 'old', 5, 20, 'linear', 6, 7) 10.56s elapsed 3771s
