@@ -1,0 +1,38 @@
+05:41:09 start shard=21/32 part=3/4 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+05:41:09 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+05:47:37 done 1 ('hard', 'core', 23, 600, 'quadratic', 5, 13) 386.24s elapsed 389s
+05:47:37 done 2 ('hard', 'core', 23, 600, 'cos3', 6, 0) 377.02s elapsed 389s
+05:47:44 done 3 ('hard', 'core', 23, 600, 'quadratic', 6, 12) 392.93s elapsed 395s
+05:47:55 done 4 ('hard', 'core', 23, 30, 'quadratic', 6, 3) 404.30s elapsed 407s
+05:53:25 done 5 ('hard', 'core', 23, 30, 'sin2', 6, 0) 357.01s elapsed 736s
+05:54:32 done 20 ('hard', 'core', 25, 30, 'cos2', 5, 8) 13.28s elapsed 803s
+05:57:02 done 40 ('hard', 'core', 26, 10, 'cos1', 6, 8) 34.50s elapsed 953s
+06:03:37 done 60 ('hard', 'core', 28, 10, 'cos1', 5, 9) 104.56s elapsed 1349s
+06:17:06 done 80 ('hard', 'core', 30, 30, 'interaction', 4, 5) 223.36s elapsed 2157s
+06:36:58 done 100 ('hard', 'core', 31, 800, 'sin1', 4, 3) 289.60s elapsed 3349s
+06:53:42 start shard=21/32 part=3/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:53:42 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+07:02:29 done 1 ('hard', 'core', 31, 10, 'gated', 6, 13) 523.93s elapsed 527s
+07:02:29 done 2 ('hard', 'core', 31, 10, 'sin1', 6, 14) 508.99s elapsed 527s
+07:02:29 done 3 ('hard', 'core', 31, 30, 'sin2', 6, 5) 502.79s elapsed 527s
+07:02:29 done 4 ('hard', 'core', 33, 1000, 'triple', 4, 3) 26.72s elapsed 527s
+07:02:29 done 5 ('hard', 'core', 33, 1000, 'sin3', 4, 11) 25.56s elapsed 527s
+07:04:54 done 20 ('hard', 'core', 34, 30, 'cos3', 3, 3) 60.20s elapsed 672s
+07:43:19 start shard=21/32 part=3/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+07:43:19 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+07:44:52 done 1 ('hard', 'core', 35, 30, 'cos2', 5, 11) 89.91s elapsed 93s
+07:44:53 done 2 ('hard', 'core', 35, 30, 'cos1', 3, 8) 91.27s elapsed 94s
+07:44:59 done 3 ('hard', 'core', 35, 1000, 'triple', 6, 4) 96.72s elapsed 99s
+07:46:14 done 4 ('hard', 'core', 36, 30, 'mixed', 4, 0) 171.92s elapsed 175s
+07:47:59 done 5 ('hard', 'core', 36, 10, 'quadratic', 4, 2) 187.08s elapsed 280s
+08:00:24 done 20 ('hard', 'core', 37, 1000, 'interaction', 5, 3) 233.75s elapsed 1025s
+09:38:01 done 40 ('hard', 'core', 39, 10, 'cos3', 3, 5) 332.56s elapsed 6882s
+09:39:49 done 60 ('hard', 'old', 2, 15, 'nonlinear', 6, 0) 4.68s elapsed 6990s
+09:40:15 done 80 ('hard', 'old', 3, 30, 'linear', 4, 20) 5.87s elapsed 7016s
+09:41:08 done 100 ('hard', 'old', 4, 30, 'highly_complex', 2, 21) 9.66s elapsed 7069s
+09:42:45 done 120 ('hard', 'old', 6, 20, 'nonlinear', 2, 12) 18.99s elapsed 7166s
+09:44:20 done 140 ('hard', 'old', 8, 10, 'highly_complex', 1, 5) 0.81s elapsed 7261s
+09:44:32 done 160 ('hard', 'old', 9, 20, 'linear', 2, 12) 5.43s elapsed 7273s
+09:45:39 done 180 ('hard', 'old', 10, 25, 'linear', 0, 25) 13.54s elapsed 7340s
+10:00:51 done 200 ('hard', 'old', 12, 10, 'nonlinear', 2, 22) 40.68s elapsed 8252s
+10:04:52 done 220 ('hard', 'old', 13, 15, 'linear', 5, 15) 60.98s elapsed 8493s
