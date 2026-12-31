@@ -8,3 +8,4 @@
 07:08:20 done 20 ('hard', 'core', 26, 800, 'triple', 3, 3) 31.23s elapsed 628s
 07:14:59 done 40 ('hard', 'core', 28, 800, 'cos2', 6, 6) 94.70s elapsed 1026s
 07:56:54 done 60 ('hard', 'core', 30, 800, 'triple', 3, 10) 215.21s elapsed 3541s
+08:14:44 done 80 ('hard', 'core', 33, 30, 'gated', 6, 2) 16.19s elapsed 4611s
