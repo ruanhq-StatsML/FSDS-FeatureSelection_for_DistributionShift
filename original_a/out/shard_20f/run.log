@@ -44,3 +44,4 @@ TypeError: __cinit__() takes exactly 4 positional arguments (3 given)
 07:07:05 done 5 ('hard', 'core', 23, 30, 'H3', 5, 9) 446.99s elapsed 807s
 07:44:34 done 20 ('hard', 'core', 26, 10, 'interaction', 5, 5) 1782.75s elapsed 3056s
 07:53:11 done 40 ('hard', 'core', 28, 10, 'sin2', 3, 5) 174.53s elapsed 3574s
+08:16:34 done 60 ('hard', 'core', 31, 10, 'cos2', 4, 5) 333.98s elapsed 4977s
