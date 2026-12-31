@@ -51,3 +51,4 @@ OSError: /agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wid
 06:58:42 done 5 ('hard', 'core', 25, 30, 'mixed', 4, 3) 12.90s elapsed 347s
 06:59:43 done 20 ('hard', 'core', 26, 30, 'gated', 5, 13) 35.43s elapsed 408s
 07:04:14 done 40 ('hard', 'core', 27, 10, 'cos2', 6, 7) 66.89s elapsed 679s
+07:50:23 done 60 ('hard', 'core', 29, 10, 'sin3', 3, 4) 164.36s elapsed 3448s
