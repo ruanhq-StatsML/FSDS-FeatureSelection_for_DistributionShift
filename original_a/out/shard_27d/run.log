@@ -5,3 +5,4 @@
 05:44:31 done 3 ('hard', 'core', 21, 10, 'interaction', 4, 13) 183.24s elapsed 185s
 05:44:31 done 4 ('hard', 'core', 21, 600, 'mixed', 4, 8) 155.57s elapsed 185s
 05:45:45 done 5 ('hard', 'core', 21, 30, 'sin1', 4, 6) 172.46s elapsed 258s
+05:55:36 done 20 ('hard', 'core', 22, 600, 'triple', 4, 0) 211.14s elapsed 849s
