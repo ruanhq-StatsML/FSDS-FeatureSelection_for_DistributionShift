@@ -1,0 +1,30 @@
+05:40:48 start shard=24/32 part=2/4 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+05:40:48 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+05:45:52 done 1 ('hard', 'core', 21, 10, 'sin1', 3, 3) 299.42s elapsed 304s
+05:45:52 done 2 ('hard', 'core', 21, 10, 'sin1', 3, 8) 299.05s elapsed 304s
+05:45:54 done 3 ('hard', 'core', 21, 30, 'sin1', 3, 2) 301.65s elapsed 306s
+05:45:54 done 4 ('hard', 'core', 21, 600, 'cos2', 3, 10) 286.87s elapsed 306s
+05:49:19 done 5 ('hard', 'core', 21, 600, 'triple', 6, 0) 220.01s elapsed 511s
+06:00:52 done 20 ('hard', 'core', 22, 600, 'interaction', 5, 1) 201.84s elapsed 1204s
+06:22:21 done 40 ('hard', 'core', 23, 10, 'quadratic', 5, 9) 325.66s elapsed 2493s
+06:33:51 done 60 ('hard', 'core', 25, 10, 'interaction', 5, 12) 12.69s elapsed 3184s
+06:35:59 done 80 ('hard', 'core', 26, 800, 'gated', 5, 0) 34.95s elapsed 3311s
+06:39:13 done 100 ('hard', 'core', 27, 10, 'sin3', 4, 6) 62.99s elapsed 3506s
+06:48:44 done 120 ('hard', 'core', 28, 30, 'interaction', 5, 7) 198.67s elapsed 4076s
+06:55:35 start shard=24/32 part=2/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:55:35 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+06:58:49 done 1 ('hard', 'core', 28, 10, 'sin1', 6, 6) 191.29s elapsed 194s
+06:58:49 done 2 ('hard', 'core', 28, 10, 'sin1', 6, 10) 190.40s elapsed 194s
+07:00:40 done 3 ('hard', 'core', 29, 30, 'quadratic', 4, 6) 302.10s elapsed 305s
+07:00:40 done 4 ('hard', 'core', 29, 800, 'sin1', 4, 14) 286.34s elapsed 305s
+07:03:59 done 5 ('hard', 'core', 29, 30, 'sin3', 5, 12) 311.23s elapsed 504s
+07:50:35 done 20 ('hard', 'core', 31, 800, 'H3', 5, 10) 2145.56s elapsed 3300s
+07:56:59 done 40 ('hard', 'core', 34, 10, 'cos3', 3, 9) 49.84s elapsed 3684s
+08:04:15 done 60 ('hard', 'core', 36, 1000, 'gated', 3, 10) 117.38s elapsed 4120s
+09:17:28 done 80 ('hard', 'core', 39, 30, 'triple', 4, 0) 335.10s elapsed 8513s
+09:33:17 done 100 ('hard', 'old', 2, 15, 'nonlinear', 5, 8) 3.70s elapsed 9462s
+09:33:56 done 120 ('hard', 'old', 4, 15, 'linear', 0, 11) 9.61s elapsed 9501s
+09:35:04 done 140 ('hard', 'old', 5, 25, 'linear', 1, 22) 13.55s elapsed 9569s
+09:36:59 done 160 ('hard', 'old', 7, 15, 'linear', 1, 24) 28.41s elapsed 9683s
+09:38:16 done 180 ('hard', 'old', 8, 15, 'nonlinear', 0, 26) 0.83s elapsed 9761s
+09:38:38 done 200 ('hard', 'old', 9, 25, 'nonlinear', 3, 2) 5.47s elapsed 9783s
