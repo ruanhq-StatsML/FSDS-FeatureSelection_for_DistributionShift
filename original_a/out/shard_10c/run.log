@@ -1,0 +1,43 @@
+05:39:24 start shard=10/32 part=2/4 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+05:39:24 hardslow=['shadow', 'boruta', 'datafix', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'loco']
+05:39:30 ERROR multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/resume_shard.py", line 200, in worker
+    raw = H.pack(H.assess(cell, r, mode))
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/night/hard/hard_run.py", line 110, in assess
+    rec['full']=evalfs(X,S,tie,seed,None)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/night/hard/hard_run.py", line 86, in evalfs
+    scores.update(L.hs(Y));hssec=time.process_time()-t
+                  ^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/scoring.py", line 21, in hs
+    fn=ct.CDLL(str(lib)).hscore
+       ^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: /agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/hs.so: invalid ELF header
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/resume_shard.py", line 410, in main
+    finished, sec = item.get()
+                    ^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+OSError: /agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/hs.so: invalid ELF header
+
+05:39:51 start shard=10/32 part=2/4 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+05:39:51 hardslow=['shadow', 'boruta', 'datafix', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'loco']
+05:40:55 done 1 ('hard', 'core', 19, 10, 'triple', 6, 9) 62.54s elapsed 64s
+05:40:55 done 2 ('hard', 'core', 19, 30, 'gated', 6, 13) 54.97s elapsed 64s
+05:40:55 done 3 ('hard', 'core', 19, 10, 'quadratic', 6, 6) 59.14s elapsed 64s
+05:40:55 done 4 ('hard', 'core', 19, 10, 'cos1', 6, 13) 57.90s elapsed 64s
+05:41:44 done 5 ('hard', 'core', 19, 10, 'cos2', 6, 14) 56.33s elapsed 113s
