@@ -1,0 +1,39 @@
+06:52:54 start shard=20/32 part=5/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:52:54 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+06:52:57 ERROR multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/resume_shard.py", line 200, in worker
+    raw = H.pack(H.assess(cell, r, mode))
+                 ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/night/hard/hard_run.py", line 110, in assess
+    rec['full']=evalfs(X,S,tie,seed,None)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/night/hard/hard_run.py", line 84, in evalfs
+    _,info,scores=L.forest(Y,f if len(f)>0 else np.array([0]),seed,(150,))[0]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/scoring.py", line 63, in forest
+    fit=fast(X,seed,max(trees))
+        ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wide/fastforest.py", line 26, in fast
+    tr=_tree.Tree(p,K,1)
+       ^^^^^^^^^^^^^^^^^
+  File "sklearn/tree/_tree.pyx", line 821, in sklearn.tree._tree.Tree.__cinit__
+TypeError: __cinit__() takes exactly 4 positional arguments (3 given)
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/resume_shard.py", line 410, in main
+    finished, sec = item.get()
+                    ^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+TypeError: __cinit__() takes exactly 4 positional arguments (3 given)
+
+06:53:37 start shard=20/32 part=5/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:53:38 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
