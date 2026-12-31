@@ -207,3 +207,4 @@
 03:44:47 done 1240 ('hard', 'core', 20, 10, 'H3', 5, 11) 111.45s elapsed 14673s
 03:52:43 done 1260 ('hard', 'core', 20, 10, 'H3', 3, 9) 113.55s elapsed 15149s
 04:05:26 done 1280 ('hard', 'core', 20, 30, 'quadratic', 6, 0) 88.26s elapsed 15912s
+04:16:08 done 1300 ('hard', 'core', 21, 30, 'interaction', 4, 5) 170.58s elapsed 16553s
