@@ -1,0 +1,28 @@
+07:00:05 start shard=12/32 part=7/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+07:00:05 hardslow=['shadow', 'boruta', 'datafix', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'loco']
+07:03:02 done 1 ('hard', 'core', 21, 10, 'sin1', 4, 2) 176.29s elapsed 178s
+07:03:02 done 2 ('hard', 'core', 21, 30, 'cos2', 4, 4) 176.21s elapsed 178s
+07:03:02 done 3 ('hard', 'core', 21, 600, 'mixed', 3, 3) 169.10s elapsed 178s
+07:03:02 done 4 ('hard', 'core', 21, 600, 'triple', 6, 5) 131.41s elapsed 178s
+07:04:39 done 5 ('hard', 'core', 21, 10, 'cos2', 6, 7) 141.67s elapsed 274s
+07:20:00 done 20 ('hard', 'core', 25, 800, 'sin3', 4, 11) 11.63s elapsed 1195s
+07:22:14 done 40 ('hard', 'core', 27, 800, 'sin2', 4, 11) 58.01s elapsed 1329s
+07:31:17 done 60 ('hard', 'core', 29, 800, 'cos3', 3, 0) 144.92s elapsed 1872s
+07:48:19 done 80 ('hard', 'core', 33, 10, 'cos3', 5, 0) 14.58s elapsed 2895s
+07:52:05 done 100 ('hard', 'core', 35, 30, 'sin3', 3, 5) 72.60s elapsed 3120s
+08:06:27 done 120 ('hard', 'core', 38, 30, 'cos1', 5, 5) 253.20s elapsed 3982s
+08:20:16 done 140 ('hard', 'old', 2, 15, 'highly_complex', 3, 5) 3.72s elapsed 4811s
+08:20:47 done 160 ('hard', 'old', 3, 20, 'highly_complex', 1, 17) 6.48s elapsed 4843s
+08:21:38 done 180 ('hard', 'old', 5, 5, 'linear', 1, 24) 13.13s elapsed 4893s
+08:22:58 done 200 ('hard', 'old', 6, 20, 'linear', 3, 20) 17.36s elapsed 4973s
+08:24:44 done 220 ('hard', 'old', 7, 25, 'nonlinear', 4, 7) 24.44s elapsed 5079s
+09:30:02 done 240 ('hard', 'old', 9, 10, 'highly_complex', 1, 14) 3881.19s elapsed 8998s
+09:31:00 done 260 ('hard', 'old', 10, 25, 'linear', 6, 22) 11.53s elapsed 9055s
+09:33:23 done 280 ('hard', 'old', 12, 10, 'nonlinear', 5, 25) 41.09s elapsed 9198s
+09:37:02 done 300 ('hard', 'old', 13, 5, 'linear', 3, 16) 59.51s elapsed 9418s
+09:42:50 done 320 ('hard', 'old', 14, 15, 'highly_complex', 5, 13) 87.96s elapsed 9765s
+10:05:24 done 340 ('hard', 'old', 15, 30, 'highly_complex', 6, 27) 134.08s elapsed 11119s
+10:05:53 done 360 ('hard', 'old', 17, 10, 'highly_complex', 3, 28) 12.58s elapsed 11148s
+10:07:32 done 380 ('hard', 'old', 18, 5, 'highly_complex', 6, 19) 29.88s elapsed 11247s
+10:11:48 done 400 ('hard', 'old', 19, 20, 'nonlinear', 4, 26) 64.06s elapsed 11503s
+13:44:49 done 420 ('hard', 'old', 20, 25, 'nonlinear', 2, 16) 104.93s elapsed 24284s
