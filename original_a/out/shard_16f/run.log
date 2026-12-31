@@ -1,2 +1,7 @@
 06:52:21 start shard=16/32 part=5/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
 06:52:21 hardslow=['shadow', 'boruta', 'datafix', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'loco']
+06:54:19 done 1 ('hard', 'core', 20, 10, 'mixed', 5, 6) 117.07s elapsed 118s
+06:54:19 done 2 ('hard', 'core', 20, 600, 'cos1', 5, 9) 86.04s elapsed 118s
+06:54:19 done 3 ('hard', 'core', 20, 600, 'mixed', 3, 14) 114.45s elapsed 118s
+06:54:21 done 4 ('hard', 'core', 20, 30, 'quadratic', 3, 9) 118.80s elapsed 120s
+06:55:20 done 5 ('hard', 'core', 20, 30, 'H3', 6, 10) 92.29s elapsed 180s
