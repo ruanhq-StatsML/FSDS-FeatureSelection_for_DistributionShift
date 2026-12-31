@@ -69,3 +69,5 @@
 02:57:39 done 1240 ('hard', 'core', 17, 600, 'cos3', 6, 3) 9.74s elapsed 11757s
 02:59:19 done 1260 ('hard', 'core', 18, 10, 'cos1', 4, 4) 36.06s elapsed 11858s
 03:02:17 done 1280 ('hard', 'core', 18, 30, 'cos3', 3, 11) 35.77s elapsed 12035s
+03:04:50 done 1300 ('hard', 'core', 18, 30, 'cos3', 6, 5) 28.25s elapsed 12188s
+03:09:12 done 1320 ('hard', 'core', 19, 10, 'mixed', 4, 8) 70.48s elapsed 12450s
