@@ -57,3 +57,4 @@
 01:15:38 done 1000 ('hard', 'core', 13, 30, 'sin3', 5, 7) 77.61s elapsed 5636s
 01:22:23 done 1020 ('hard', 'core', 13, 30, 'cos1', 3, 1) 77.59s elapsed 6041s
 01:33:46 done 1040 ('hard', 'core', 13, 400, 'sin2', 6, 1) 364.85s elapsed 6724s
+01:42:37 done 1060 ('hard', 'core', 14, 400, 'sin1', 4, 7) 102.11s elapsed 7255s
