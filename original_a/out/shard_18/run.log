@@ -249,3 +249,7 @@
 07:51:31 done 80 ('hard', 'old', 5, 10, 'nonlinear', 5, 11) 14.35s elapsed 3633s
 07:52:51 done 100 ('hard', 'old', 6, 5, 'nonlinear', 5, 5) 18.52s elapsed 3714s
 07:54:55 done 120 ('hard', 'old', 7, 15, 'nonlinear', 3, 24) 28.72s elapsed 3837s
+07:56:11 done 140 ('hard', 'old', 8, 20, 'linear', 0, 1) 0.84s elapsed 3913s
+07:56:33 done 160 ('hard', 'old', 9, 30, 'nonlinear', 1, 14) 5.38s elapsed 3936s
+07:58:07 done 180 ('hard', 'old', 11, 20, 'linear', 0, 24) 25.42s elapsed 4029s
+08:01:43 done 200 ('hard', 'old', 12, 25, 'highly_complex', 6, 20) 48.77s elapsed 4245s
