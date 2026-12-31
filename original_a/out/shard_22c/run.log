@@ -44,3 +44,5 @@ OSError: /tmp/fsds-orig-22c/original_a/wide/hs.so: file too short
 05:46:01 done 5 ('hard', 'core', 20, 30, 'cos2', 3, 2) 112.58s elapsed 219s
 05:54:09 done 20 ('hard', 'core', 21, 30, 'gated', 3, 2) 166.92s elapsed 707s
 06:49:01 done 40 ('hard', 'core', 22, 10, 'sin3', 3, 13) 234.97s elapsed 3999s
+06:53:23 start shard=22/32 part=2/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:53:23 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
