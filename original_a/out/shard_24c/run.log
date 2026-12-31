@@ -7,3 +7,5 @@
 05:49:19 done 5 ('hard', 'core', 21, 600, 'triple', 6, 0) 220.01s elapsed 511s
 06:00:52 done 20 ('hard', 'core', 22, 600, 'interaction', 5, 1) 201.84s elapsed 1204s
 06:22:21 done 40 ('hard', 'core', 23, 10, 'quadratic', 5, 9) 325.66s elapsed 2493s
+06:33:51 done 60 ('hard', 'core', 25, 10, 'interaction', 5, 12) 12.69s elapsed 3184s
+06:35:59 done 80 ('hard', 'core', 26, 800, 'gated', 5, 0) 34.95s elapsed 3311s
