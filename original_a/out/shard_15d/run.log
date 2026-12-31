@@ -7,3 +7,11 @@
 05:47:32 done 5 ('hard', 'core', 22, 10, 'quadratic', 6, 4) 202.87s elapsed 413s
 06:45:05 done 20 ('hard', 'core', 23, 10, 'gated', 6, 9) 2626.76s elapsed 3866s
 06:50:00 done 40 ('hard', 'core', 26, 10, 'gated', 4, 7) 33.24s elapsed 4161s
+06:50:54 start shard=15/32 part=3/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:50:54 hardslow=['shadow', 'boruta', 'datafix', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'loco']
+06:51:32 done 1 ('hard', 'core', 26, 30, 'H3', 5, 3) 35.96s elapsed 38s
+06:51:32 done 2 ('hard', 'core', 26, 800, 'cos1', 5, 3) 31.90s elapsed 38s
+06:51:32 done 3 ('hard', 'core', 26, 800, 'H3', 3, 3) 33.91s elapsed 38s
+06:51:32 done 4 ('hard', 'core', 26, 10, 'cos3', 3, 13) 34.81s elapsed 38s
+06:52:01 done 5 ('hard', 'core', 26, 10, 'mixed', 3, 9) 33.43s elapsed 67s
+06:57:17 done 20 ('hard', 'core', 28, 800, 'cos1', 6, 3) 97.49s elapsed 383s
