@@ -10,3 +10,6 @@
 07:53:44 done 60 ('hard', 'core', 33, 30, 'mixed', 5, 10) 14.88s elapsed 3035s
 07:58:18 done 80 ('hard', 'core', 35, 10, 'interaction', 6, 1) 75.64s elapsed 3309s
 09:08:20 done 100 ('hard', 'core', 38, 1000, 'H3', 4, 5) 3568.57s elapsed 7511s
+09:37:17 done 120 ('hard', 'old', 1, 5, 'highly_complex', 1, 21) 1.78s elapsed 9248s
+09:37:40 done 140 ('hard', 'old', 3, 10, 'nonlinear', 2, 14) 6.34s elapsed 9270s
+09:38:32 done 160 ('hard', 'old', 5, 10, 'highly_complex', 6, 9) 17.43s elapsed 9323s
