@@ -6,3 +6,4 @@
 05:48:13 done 4 ('hard', 'core', 22, 10, 'triple', 4, 9) 411.03s elapsed 415s
 05:51:30 done 5 ('hard', 'core', 22, 10, 'triple', 4, 11) 391.83s elapsed 612s
 06:43:39 done 20 ('hard', 'core', 22, 30, 'sin1', 6, 3) 2536.10s elapsed 3741s
+06:48:24 start shard=0/32 part=3/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
