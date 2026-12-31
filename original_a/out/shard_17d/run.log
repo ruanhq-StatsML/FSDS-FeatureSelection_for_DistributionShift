@@ -5,3 +5,5 @@
 05:46:07 done 3 ('hard', 'core', 23, 30, 'gated', 3, 12) 334.76s elapsed 336s
 05:46:07 done 4 ('hard', 'core', 23, 30, 'cos3', 3, 10) 332.95s elapsed 336s
 05:51:03 done 5 ('hard', 'core', 23, 600, 'interaction', 3, 12) 318.15s elapsed 632s
+06:45:23 done 20 ('hard', 'core', 25, 800, 'mixed', 3, 6) 12.12s elapsed 3892s
+06:47:06 done 40 ('hard', 'core', 26, 30, 'triple', 5, 3) 33.46s elapsed 3995s
