@@ -99,3 +99,4 @@
 06:12:59 done 40 ('hard', 'core', 25, 800, 'cos1', 3, 9) 11.94s elapsed 2241s
 06:15:23 done 60 ('hard', 'core', 26, 10, 'cos2', 6, 5) 32.49s elapsed 2385s
 06:22:37 done 80 ('hard', 'core', 28, 800, 'gated', 3, 7) 102.87s elapsed 2819s
+06:33:50 done 100 ('hard', 'core', 29, 30, 'quadratic', 3, 12) 156.81s elapsed 3492s
