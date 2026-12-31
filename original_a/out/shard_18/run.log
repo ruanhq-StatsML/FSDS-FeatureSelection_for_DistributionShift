@@ -257,3 +257,4 @@
 08:17:28 done 240 ('hard', 'old', 16, 10, 'highly_complex', 4, 9) 1.86s elapsed 5190s
 08:18:07 done 260 ('hard', 'old', 17, 30, 'nonlinear', 4, 20) 12.60s elapsed 5229s
 10:04:03 done 280 ('hard', 'old', 19, 15, 'linear', 0, 0) 6207.64s elapsed 11586s
+10:11:12 done 300 ('hard', 'old', 20, 25, 'highly_complex', 0, 24) 106.08s elapsed 12014s
