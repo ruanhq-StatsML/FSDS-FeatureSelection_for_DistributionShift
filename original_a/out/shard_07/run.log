@@ -186,3 +186,4 @@
 03:03:13 done 940 ('hard', 'core', 14, 400, 'interaction', 3, 0) 91.87s elapsed 12176s
 03:50:39 done 960 ('hard', 'core', 14, 400, 'mixed', 6, 0) 2453.33s elapsed 15021s
 04:00:45 done 980 ('hard', 'core', 15, 30, 'interaction', 4, 7) 138.34s elapsed 15627s
+04:53:22 done 1000 ('hard', 'core', 15, 400, 'mixed', 5, 9) 171.40s elapsed 18784s
