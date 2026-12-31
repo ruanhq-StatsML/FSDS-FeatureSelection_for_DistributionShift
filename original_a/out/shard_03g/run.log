@@ -8,3 +8,4 @@
 07:13:09 done 20 ('hard', 'core', 25, 30, 'triple', 6, 8) 13.32s elapsed 1046s
 07:49:34 done 40 ('hard', 'core', 28, 10, 'sin3', 5, 14) 145.69s elapsed 3232s
 08:07:05 done 60 ('hard', 'core', 30, 30, 'sin2', 6, 14) 251.52s elapsed 4283s
+08:15:15 done 80 ('hard', 'core', 34, 10, 'triple', 3, 12) 40.27s elapsed 4773s
