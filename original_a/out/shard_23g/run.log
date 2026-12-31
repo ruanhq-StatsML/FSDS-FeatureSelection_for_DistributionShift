@@ -10,3 +10,4 @@
 07:58:06 done 60 ('hard', 'core', 31, 800, 'mixed', 5, 11) 258.96s elapsed 3625s
 08:05:46 done 80 ('hard', 'core', 34, 1000, 'quadratic', 4, 11) 36.91s elapsed 4085s
 08:12:58 done 100 ('hard', 'core', 36, 30, 'interaction', 6, 0) 128.18s elapsed 4517s
+10:11:54 done 120 ('hard', 'core', 38, 30, 'interaction', 3, 13) 243.41s elapsed 11653s
