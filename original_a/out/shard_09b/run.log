@@ -201,3 +201,4 @@
 04:25:43 done 1180 ('hard', 'core', 19, 600, 'cos3', 3, 13) 66.98s elapsed 17126s
 04:30:46 done 1200 ('hard', 'core', 19, 30, 'quadratic', 6, 1) 55.11s elapsed 17429s
 04:52:54 done 1220 ('hard', 'core', 20, 600, 'interaction', 4, 12) 99.99s elapsed 18757s
+05:12:43 start shard=9/32 part=1/2 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
