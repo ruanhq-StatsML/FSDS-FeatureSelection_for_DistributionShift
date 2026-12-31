@@ -12,3 +12,6 @@
 08:02:09 done 100 ('hard', 'core', 35, 30, 'H3', 6, 7) 93.44s elapsed 4051s
 08:16:00 done 120 ('hard', 'core', 37, 1000, 'cos1', 3, 12) 194.42s elapsed 4882s
 08:48:30 done 140 ('hard', 'core', 39, 1000, 'interaction', 6, 12) 327.79s elapsed 6832s
+09:31:51 done 160 ('hard', 'old', 2, 25, 'linear', 5, 3) 3.34s elapsed 9433s
+09:32:26 done 180 ('hard', 'old', 4, 10, 'linear', 5, 3) 9.13s elapsed 9468s
+09:33:32 done 200 ('hard', 'old', 5, 25, 'nonlinear', 3, 23) 14.48s elapsed 9535s
