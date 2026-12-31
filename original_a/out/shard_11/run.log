@@ -177,3 +177,5 @@
 00:31:36 done 700 ('hard', 'core', 11, 10, 'mixed', 3, 7) 30.21s elapsed 3073s
 00:34:48 done 720 ('hard', 'core', 12, 400, 'cos3', 4, 1) 46.84s elapsed 3264s
 00:39:04 done 740 ('hard', 'core', 12, 30, 'sin2', 5, 1) 53.62s elapsed 3521s
+00:43:15 done 760 ('hard', 'core', 12, 10, 'triple', 6, 5) 51.77s elapsed 3772s
+00:47:38 done 780 ('hard', 'core', 12, 400, 'sin2', 6, 9) 49.62s elapsed 4035s
