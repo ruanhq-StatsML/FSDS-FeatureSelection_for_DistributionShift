@@ -204,3 +204,4 @@
 03:19:55 done 1240 ('hard', 'core', 21, 10, 'triple', 5, 8) 171.54s elapsed 13172s
 03:32:23 done 1260 ('hard', 'core', 21, 600, 'quadratic', 3, 11) 166.55s elapsed 13920s
 03:46:34 done 1280 ('hard', 'core', 22, 10, 'gated', 4, 9) 254.23s elapsed 14771s
+04:05:26 done 1300 ('hard', 'core', 22, 600, 'gated', 5, 4) 192.31s elapsed 15903s
