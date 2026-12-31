@@ -163,3 +163,6 @@
 23:52:20 done 380 ('hard', 'core', 5, 200, 'sin3', 6, 1) 33.42s elapsed 725s
 23:55:17 done 400 ('hard', 'core', 6, 200, 'gated', 5, 12) 53.18s elapsed 901s
 23:57:36 done 420 ('hard', 'core', 6, 10, 'gated', 3, 4) 31.46s elapsed 1041s
+00:00:24 done 440 ('hard', 'core', 6, 200, 'mixed', 6, 10) 46.38s elapsed 1208s
+00:04:07 done 460 ('hard', 'core', 7, 200, 'sin2', 4, 0) 37.85s elapsed 1431s
+00:12:49 done 480 ('hard', 'core', 7, 200, 'sin2', 5, 6) 346.16s elapsed 1953s
