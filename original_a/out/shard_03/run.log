@@ -196,3 +196,5 @@
 02:31:38 done 1060 ('hard', 'core', 17, 10, 'gated', 6, 8) 11.40s elapsed 10284s
 02:48:19 done 1080 ('hard', 'core', 18, 600, 'mixed', 4, 7) 29.43s elapsed 11285s
 02:51:07 done 1100 ('hard', 'core', 18, 10, 'interaction', 5, 0) 35.45s elapsed 11453s
+02:54:04 done 1120 ('hard', 'core', 18, 30, 'cos2', 3, 7) 35.81s elapsed 11630s
+02:56:20 done 1140 ('hard', 'core', 18, 600, 'sin2', 6, 11) 25.25s elapsed 11766s
