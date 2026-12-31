@@ -11,3 +11,11 @@
 07:53:10 done 80 ('hard', 'core', 31, 30, 'gated', 3, 14) 312.49s elapsed 3006s
 08:02:20 done 100 ('hard', 'core', 35, 30, 'cos1', 4, 8) 74.77s elapsed 3556s
 08:13:56 done 120 ('hard', 'core', 37, 10, 'sin3', 3, 5) 182.99s elapsed 4252s
+08:32:02 done 140 ('hard', 'old', 1, 20, 'highly_complex', 6, 15) 2.63s elapsed 5338s
+08:32:17 done 160 ('hard', 'old', 2, 15, 'highly_complex', 5, 26) 4.19s elapsed 5353s
+08:32:51 done 180 ('hard', 'old', 4, 10, 'nonlinear', 3, 21) 9.71s elapsed 5387s
+08:33:40 done 200 ('hard', 'old', 4, 30, 'highly_complex', 1, 21) 9.72s elapsed 5436s
+08:35:01 done 220 ('hard', 'old', 5, 30, 'highly_complex', 2, 14) 13.36s elapsed 5517s
+08:36:47 done 240 ('hard', 'old', 7, 5, 'nonlinear', 0, 8) 23.14s elapsed 5623s
+08:37:28 done 260 ('hard', 'old', 8, 25, 'linear', 6, 19) 0.63s elapsed 5664s
+08:37:59 done 280 ('hard', 'old', 10, 10, 'nonlinear', 3, 26) 13.52s elapsed 5695s
