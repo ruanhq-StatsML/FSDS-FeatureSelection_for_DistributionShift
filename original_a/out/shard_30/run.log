@@ -117,3 +117,6 @@
 07:16:45 done 40 ('hard', 'core', 37, 10, 'sin2', 3, 3) 181.23s elapsed 1132s
 07:41:45 done 60 ('hard', 'core', 39, 10, 'cos3', 6, 7) 375.85s elapsed 2632s
 07:47:46 done 80 ('hard', 'old', 2, 5, 'linear', 3, 29) 3.86s elapsed 2993s
+07:48:13 done 100 ('hard', 'old', 3, 15, 'linear', 0, 25) 6.67s elapsed 3020s
+07:49:00 done 120 ('hard', 'old', 4, 30, 'linear', 0, 10) 10.50s elapsed 3067s
+07:50:31 done 140 ('hard', 'old', 6, 20, 'highly_complex', 5, 8) 22.23s elapsed 3157s
