@@ -7,3 +7,4 @@
 07:01:13 done 5 ('hard', 'core', 31, 30, 'sin1', 3, 10) 303.29s elapsed 572s
 07:02:06 done 20 ('hard', 'core', 34, 10, 'sin2', 3, 9) 37.88s elapsed 624s
 07:10:42 done 40 ('hard', 'core', 37, 30, 'H3', 5, 0) 178.56s elapsed 1141s
+08:03:25 done 60 ('hard', 'core', 39, 30, 'gated', 3, 7) 356.10s elapsed 4304s
