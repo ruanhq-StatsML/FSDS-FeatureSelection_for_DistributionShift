@@ -180,3 +180,4 @@
 00:50:22 done 780 ('hard', 'core', 12, 10, 'gated', 3, 2) 48.40s elapsed 4196s
 00:54:31 done 800 ('hard', 'core', 12, 400, 'gated', 6, 11) 49.76s elapsed 4445s
 00:59:12 done 820 ('hard', 'core', 13, 400, 'mixed', 4, 3) 74.32s elapsed 4727s
+01:06:00 done 840 ('hard', 'core', 13, 10, 'mixed', 5, 6) 84.89s elapsed 5134s
