@@ -187,3 +187,8 @@
 02:33:50 done 900 ('hard', 'core', 14, 400, 'cos2', 6, 6) 100.53s elapsed 10396s
 03:01:14 done 920 ('hard', 'core', 15, 400, 'cos3', 5, 0) 168.70s elapsed 12041s
 03:21:38 done 940 ('hard', 'core', 15, 400, 'cos1', 3, 8) 131.86s elapsed 13264s
+03:30:36 done 960 ('hard', 'core', 17, 30, 'sin3', 4, 3) 13.68s elapsed 13802s
+03:31:37 done 980 ('hard', 'core', 17, 600, 'sin1', 5, 7) 10.22s elapsed 13863s
+03:32:44 done 1000 ('hard', 'core', 17, 10, 'sin2', 3, 11) 13.46s elapsed 13930s
+03:33:36 done 1020 ('hard', 'core', 17, 30, 'sin2', 6, 11) 10.90s elapsed 13982s
+03:36:22 done 1040 ('hard', 'core', 18, 30, 'triple', 5, 2) 33.69s elapsed 14148s
