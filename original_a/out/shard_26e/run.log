@@ -8,3 +8,4 @@
 07:10:44 done 20 ('hard', 'core', 33, 1000, 'mixed', 5, 12) 14.15s elapsed 1023s
 07:14:45 done 40 ('hard', 'core', 35, 30, 'mixed', 6, 0) 77.95s elapsed 1263s
 07:56:03 done 60 ('hard', 'core', 37, 10, 'mixed', 3, 11) 185.47s elapsed 3742s
+09:05:40 done 80 ('hard', 'old', 1, 20, 'nonlinear', 3, 21) 1.85s elapsed 7919s
