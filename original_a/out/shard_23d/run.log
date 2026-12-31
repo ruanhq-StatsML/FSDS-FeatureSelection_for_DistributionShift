@@ -1,0 +1,26 @@
+05:40:18 start shard=23/32 part=3/4 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+05:40:18 hardslow=['shadow', 'boruta', 'datafix', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'loco']
+05:40:50 start shard=23/32 part=3/4 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+05:40:50 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+05:49:54 done 1 ('hard', 'core', 23, 10, 'cos2', 3, 6) 542.27s elapsed 544s
+05:49:54 done 2 ('hard', 'core', 23, 600, 'triple', 6, 6) 386.44s elapsed 544s
+05:49:54 done 3 ('hard', 'core', 23, 30, 'H3', 6, 12) 435.26s elapsed 544s
+05:49:54 done 4 ('hard', 'core', 23, 600, 'cos3', 6, 5) 378.99s elapsed 544s
+05:53:28 done 5 ('hard', 'core', 23, 30, 'interaction', 6, 3) 376.91s elapsed 758s
+05:53:52 done 20 ('hard', 'core', 25, 800, 'sin2', 5, 4) 11.86s elapsed 782s
+05:56:37 done 40 ('hard', 'core', 27, 10, 'cos3', 4, 5) 70.53s elapsed 947s
+06:02:35 done 60 ('hard', 'core', 28, 30, 'cos3', 3, 10) 104.96s elapsed 1305s
+06:13:43 done 80 ('hard', 'core', 29, 800, 'sin1', 5, 14) 145.69s elapsed 1973s
+06:29:40 done 100 ('hard', 'core', 30, 800, 'sin2', 5, 3) 199.55s elapsed 2930s
+06:55:49 start shard=23/32 part=3/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:55:49 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+07:04:47 done 1 ('hard', 'core', 31, 10, 'mixed', 3, 13) 535.74s elapsed 538s
+07:04:47 done 2 ('hard', 'core', 31, 30, 'quadratic', 3, 4) 531.69s elapsed 538s
+07:04:47 done 3 ('hard', 'core', 31, 800, 'sin1', 6, 14) 493.53s elapsed 538s
+07:04:51 done 4 ('hard', 'core', 31, 10, 'cos1', 6, 4) 539.70s elapsed 542s
+07:44:06 done 5 ('hard', 'core', 31, 10, 'cos2', 6, 0) 2401.88s elapsed 2898s
+07:46:03 done 20 ('hard', 'core', 34, 10, 'sin3', 6, 1) 57.70s elapsed 3014s
+07:56:23 done 40 ('hard', 'core', 36, 10, 'triple', 3, 13) 188.15s elapsed 3634s
+10:08:23 done 60 ('hard', 'core', 39, 10, 'H3', 4, 14) 6571.36s elapsed 11554s
+10:17:59 done 80 ('hard', 'old', 2, 15, 'linear', 6, 4) 2.72s elapsed 12130s
+10:18:25 done 100 ('hard', 'old', 3, 30, 'linear', 5, 25) 5.72s elapsed 12156s
