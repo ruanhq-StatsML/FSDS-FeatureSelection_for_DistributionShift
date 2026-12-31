@@ -166,3 +166,6 @@
 00:02:25 done 460 ('hard', 'core', 6, 10, 'sin3', 6, 12) 30.99s elapsed 1321s
 00:06:03 done 480 ('hard', 'core', 7, 10, 'quadratic', 4, 6) 45.31s elapsed 1540s
 00:19:34 done 500 ('hard', 'core', 7, 30, 'cos3', 5, 10) 40.06s elapsed 2350s
+00:23:01 done 520 ('hard', 'core', 7, 30, 'cos1', 3, 10) 37.05s elapsed 2557s
+00:27:57 done 540 ('hard', 'core', 7, 30, 'mixed', 6, 11) 64.99s elapsed 2854s
+00:30:15 done 560 ('hard', 'core', 9, 30, 'sin1', 4, 11) 6.34s elapsed 2991s
