@@ -196,3 +196,5 @@
 05:14:26 done 20 ('hard', 'core', 17, 10, 'quadratic', 3, 11) 13.51s elapsed 318s
 05:16:14 done 40 ('hard', 'core', 18, 30, 'sin3', 4, 8) 36.19s elapsed 426s
 05:19:02 done 60 ('hard', 'core', 18, 10, 'quadratic', 3, 12) 36.56s elapsed 594s
+05:22:49 done 80 ('hard', 'core', 19, 30, 'quadratic', 4, 9) 71.29s elapsed 821s
+05:28:22 done 100 ('hard', 'core', 19, 10, 'cos3', 3, 6) 71.15s elapsed 1154s
