@@ -163,3 +163,5 @@
 23:52:07 done 380 ('hard', 'core', 5, 200, 'quadratic', 3, 5) 22.82s elapsed 705s
 23:54:57 done 400 ('hard', 'core', 6, 10, 'interaction', 5, 3) 42.21s elapsed 876s
 23:58:16 done 420 ('hard', 'core', 6, 10, 'sin1', 3, 4) 36.51s elapsed 1074s
+00:02:27 done 440 ('hard', 'core', 6, 200, 'sin2', 6, 13) 55.81s elapsed 1326s
+00:06:30 done 460 ('hard', 'core', 7, 10, 'triple', 5, 1) 52.88s elapsed 1568s
