@@ -1,0 +1,24 @@
+06:54:38 start shard=28/32 part=5/8 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
+06:54:38 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+06:59:57 done 1 ('hard', 'core', 22, 600, 'interaction', 3, 3) 318.04s elapsed 320s
+07:00:09 done 2 ('hard', 'core', 22, 30, 'cos2', 3, 14) 329.52s elapsed 331s
+07:00:09 done 3 ('hard', 'core', 22, 10, 'quadratic', 6, 8) 279.19s elapsed 331s
+07:00:09 done 4 ('hard', 'core', 22, 30, 'cos1', 6, 8) 247.96s elapsed 331s
+07:02:50 done 5 ('hard', 'core', 22, 600, 'sin2', 6, 1) 243.04s elapsed 493s
+07:14:41 done 20 ('hard', 'core', 26, 30, 'triple', 3, 9) 53.34s elapsed 1203s
+07:19:36 done 40 ('hard', 'core', 28, 800, 'sin3', 3, 8) 103.80s elapsed 1498s
+07:33:37 done 60 ('hard', 'core', 30, 10, 'sin1', 6, 10) 212.70s elapsed 2339s
+07:56:43 done 80 ('hard', 'core', 33, 30, 'cos1', 4, 4) 20.95s elapsed 3725s
+08:02:09 done 100 ('hard', 'core', 35, 30, 'H3', 6, 7) 93.44s elapsed 4051s
+08:16:00 done 120 ('hard', 'core', 37, 1000, 'cos1', 3, 12) 194.42s elapsed 4882s
+08:48:30 done 140 ('hard', 'core', 39, 1000, 'interaction', 6, 12) 327.79s elapsed 6832s
+09:31:51 done 160 ('hard', 'old', 2, 25, 'linear', 5, 3) 3.34s elapsed 9433s
+09:32:26 done 180 ('hard', 'old', 4, 10, 'linear', 5, 3) 9.13s elapsed 9468s
+09:33:32 done 200 ('hard', 'old', 5, 25, 'nonlinear', 3, 23) 14.48s elapsed 9535s
+09:35:11 done 220 ('hard', 'old', 6, 25, 'linear', 6, 22) 17.91s elapsed 9633s
+09:37:54 done 240 ('hard', 'old', 7, 25, 'nonlinear', 3, 17) 29.56s elapsed 9796s
+09:38:13 done 260 ('hard', 'old', 8, 30, 'linear', 1, 12) 0.82s elapsed 9815s
+09:38:49 done 280 ('hard', 'old', 10, 10, 'linear', 2, 11) 13.90s elapsed 9851s
+09:40:23 done 300 ('hard', 'old', 11, 5, 'linear', 0, 14) 25.74s elapsed 9945s
+09:43:50 done 320 ('hard', 'old', 13, 15, 'nonlinear', 2, 29) 62.06s elapsed 10152s
+13:45:36 done 340 ('hard', 'old', 14, 30, 'linear', 4, 4) 86.58s elapsed 24658s
