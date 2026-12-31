@@ -39,3 +39,7 @@ OSError: /agent/repos/FSDS-FeatureSelection_for_DistributionShift/original_a/wid
 
 06:43:18 start shard=31/32 part=2/4 jobs=4 queues=core,old,ratio,trees,forest,other,hardslow,largeslow,bmatch core_sparse=True
 06:43:19 hardslow=['shadow', 'boruta', 'datafix', 'holdout', 'loco'] largeslow=['mmd', 'hsic', 'shadow', 'boruta', 'datafix', 'holdout', 'loco']
+06:47:13 done 1 ('hard', 'core', 22, 600, 'mixed', 3, 0) 232.50s elapsed 235s
+06:47:22 done 2 ('hard', 'core', 22, 600, 'mixed', 3, 11) 241.07s elapsed 243s
+06:47:22 done 3 ('hard', 'core', 22, 600, 'cos1', 3, 12) 240.37s elapsed 243s
+06:47:22 done 4 ('hard', 'core', 22, 10, 'cos3', 6, 3) 202.65s elapsed 243s
