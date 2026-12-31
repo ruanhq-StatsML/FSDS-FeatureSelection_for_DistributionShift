@@ -156,3 +156,6 @@
 23:48:14 done 340 ('hard', 'core', 32, 30, 'gated', 5, 4) 1.98s elapsed 477s
 23:48:24 done 360 ('hard', 'core', 32, 30, 'H3', 6, 1) 2.06s elapsed 486s
 23:49:47 done 380 ('hard', 'core', 5, 30, 'sin1', 5, 10) 22.45s elapsed 570s
+23:51:56 done 400 ('hard', 'core', 5, 10, 'cos3', 6, 1) 21.83s elapsed 699s
+23:54:36 done 420 ('hard', 'core', 6, 30, 'cos1', 4, 9) 30.93s elapsed 859s
+23:57:35 done 440 ('hard', 'core', 6, 200, 'sin3', 3, 3) 29.20s elapsed 1038s
