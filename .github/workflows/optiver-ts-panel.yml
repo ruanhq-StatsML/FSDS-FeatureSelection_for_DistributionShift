@@ -1,0 +1,73 @@
+name: Prepare verified Part 6 time series for architecture comparisons
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths: ['.github/workflows/optiver-ts-panel.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53162519564
+          name: optiver-forest-late
+          path: results/rf_late
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53160564651
+          name: optiver-part6-paired-inputs
+          path: data
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53152342515
+          name: optiver-features-6
+          path: input
+      - name: Match observations and retain the frozen time split
+        env:
+          PYTHONPATH: optiver/part6/src
+        run: |
+          python -m pip install -q numpy==1.26.4 scikit-learn==1.6.1 pandas==2.2.3 pyarrow==19.0.1 xgboost==2.1.4
+          python - <<'PY'
+          import pandas as pd
+          import numpy as np
+          from optiver_attribution.forest import build_panel
+          from optiver_attribution.model import KEY
+          d = pd.read_parquet("data/late.parquet").reset_index(drop=True)
+          assert d.groupby("time_id").split.nunique().max()==1 and not d.duplicated(KEY).any()
+          x,names = build_panel("input",d,"late")
+          m = d.split.eq("test").values
+          a = d.split.eq("fit").values
+          ref = pd.read_parquet("results/rf_late/predictions.parquet")
+          pd.testing.assert_frame_equal(d.loc[m,KEY+["target"]].reset_index(drop=True),
+                                        ref[KEY+["target"]],check_exact=True)
+          xt = np.where(np.isnan(x[m]),np.nanmedian(x[a],axis=0)[None,:,:],x[m])
+          with np.load("results/rf_late/local.npz") as prev:
+              np.testing.assert_array_equal(xt.reshape(m.sum(),-1),prev["x_test"])
+          print("PANEL",x.shape,d.split.value_counts().to_dict(),d.stock_id.nunique())
+          np.savez_compressed("late_panel.npz",x=x,y=d.target.values*1e4,split=d.split.to_numpy(str),
+                              time_id=d.time_id.values,stock_id=d.stock_id.values,names=np.asarray(names))
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: part6-late-panel
+          path: late_panel.npz
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
