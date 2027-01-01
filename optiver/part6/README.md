@@ -95,6 +95,20 @@ print(fit["search_results"])
 - `n_layers="logspace"` uses `np.logspace(0, 3, num=4, base=2)`, yielding 1, 2, 4 and 8. For `adapter_size="logspace"`, the grid runs from a quarter of the model width to the full width in three steps (8, 16, 32 at width 32). You may pass a numeric list or NumPy array to either option. Grid entries are rounded and deduplicated. Two grids give a Cartesian product.
 - More than one candidate requires `val=(X_val, y_val)`. Each fit starts with the same seed and training-only scaling. The lowest validation MSE or RMSPE determines the checkpoint and architecture. Ties prefer fewer trainable parameters and then fewer layers. Only the chosen model sees `X_test`. Set aside the validation and test time IDs before calling the registry.
 
+### Two blocks or a depth search?
+
+This [paired pilot](reference/ts_depth.csv) uses 14 stocks in the late window with 10 time bins and 21 features. Sampling whole time IDs from the frozen splits gave 5,372 fit, 1,342 validation and 2,684 test keys across 384, 96 and 192 time IDs. Medians and normalization use only the sampled training keys. Each candidate used three epochs, seed 20270101, width 32, four heads, a 16-unit adapter, GELU and RMSPE loss.
+
+| Model | Validation at 2 | Best validation | Selected depth | Test at 2 | Test at selected depth |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| transformer | 0.25463 | 0.25441 | 4 | 0.27693 | 0.27586 |
+| itransformer | 0.30082 | 0.30082 | 2 | 0.31962 | 0.31962 |
+| patchtst | 0.27460 | 0.27460 | 2 | 0.28965 | 0.28965 |
+
+Lower RMSPE is better. Test scores are reported only for the fixed two-block model and the validation winner. With this budget, the four-block Transformer uses 35,809 parameters versus 18,721 for two blocks, with a 0.00107 difference in test RMSPE. Two blocks make a reasonable starting point. A single seed and short training schedule do not establish a generally optimal depth. These pilot scores use a smaller sample than the full benchmarks below.
+
+[Panel verification](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53174663676) · [Comparison](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53174981389) · [Reproduction code](ci/ts_depth_check.py) · [Registry tests](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53174885884)
+
 ### Pass a batch of windows directly
 
 Use `X[batch, sliding_window_size, n_dim]` in chronological order and one target per window. The registry infers the window length and channel count. All three scalar heads return one prediction per example. The calls below accept NumPy arrays or detached CPU tensors.
