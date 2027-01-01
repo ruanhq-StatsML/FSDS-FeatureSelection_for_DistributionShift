@@ -65,12 +65,39 @@ y_next = model0["predict"](fitted, X_next)
 | `ts_ridge` | Ridge on a standardized, flattened panel | ridge_alpha |
 | `rf_regressor` | Random forest on a flattened panel | ntree, n_jobs |
 | `dlinear` | Moving-average trend and residual with separate linear projections | Positive odd kernel |
-| `tcn` | Causal dilated temporal convolutions | kernel, layers, width |
+| `tcn` | Causal dilated temporal convolutions | kernel, layers, width, causal_attention, heads |
 | `gru`, `lstm` | Recurrent encoders | width, layers |
 | `transformer` | Attention over time bins | width, heads, layers |
-| `patchtst` | Shared patch encoder for each channel and a scalar regression head | patch_len, stride, width, heads, layers |
+| `patchtst` | Shared patch encoder for each channel and a scalar regression head | patch_len, stride, width, heads, layers, causal_attention |
 | `itransformer` | Attention over channels | width, heads, layers |
 | `transformer_itransformer` | Concatenated time and channel representations | width, heads, layers |
+
+### Pass a batch of windows directly
+
+Use `X[batch, sliding_window_size, n_dim]` in chronological order and one target per window. The registry infers the window length and channel count. All three scalar heads return one prediction per example. The calls below accept NumPy arrays or detached CPU tensors.
+
+```python
+from timeseries_config import train
+
+fit_i, pred_i = train("itransformer", X_train, y_train, X_test)
+fit_p, pred_p = train("patchtst", X_train, y_train, X_test, causal_attention=True)
+fit_t, pred_t = train("tcn", X_train, y_train, X_test, causal_attention=True)
+```
+
+The optional switch defaults to `False`. In TCN it adds one residual attention block after the convolutions. In PatchTST it masks later patches inside each encoder layer. Each patch becomes observable at its last real sample. The scalar head uses all patches in the observed window. In iTransformer the tokens are variables, so restrict the time axis by ending each input window at the forecast origin. A triangular mask on the variable axis would impose a channel order.
+
+For direct PyTorch use both building blocks preserve the input shape. The block below also accepts different window lengths across calls.
+
+```python
+import torch
+from timeseries_config import CausalBlock, CausalAttentionBlock
+
+x = torch.randn(32, 10, 21)
+block = torch.nn.Sequential(CausalBlock(21, dilation=2), CausalAttentionBlock(21, heads=3))
+h = block(x)  # [32, 10, 21]
+```
+
+For kernel 3 and dilation 2, the convolution at index 5 reads indices 1, 3 and 5. To forecast before observing index 5, end the input at index 4. A single masked attention layer has the same final query as its unmasked counterpart with identical weights in evaluation mode. The tests therefore check earlier hidden states too. The benchmark scores below use the original default settings.
 
 ### Select available history with indices
 

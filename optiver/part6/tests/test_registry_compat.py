@@ -140,11 +140,11 @@ def test_dlinear_and_causal_tcn():
         train("dlinear",a,np.arange(16.),kernel=4)
     state = train("tcn",a,np.arange(16.),epochs=1,width=8)
     net = state["model"]
-    z = torch.from_numpy(a).float().transpose(1,2)
-    before = net.blocks(net.input(z))
-    z[:,:,6:] += 1000
-    after = net.blocks(net.input(z))
-    torch.testing.assert_close(before[:,:,:6],after[:,:,:6])
+    z = torch.from_numpy(a).float()
+    before = net.encode(z)
+    z[:, 6:] += 1000
+    after = net.encode(z)
+    torch.testing.assert_close(before[:, :6], after[:, :6])
 
 
 def test_frame_lags_are_resolved_once_by_name():
@@ -190,3 +190,109 @@ def test_integer_indices_on_panel_and_frame_validation():
     np.testing.assert_allclose(fit["mean"],x[:12,:,0].astype(float).mean())
     with pytest.raises(ValueError,match="y_train"):
         train("patchtst",x)
+
+
+def test_dilated_conv_reads_only_its_three_taps():
+    from timeseries_config import CausalBlock
+    block = CausalBlock(n_dim=1, kernel=3, dilation=2, dropout=0.).eval()
+    with torch.no_grad():
+        block.conv.weight.fill_(1.)
+        block.conv.bias.zero_()
+    x = torch.arange(1., 11.).view(1, 10, 1)
+    taps = x.clone()
+    taps[:, 2:] += x[:, :-2]
+    taps[:, 4:] += x[:, :-4]
+    torch.testing.assert_close(block(x), x + torch.nn.functional.gelu(taps))
+
+
+@pytest.mark.parametrize("masked", [False, True])
+def test_tcn_every_prefix_and_gradient(masked):
+    a = np.random.default_rng(21).normal(size=(18, 10, 3)).astype("float32")
+    fit, p = train("tcn", a[:16], np.arange(16.), a[16:], epochs=1, width=8,
+                   heads=2, causal_attention=masked)
+    assert p.shape == (2,) and np.isfinite(p).all()
+    net = fit["model"].eval()
+    x = torch.from_numpy(a[16:]).requires_grad_()
+    with torch.no_grad():
+        full = net.encode(x)
+        for n in range(1, x.size(1)):
+            changed = x.clone()
+            changed[:, n:, 0] += 100.
+            torch.testing.assert_close(net.encode(changed)[:, :n], full[:, :n])
+            torch.testing.assert_close(net.encode(x[:, :n]), full[:, :n], atol=2e-6, rtol=1e-5)
+    net.encode(x)[:, 4, 0].sum().backward()
+    assert torch.count_nonzero(x.grad[:, 5:]) == 0
+    assert torch.count_nonzero(x.grad[:, 4]) > 0
+
+
+def test_attention_last_query_and_unmasked_control():
+    from timeseries_config import CausalAttentionBlock
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(22)
+        layer = CausalAttentionBlock(8, 2, 0.).eval()
+        x = torch.randn(2, 10, 8)
+        changed = x.clone()
+        changed[:, 5:, 0] += 100.
+
+    def unmasked(z):
+        h = layer.norm(z)
+        return z + layer.attn(h, h, h, need_weights=False)[0]
+
+    with torch.no_grad():
+        torch.testing.assert_close(layer(x)[:, :5], layer(changed)[:, :5])
+        assert not torch.allclose(unmasked(x)[:, :5], unmasked(changed)[:, :5])
+        torch.testing.assert_close(layer(x)[:, -1], unmasked(x)[:, -1])
+
+
+def test_patch_mask_obeys_patch_end_even_with_overlap():
+    a = np.random.default_rng(23).normal(size=(18, 11, 3)).astype("float32")
+    cfg = dict(epochs=1, width=8, heads=2, patch_len=4, stride=2, layers=2)
+    fit, p = train("patchtst", a[:16], np.arange(16.), a[16:], causal_attention=True, **cfg)
+    assert p.shape == (2,) and np.isfinite(p).all()
+    net = fit["model"].eval()
+    x = torch.from_numpy(a[16:])
+    with torch.no_grad():
+        base = net.encode(x)
+        assert base.shape == (2, 3, 5, 8)
+        for j, end in enumerate([3, 5, 7, 9]):
+            changed = x.clone()
+            changed[:, end+1:] += 100.
+            torch.testing.assert_close(net.encode(changed)[:, :, :j+1], base[:, :, :j+1])
+        # Index 3 is part of the first patch, observable when that patch closes.
+        changed = x.clone()
+        changed[:, 3] += 100.
+        assert not torch.allclose(net.encode(changed)[:, :, 0], base[:, :, 0])
+
+
+def test_itransformer_history_boundary_and_invalid_axis():
+    import pandas as pd
+    a = pd.DataFrame(np.random.default_rng(24).normal(size=(20, 6)),
+                     columns=["t4", "t3", "future", "t2", "t1", "target"])
+    idx = [0, 1, 3, 4]
+    fit, p = train("itransformer", a[:16], a.target[:16], a[16:], indices=idx,
+                   epochs=1, width=8, heads=2)
+    changed = a[16:].copy()
+    changed[["future", "target"]] += 1e6
+    np.testing.assert_array_equal(p, TS_MODEL_REGISTRY["itransformer"]["predict"](fit, changed))
+    with pytest.raises(ValueError, match="variables"):
+        train("itransformer", a, a.target, indices=idx, causal_attention=True)
+    with pytest.raises(ValueError, match="divisible"):
+        train("tcn", a, a.target, indices=idx, width=7, heads=2, causal_attention=True)
+
+
+def test_public_blocks_btd_and_variable_window():
+    from timeseries_config import CausalBlock, CausalAttentionBlock
+    block = torch.nn.Sequential(CausalBlock(21, dilation=2), CausalAttentionBlock(21, heads=3))
+    block.eval()
+    for n in (1, 10, 17):
+        x = torch.randn(4, n, 21)
+        assert block(x).shape == x.shape
+
+
+@pytest.mark.parametrize("key", ["itransformer", "patchtst", "tcn"])
+def test_btd_single_call(key):
+    x = torch.randn(16, 10, 21)
+    y = torch.arange(16.)
+    opts = {} if key == "itransformer" else {"causal_attention": True}
+    _, p = train(key, x[:12], y[:12], x[12:], epochs=1, **opts)
+    assert p.shape == (4,) and np.isfinite(p).all()

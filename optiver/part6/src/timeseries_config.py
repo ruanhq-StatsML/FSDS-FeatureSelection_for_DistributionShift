@@ -17,7 +17,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-__all__ = ["ModelRegistry", "TS_MODEL_REGISTRY", "train"]
+__all__ = ["ModelRegistry", "TS_MODEL_REGISTRY", "train", "CausalBlock", "CausalAttentionBlock"]
 
 
 def _history_spec(X, indices):
@@ -105,10 +105,16 @@ class _Axis(nn.Module):
         return self.encoder(self.project(x) + self.identity).mean(1)
 
 
+def _causal_mask(length, device=None):
+    """True blocks future keys in MultiheadAttention and TransformerEncoder."""
+    return torch.ones(length, length, dtype=torch.bool, device=device).triu(1)
+
+
 class _PatchTST(nn.Module):
     """Shared channel-independent patch encoder, then a scalar regression head."""
 
-    def __init__(self, shape, width, heads, layers, dropout, patch_len, stride):
+    def __init__(self, shape, width, heads, layers, dropout, patch_len, stride,
+                 causal_attention=False):
         super().__init__()
         length, channels = shape
         if not 1 <= stride <= patch_len <= length:
@@ -116,6 +122,8 @@ class _PatchTST(nn.Module):
         self.patch_len, self.stride = patch_len, stride
         self.right_pad = (patch_len - length) % stride
         count = 1 + (length + self.right_pad - patch_len) // stride
+        self.register_buffer("causal_mask", _causal_mask(count) if causal_attention else None,
+                             persistent=False)
         self.project = nn.Linear(patch_len, width)
         self.position = nn.Parameter(.02 * torch.randn(1, count, width))
         block = nn.TransformerEncoderLayer(
@@ -134,11 +142,16 @@ class _PatchTST(nn.Module):
             u = F.pad(u, (0, self.right_pad), mode="replicate")
         return u.unfold(-1, self.patch_len, self.stride)
 
-    def forward(self, x):
+    def encode(self, x):
+        """[B, C, patches, width]. Each patch is available at its right endpoint."""
         patches = self.patches(x)
         b, c, n, p = patches.shape
         tokens = self.project(patches.reshape(b*c, n, p)) + self.position
-        h = self.encoder(tokens).flatten(1)
+        return self.encoder(tokens, mask=self.causal_mask).reshape(b, c, n, -1)
+
+    def forward(self, x):
+        b, _, c = x.shape
+        h = self.encode(x).reshape(b*c, -1)
         return self.readout(self.channel_head(h).reshape(b, c)).squeeze(-1)
 
 
@@ -161,19 +174,40 @@ class _DLinear(nn.Module):
                 self.residual((x - trend).flatten(1))).squeeze(-1)
 
 
-class _CausalBlock(nn.Module):
-    def __init__(self, width, kernel, dilation, dropout):
+class CausalBlock(nn.Module):
+    """[B, T, D] in and out. Output t reads t, t-d, ..., t-(k-1)d."""
+
+    def __init__(self, n_dim, kernel=3, dilation=1, dropout=.1):
         super().__init__()
         self.left = (kernel - 1) * dilation
-        self.conv = nn.Conv1d(width, width, kernel, dilation=dilation)
+        self.conv = nn.Conv1d(n_dim, n_dim, kernel, dilation=dilation)
         self.dropout = nn.Dropout(dropout)
 
     def forward(self, x):
-        return x + self.dropout(F.gelu(self.conv(F.pad(x, (self.left, 0)))))
+        h = F.pad(x.transpose(1, 2), (self.left, 0))
+        h = self.conv(h).transpose(1, 2)
+        return x + self.dropout(F.gelu(h))
+
+
+class CausalAttentionBlock(nn.Module):
+    """Masked temporal self-attention. Both input and output have shape [B, T, D]."""
+
+    def __init__(self, n_dim, heads=1, dropout=.1):
+        super().__init__()
+        self.norm = nn.LayerNorm(n_dim)
+        self.attn = nn.MultiheadAttention(n_dim, heads, dropout=dropout, batch_first=True)
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(self, x):
+        h = self.norm(x)
+        mask = _causal_mask(x.size(1), x.device)
+        delta, _ = self.attn(h, h, h, attn_mask=mask, need_weights=False)
+        return x + self.dropout(delta)
 
 
 class _TCN(nn.Module):
-    def __init__(self, shape, width, kernel, layers, dropout):
+    def __init__(self, shape, width, kernel, layers, dropout, *, heads=4,
+                 causal_attention=False):
         super().__init__()
         if kernel < 2:
             raise ValueError("TCN kernel must be at least 2")
@@ -181,14 +215,19 @@ class _TCN(nn.Module):
         levels = max(1, int(np.ceil(np.log2(1 + (length - 1) / (kernel - 1)))))
         self.input = nn.Conv1d(channels, width, 1)
         self.blocks = nn.Sequential(*[
-            _CausalBlock(width, kernel, 2**level, dropout)
+            CausalBlock(width, kernel, 2**level, dropout)
             for _ in range(layers) for level in range(levels)
         ])
+        self.attention = (CausalAttentionBlock(width, heads, dropout)
+                          if causal_attention else nn.Identity())
         self.readout = nn.Linear(width, 1)
 
+    def encode(self, x):
+        hidden = self.input(x.transpose(1, 2)).transpose(1, 2)
+        return self.attention(self.blocks(hidden))
+
     def forward(self, x):
-        hidden = self.blocks(self.input(x.transpose(1, 2)))
-        return self.readout(hidden[:, :, -1]).squeeze(-1)
+        return self.readout(self.encode(x)[:, -1]).squeeze(-1)
 
 
 class _Network(nn.Module):
@@ -234,7 +273,14 @@ def _predict(state, X):
 def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
          batch_size=256, lr=.002, width=32, heads=4, layers=1, dropout=.1,
          device="cpu", ntree=150, n_jobs=1, patch_len=None, stride=None,
-         kernel=3, ridge_alpha=.25, target_channel=None, period=None, indices=None):
+         kernel=3, ridge_alpha=.25, target_channel=None, period=None, indices=None,
+         causal_attention=False):
+    if not isinstance(causal_attention, (bool, np.bool_)):
+        raise ValueError("causal_attention must be a boolean")
+    if causal_attention and name not in ("tcn", "patchtst"):
+        if name == "itransformer":
+            raise ValueError("iTransformer tokens are variables. Supply only observed history.")
+        raise ValueError("causal_attention is available for tcn and patchtst")
     selection = _history_spec(X, indices)
     if indices is not None and target_channel is not None:
         raise ValueError("Pass either indices or target_channel")
@@ -278,7 +324,10 @@ def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
 
     if min(epochs, batch_size, width, heads, layers) < 1 or lr <= 0:
         raise ValueError("Training sizes and learning rate must be positive")
-    if name in ("transformer", "itransformer", "transformer_itransformer", "patchtst") and width % heads:
+    uses_attention = causal_attention or name in (
+        "transformer", "itransformer", "transformer_itransformer", "patchtst"
+    )
+    if uses_attention and width % heads:
         raise ValueError("width must be divisible by heads")
     if val is not None:
         xv, yv = val
@@ -293,12 +342,14 @@ def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
         if name == "patchtst":
             patch_len = min(4, a.shape[1]) if patch_len is None else patch_len
             stride = max(1, patch_len // 2) if stride is None else stride
-            model = _PatchTST(state["shape"], width, heads, layers, dropout, patch_len, stride)
+            model = _PatchTST(state["shape"], width, heads, layers, dropout, patch_len, stride,
+                              causal_attention=causal_attention)
             state.update(patch_len=patch_len, stride=stride)
         elif name == "dlinear":
             model = _DLinear(state["shape"], kernel)
         elif name == "tcn":
-            model = _TCN(state["shape"], width, kernel, layers, dropout)
+            model = _TCN(state["shape"], width, kernel, layers, dropout,
+                         heads=heads, causal_attention=causal_attention)
         else:
             model = _Network(name, state["shape"], width, heads, layers, dropout)
         model = model.to(device)
@@ -409,6 +460,9 @@ def train(model, X_train, y_train=None, X_test=None, *, seed=20270101,
     For the scalar adapters, indices selects lag columns on a wide frame
     (oldest to newest), or channels on a 3-D panel. The two persistence
     adapters also work without labels. Native registry calls are forwarded.
+
+    causal_attention=True adds a masked attention block to tcn or masks
+    attention across patchtst patches. Always end the input at forecast time.
     """
     if isinstance(model, str):
         entries = TS_MODEL_REGISTRY if registry is None else registry
