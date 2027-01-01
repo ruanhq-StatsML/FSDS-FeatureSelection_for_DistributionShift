@@ -1,0 +1,64 @@
+name: Model registry checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths:
+      - '.github/workflows/model-registry.yml'
+      - 'python/model_registry_class.py'
+      - 'python/timeseries_config.py'
+      - 'python/tests/registry/**'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: 1
+      MKL_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: 1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /python/timeseries_config.py
+            /python/model_registry_class.py
+            /python/tests/registry/
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install -q numpy==1.26.4 pandas==2.2.3 scikit-learn==1.6.1 xgboost-cpu==2.1.4 pytest==8.4.2 einops==0.8.1 PyYAML==6.0.2
+          python -m pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+      - name: Check native factory, temporal adapters and post-training contract
+        run: PYTHONPATH=python python -m pytest -q python/tests/registry --ignore=python/tests/registry/test_external.py
+      - name: Fetch pinned TVTS sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: AONE-NLP/TVTS-main
+          ref: d480c6bcc1617894310d2eaafaaff5a00fd119dd
+          path: external/tvts
+          persist-credentials: false
+          sparse-checkout: |
+            layers
+            models
+      - name: Fetch pinned OrangeTree sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: Tang-Yiqi/OrangeTree
+          ref: e2c1cde7f97210e5c0d4ca6fc62493a73389231f
+          path: external/orangetree
+          persist-credentials: false
+          sparse-checkout: |
+            config/model
+            core
+      - name: Exercise optional local-source adapters
+        run: |
+          export TVTS_SOURCE_DIR="$PWD/external/tvts"
+          export ORANGETREE_SOURCE_DIR="$PWD/external/orangetree"
+          PYTHONPATH=python python -m pytest -q python/tests/registry/test_external.py
