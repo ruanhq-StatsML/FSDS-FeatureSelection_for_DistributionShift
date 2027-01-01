@@ -1,0 +1,63 @@
+name: Verify three-window feature and subset tables
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths: ['.github/workflows/optiver-three-report.yml']
+permissions:
+  actions: read
+  contents: read
+env:
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53172976280
+          pattern: fsds-*
+          merge-multiple: true
+          path: audit_runs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53173100668
+          pattern: ood-*
+          merge-multiple: true
+          path: audit_runs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53172782757
+          name: optiver-three-cfperm
+          merge-multiple: true
+          path: audit_runs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53172642111
+          name: optiver-three-batches
+          merge-multiple: true
+          path: audit_runs
+      - run: python -m pip install -q numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1
+      - run: python -u optiver/part6/ci/three_report.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: optiver-three-verified
+          path: results/
+          if-no-files-found: error
+          retention-days: 30
