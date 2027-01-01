@@ -48,7 +48,7 @@ jobs:
           run-id: 53152342515
           name: optiver-features-6
           path: input
-      - name: Verify six adapters and compare three attention models
+      - name: Verify the registry and score four additional panel models
         env:
           PYTHONPATH: optiver/part6/src
         run: |
@@ -59,7 +59,7 @@ jobs:
           python -u optiver/part6/ci/ts_scalar_check.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ts-scalar-${{ matrix.view }}
+          name: ts-additions-${{ matrix.view }}
           path: results/ts_*.csv
           if-no-files-found: error
           retention-days: 30

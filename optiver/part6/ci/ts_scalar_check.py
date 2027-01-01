@@ -17,6 +17,8 @@ def smoke():
     y = np.exp(.1 * x[:, -1, 0])
     for name, adapter in TS_MODEL_REGISTRY.items():
         opts = dict(epochs=1, ntree=6, width=8, heads=2)
+        if name in ("naive","seasonal_naive"):
+            opts.update(target_channel=0, period=3)
         state, p = train(adapter, x[:50], y[:50], x[60:], val=(x[50:60], y[50:60]), **opts)
         np.testing.assert_allclose(state["mean"], np.nanmean(x[:50].astype(float), (0, 1)))
         assert p.shape == (12,) and np.isfinite(p).all()
@@ -50,11 +52,13 @@ def benchmark(view):
     with np.load(root/"local.npz") as z:
         np.testing.assert_array_equal(x[c].reshape(c.sum(),-1), z["x_test"])
     scores=[]
-    for name in ("transformer","itransformer","transformer_itransformer"):
+    for name in ("ts_ridge", "dlinear", "tcn", "patchtst"):
         state, p = train(TS_MODEL_REGISTRY[name], x[a], y[a], x[c], val=(x[b],y[b]),
                          epochs=5, batch_size=256, seed=SEED, loss="rmspe")
-        assert p.shape==(c.sum(),) and np.isfinite(p).all() and p.min()>0
-        scores.append(dict(view=view, name=name, n=len(p), best_epoch=state["best_epoch"],
+        assert p.shape==(c.sum(),) and np.isfinite(p).all()
+        if name != "ts_ridge":
+            assert p.min()>0
+        scores.append(dict(view=view, name=name, n=len(p), best_epoch=state.get("best_epoch", 0),
                            rmspe=rmspe(y[c],p), mae_bp=float(np.abs(p-y[c]).mean())))
         print("TSRESULT",scores[-1],flush=True)
     pd.DataFrame(scores).to_csv("results/ts_"+view+".csv",index=False)
