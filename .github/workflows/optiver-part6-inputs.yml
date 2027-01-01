@@ -31,6 +31,27 @@ jobs:
           name: optiver-features-6
           path: input
       - run: python -u optiver/part6/prepare.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53160564651
+          name: optiver-part6-paired-inputs
+          path: reference
+      - name: Verify local package outputs against frozen model inputs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          import pandas as pd
+          d, ref = Path("data"), Path("reference")
+          for k in ["posted", "clean200", "early", "late"]:
+              name = k + ".parquet"
+              x = pd.read_parquet(d / name)
+              pd.testing.assert_frame_equal(x, pd.read_parquet(ref / name), check_exact=True)
+              print("VERIFIED", name, x.shape)
+          assert json.loads((d/"audit.json").read_text()) == json.loads((ref/"audit.json").read_text())
+          assert (d/"time_split.csv").read_bytes() == (ref/"time_split.csv").read_bytes()
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: optiver-part6-paired-inputs
