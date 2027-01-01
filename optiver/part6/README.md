@@ -29,28 +29,76 @@ more = seq["predict"](seq_fit, X_new)
 
 If your benchmark_config.py already creates ModelRegistry(**config) from the local model_registry_class module and calls as_r_style_dict(), you can instead replace its registry import with `from timeseries_config import ModelRegistry, train`. The wrapper delegates the original constructor arguments to that module.
 
-The combined dictionary keeps the original entries and adds ts_rf_regressor, gru, lstm, transformer, itransformer and transformer_itransformer. It rejects duplicate names. Existing calls using TS_MODEL_REGISTRY retain their original keys. Passing an adapter directly avoids ambiguity. For name lookup in the combined dictionary, use `train("rf_regressor", X, y, registry=MODEL_REGISTRY)`. No extra keywords are sent to the existing models beyond the seed and explicit fit options.
+The merged registry adds 12 scalar regression adapters. It keeps `rf_regressor` for the original tabular RF and calls the sequence RF `ts_rf_regressor`. A direct merge rejects name collisions. When a trusted Python file is used as the source, existing keys take precedence and a conflicting new key gets the prefix `scalar_`.
+
+```python
+from timeseries_config import ModelRegistry, train
+
+# This runs the trusted local file with its own imports and dependencies.
+models = ModelRegistry.from_file("model_registry_timeseries(2).py").as_r_style_dict()
+print(sorted(models))
+fit, pred = train(models["patchtst"], X_train, y_train, X_test,
+                  patch_len=4, stride=2, epochs=5, loss="rmspe")
+```
+
+The file may expose a `ModelRegistry` factory, `default_model_registry`, or an exported dictionary. Existing multi-horizon forecasters and online detectors retain their own target, calibration and output conventions. For example, a native `patchtst_forecaster` can coexist with `patchtst`, which predicts a single scalar from a multivariate history. The loader executes Python code on your machine, so only pass a trusted module.
 
 ## Run a scalar time-series model
 
-Use [timeseries_config.py](src/timeseries_config.py) by itself with NumPy, PyTorch and scikit-learn, or install the current checkout with `python -m pip install -e '.[timeseries]'`. It exports the registry extension, the standalone sequence entries and one training function. The earlier 0.2.0 wheel predates this interface.
+Use [timeseries_config.py](src/timeseries_config.py) with NumPy, PyTorch and scikit-learn, or install the checkout with `python -m pip install -e '.[timeseries]'`. The earlier 0.2.0 wheel predates this interface.
 
 ```python
 from timeseries_config import TS_MODEL_REGISTRY, train
 
-model0 = TS_MODEL_REGISTRY["itransformer"]
+model0 = TS_MODEL_REGISTRY["patchtst"]
 fitted, y_pred = train(
-    model0, X_train, y_train, X_test,
-    val=(X_val, y_val), loss="rmspe", epochs=5, seed=20270101,
+    model0, X_train, y_train, X_test, val=(X_val, y_val),
+    patch_len=4, stride=2, loss="rmspe", epochs=5, seed=20270101,
 )
 y_next = model0["predict"](fitted, X_next)
 ```
 
-- Supply X in (samples, time bins, features) order. A 2-D X denotes a single channel with time along its second axis. Every model returns one prediction per input row. Targets can have shape (N,) or (N, 1).
-- Use `rf_regressor`, `gru`, `lstm`, `transformer`, `itransformer` or `transformer_itransformer`. The last model learns one scalar head over the concatenated time and channel representations. You may pass the name directly as the first argument. Omitting X_test returns only the fit object.
-- Create splits upstream. No automatic resplitting takes place. Missing inputs use training channel means. Neural models use training channel scales. The RF flattens the panel after imputation. With validation supplied, the neural training loop restores the best epoch. Validation and test observations never contribute to the scaling statistics.
-- The default MSE supports signed targets. For strictly positive targets, `loss="rmspe"` optimizes mean squared relative error. The neural output models log target in standardized units and the returned predictions are on the original scale. The forest uses inverse-square sample weights.
-- The low-level dictionary also supports `model0["fit"](X_train, y_train, seed=20270101)`. For trajectory importance, pass the adapter to [rank_model](src/optiver_attribution/registry_vimp.py) with `flatten=False`. That helper refits the entry using its default training options. Use the original fitted model directly if you need to evaluate a custom training configuration.
+| Standalone key | Method | Main settings |
+| --- | --- | --- |
+| `naive` | Last observed target | Use indices to select historical target values |
+| `seasonal_naive` | Target one season ago | Supply period in bins and indices |
+| `ts_ridge` | Ridge on a standardized, flattened panel | ridge_alpha |
+| `rf_regressor` | Random forest on a flattened panel | ntree, n_jobs |
+| `dlinear` | Moving-average trend and residual with separate linear projections | Positive odd kernel |
+| `tcn` | Causal dilated temporal convolutions | kernel, layers, width |
+| `gru`, `lstm` | Recurrent encoders | width, layers |
+| `transformer` | Attention over time bins | width, heads, layers |
+| `patchtst` | Shared patch encoder for each channel and a scalar regression head | patch_len, stride, width, heads, layers |
+| `itransformer` | Attention over channels | width, heads, layers |
+| `transformer_itransformer` | Concatenated time and channel representations | width, heads, layers |
+
+### Select available history with indices
+
+For a wide DataFrame, each row is one forecast case. Pass the positions of the observed lag columns from oldest to newest. The adapter keeps the resolved training names and uses them in that same order for validation and inference. Other columns are ignored. A missing selected column raises an error. Never include the current or future target in these inputs.
+
+```python
+indices = [2, 3, 4, 5]  # e.g. y_lag4, y_lag3, y_lag2, y_lag1
+fit, p = train("seasonal_naive", df_train, X_test=df_test,
+               indices=indices, period=2)
+print(fit["history_columns"])  # df_train.columns[indices].tolist()
+# Returns y_lag2 by name even if the columns of df_test are reordered.
+```
+
+For an array shaped (examples, time, variables), the same argument selects channels. Pass one channel for a persistence model or any ordered list for a learned model. An integer keeps a length-one channel axis. The original target_channel option remains supported. Pass only one selector.
+
+```python
+fit, p = train("naive", X_train, X_test=X_test, indices=2)
+```
+
+The two persistence adapters can omit y_train. Learned models require one training label per example. On wide frames, selecting adjacent columns does not create lags. Build each history from observed data before using it as a model input.
+
+For PatchTST a history of 10 bins with patch length 4 and stride 2 gives four patches starting at bins 0, 2, 4 and 6. For other lengths, a partial final patch is extended by repeating the last observed value. The two persistence baselines require a history of the target itself in the original target units. No Optiver predictor is assumed to be that history.
+
+- Supply X in (samples, time bins, features) order. A 2-D X denotes one channel. Targets can have shape (N,) or (N, 1). Omit X_test to return just the fitted object.
+- Split upstream. Missing inputs use training channel means. Neural networks and ridge also scale by the training channel deviations. Only the validation set selects the neural checkpoint.
+- Default MSE supports signed targets. For strictly positive targets, `loss="rmspe"` optimizes mean squared relative error. Neural predictions are returned on the original scale. The forest and ridge use inverse-square sample weights.
+- To pass a merged key by name use `train("ts_rf_regressor", X, y, registry=models)`. The adapter form `train(models["ts_rf_regressor"], X, y)` is equivalent.
+- For trajectory importance pass the adapter to [rank_model](src/optiver_attribution/registry_vimp.py) with `flatten=False`. That helper refits using default training options.
 
 ### Paired test scores
 
@@ -60,8 +108,16 @@ y_next = model0["predict"](fitted, X_next)
 | Transformer | 0.27599 | 0.25900 | 10.69 | 9.22 |
 | iTransformer | 0.28107 | 0.26564 | 10.73 | 9.66 |
 | Time and channel branches | 0.27581 | 0.25826 | 10.76 | 9.47 |
+| Ridge, weighted | 0.29061 | 0.26814 | 10.74 | 9.51 |
+| DLinear | 0.41864 | 0.40163 | 15.86 | 14.89 |
+| TCN | 0.28349 | 0.26461 | 10.44 | 9.70 |
+| PatchTST | 0.28721 | 0.27192 | 10.88 | 9.68 |
 
-These are single-seed comparisons. The two-branch model has a small advantage over the time-only model in RMSPE on this split. The time-only model has lower MAE in both windows. The models used five epochs and the validation checkpoint with the smallest mean squared relative error. All six registry entries passed prediction and reproducibility checks on a small synthetic panel. Only the three attention models received the full paired neural benchmark. See the [model scores](reference/ts_scalar.csv) and [run log](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53165883839).
+Each window contains 10,712 held-out keys. The six neural networks in this table ran for five epochs with validation checkpoint selection. A best_epoch of zero denotes the closed-form ridge fit. The results use one seed. The two-branch model has a small advantage over the time-only model in RMSPE on this split. The time-only model has lower MAE in both windows.
+
+All twelve scalar adapters passed training, inference and reproducibility checks on small synthetic panels. The merged-registry checks use an independent local fixture. No private registry is included here.
+
+[Scores](reference/ts_scalar.csv) · [Initial attention run](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53165883839) · [Four-model follow-up](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53168493031) · [Registry and column-selection tests](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53168795813)
 
 ## Reproduce the study
 
