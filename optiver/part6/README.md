@@ -6,6 +6,10 @@ This package fits two random forests to the same 53,547 stock-bucket targets for
 
 ![Time contributions](figures/rf_time.png)
 
+[Held-out results](reference/) · [Forest implementation](src/optiver_attribution/forest.py) · [Whole-bin Shapley](src/optiver_attribution/time_groups.py) · [Verified build and run](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53163007073)
+
+The [30-day build artifact](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53163007073/artifacts/18411680136) includes the wheel, standalone source ZIP, fitted models and signed local attribution matrices. Sign in to GitHub to download the artifact. For a clean portfolio repository, extract only the inner source ZIP. It contains code, tests, figures and summary tables.
+
 ## Reproduce the study
 
 Use Python 3.12. From this directory or the unpacked standalone source, run
@@ -28,6 +32,10 @@ The input directory should contain stock_096.parquet through stock_110.parquet, 
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [−600, −300) | 0.28711 | 10.71 | 9.681 | 4.387 | 0.099 |
 | [−300, 0) | 0.27353 | 10.04 | 9.927 | 4.609 | 0.107 |
+
+Late minus early RMSPE was −0.01358 with a 95% paired time-cluster bootstrap interval of [−0.01854, −0.00881]. This 4.73% relative improvement is conditional on one grouped split and the fitted models. A later observation also shortens the delay to the target.
+
+In the later window both decompositions assign the highest mean absolute time contribution to [−270, −240) seconds. Among the four pressure channels taken together, the largest mean absolute TreeSHAP sum occurs during [−30, 0). Correlated neighboring measurements can shift credit between bins. Neither result identifies a causal duration.
 
 The last three columns are mean absolute contributions, computed after summing signed values across time and any features belonging to a group. The pressure block includes mean pressure, signed pressure, maximum pressure and the fraction above one. Values describe the fitted model. They cannot measure execution costs or the duration of a price impact.
 

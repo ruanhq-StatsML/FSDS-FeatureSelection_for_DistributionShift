@@ -1,0 +1,33 @@
+{
+  "rmspe": 0.2735307491583877,
+  "mae_bp": 10.035384529123071,
+  "rmse_bp": 18.460416031150306,
+  "n": 10712,
+  "base_bp": 20.26417823588676,
+  "features": [
+    "volume",
+    "orders",
+    "avg_size",
+    "depth",
+    "spread",
+    "imbalance",
+    "mean_obi",
+    "aligned",
+    "wap_bias",
+    "depth_loss",
+    "pressure",
+    "signed_pressure",
+    "peak_pressure",
+    "high_pressure_rate",
+    "trade_rv",
+    "mid_rv",
+    "max_move",
+    "abs_path",
+    "net_move",
+    "flow_imbalance",
+    "active_share"
+  ],
+  "max_additivity_error": 1.9895196601282805e-13,
+  "pressure_group_bp": 0.10693762251475658,
+  "empty_bar_share": 0.1440067214339059
+}

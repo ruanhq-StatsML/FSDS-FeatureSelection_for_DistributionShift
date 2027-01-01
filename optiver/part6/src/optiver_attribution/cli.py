@@ -14,7 +14,10 @@ def main():
     )
     sub = p.add_subparsers(dest="command", required=True)
     for cmd, help_text in [
-        ("forest", "Build both time panels and return signed RF explanations by time and feature."),
+        (
+            "forest",
+            "Build both time panels and return signed RF explanations by time and feature.",
+        ),
         ("prepare", "Verify Part 6 hashes and create the local input tables."),
         ("fit", "Fit a baseline, compute VIMP and SHAP and save predictions."),
         (
