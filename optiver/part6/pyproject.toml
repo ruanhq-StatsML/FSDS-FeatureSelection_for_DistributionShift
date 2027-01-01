@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "optiver-window-attribution"
-version = "0.2.0"
+version = "0.3.0"
 description = "Matched-window volatility forecasts, held-out attribution and paired shift diagnostics"
 requires-python = ">=3.11,<3.14"
 readme = "README.md"
 dependencies = ["numpy>=1.26,<2.3","pandas>=2.2,<3","pyarrow>=16","scikit-learn>=1.5,<1.7","xgboost==2.1.4"]
 
 [project.optional-dependencies]
+timeseries = ["torch>=2.2"]
 forest = ["numpy<2","shap==0.48.0","numba>=0.60","matplotlib>=3.8,<4","joblib>=1.3"]
 drift = ["numpy<2","econml==0.16.0","shap>=0.46,<0.49"]
 plots = ["matplotlib>=3.8,<4"]
@@ -18,6 +19,10 @@ test = ["pytest>=8,<10"]
 
 [project.scripts]
 optiver-attr = "optiver_attribution.cli:main"
+
+[tool.setuptools]
+py-modules = ["timeseries_config"]
+package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

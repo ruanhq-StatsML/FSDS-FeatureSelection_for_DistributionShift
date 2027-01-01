@@ -79,3 +79,30 @@ Each local.npz stores phi, starts, features, stock_id, time_id and the test desi
 | examples/inspect_forecast.py | Read one prediction with both axes of its SHAP matrix |
 
 The [aggregate baseline study](BASELINES.md) documents the 200-second reproduction, XGBoost, CFPerm and FSDS. Those are separate commands. The forest command does not shuffle columns or run the drift pipeline.
+
+## Permutation importance and the registry interface
+
+The [factor ranking](reference/rf_vimp_ranking.csv) uses one row per factor and view. The [96-tree RF diagnostics](reference/rf_vimp.csv) also include ten time blocks and the four-channel pressure block, with global, within-stock and within-time shuffles. The [150-tree comparison](reference/registry_vimp.csv) uses global shuffles.
+
+![Held-out importance for the original 96-tree forests](figures/rf_vimp.svg)
+
+Each held-out permutation moves one entire ten-bin trajectory between rows. For a time block all 21 inputs move together. The pressure block uses one donor for four channels across all ten bins. Each value is the mean increase in RMSPE over 12 repeats. Ranking is separate by block type. Negative scores are retained. Standard deviations describe variation across shuffles. They are not sampling confidence intervals.
+
+To score the saved 96-tree models, install the current checkout and run `python -m optiver_attribution.forest_vimp results` on trusted forest outputs. The original 0.2.0 build artifact predates these extra modules.
+
+To use another regressor, pass a mapping containing `name`, `fit(X, Y, seed=...)` and `predict(fitted, X_new)`. The following example assumes paired, preprocessed panels of shape (samples, 10, 21), one positive scalar target per sample and a list of channel names in panel order.
+
+```python
+from optiver_attribution.registry_vimp import rank_model
+
+model0 = MODEL_REGISTRY["rf_regressor"]
+fitted, table = rank_model(
+    model0, X_train, y_train_bp, X_test, y_test_bp, feature_names,
+    seed=20270101, repeats=12,
+)
+print(table.query("kind == 'factor'").sort_values("rank"))
+```
+
+By default the adapter flattens just the two trailing axes before calling the model. Set `flatten=False` for an adapter that accepts multivariate sequences and returns a single number per row. The scoring code keeps time bins in the original order in both cases.
+
+The 150-tree comparison uses a standalone scikit-learn implementation on the same 37,479 training and 10,712 test cases per view. The checks verify exact equality of the test predictors, keys and targets against the saved forest panels. It uses 70 candidate features at each split, a minimum leaf size of 97, unrestricted tree depth, default bootstrap size and no response weighting. Several training decisions differ simultaneously. The comparison cannot isolate the effect of tree count or weighting.
