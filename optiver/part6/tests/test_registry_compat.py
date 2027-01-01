@@ -273,7 +273,18 @@ def test_itransformer_history_boundary_and_invalid_axis():
                    epochs=1, width=8, heads=2)
     changed = a[16:].copy()
     changed[["future", "target"]] += 1e6
-    np.testing.assert_array_equal(p, TS_MODEL_REGISTRY["itransformer"]["predict"](fit, changed))
+    seen = []
+    hook = fit["model"].register_forward_pre_hook(lambda _, args: seen.append(args[0]))
+    predict = TS_MODEL_REGISTRY["itransformer"]["predict"]
+    try:
+        p0 = predict(fit, a[16:])
+        p1 = predict(fit, changed)
+    finally:
+        hook.remove()
+    assert len(seen) == 2 and all(v.is_contiguous() for v in seen)
+    assert torch.equal(seen[0], seen[1])
+    np.testing.assert_array_equal(p, p0)
+    np.testing.assert_array_equal(p0, p1)
     with pytest.raises(ValueError, match="variables"):
         train("itransformer", a, a.target, indices=idx, causal_attention=True)
     with pytest.raises(ValueError, match="divisible"):

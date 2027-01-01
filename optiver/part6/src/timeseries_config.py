@@ -81,7 +81,8 @@ def _transform(state, X):
         return a
     if state["name"] == "rf_regressor":
         return a.reshape(len(a), -1)
-    return ((a - state["mean"]) / state["scale"]).astype(np.float32)
+    # Keep the same tensor strides for equivalent windows from different frame layouts.
+    return ((a - state["mean"]) / state["scale"]).astype(np.float32, order="C")
 
 
 class _Axis(nn.Module):
