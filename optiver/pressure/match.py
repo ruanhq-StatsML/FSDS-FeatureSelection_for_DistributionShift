@@ -144,7 +144,7 @@ def summarize_stock(stock, root):
                 block = r2[:,a-1:b]
                 add(f"{name}_seg{b}", np.sqrt(block.sum(1)))
                 add(f"{name}_rate{b}", np.sqrt(block.mean(1)))
-            if mode == "joint":
+            if mode in ("joint", "strict", "strict_apart"):
                 for j in range(60):
                     add(f"{name}_sec{j+1}", np.sqrt(r2[:,j]))
                 for j in range(0,60,5):
