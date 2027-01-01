@@ -1,0 +1,51 @@
+name: Evaluate paired temporal RF permutation importance
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths: ['.github/workflows/optiver-forest-vimp.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  vimp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53162519564
+          name: optiver-forest-early
+          path: results/rf_early
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53162519564
+          name: optiver-forest-late
+          path: results/rf_late
+      - name: Reproduce predictions and permute whole feature trajectories
+        env:
+          PYTHONPATH: optiver/part6/src
+        run: |
+          python -m pip install -q -r optiver/part6/requirements-replay.txt
+          python -u -m optiver_attribution.forest_vimp results --repeats 12
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: optiver-rf-vimp
+          path: results/rf_vimp*.csv
+          if-no-files-found: error
+          retention-days: 30
