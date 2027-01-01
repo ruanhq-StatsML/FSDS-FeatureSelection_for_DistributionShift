@@ -10,6 +10,38 @@ This package fits two random forests to the same 53,547 stock-bucket targets for
 
 The [30-day build artifact](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53163007073/artifacts/18411680136) includes the wheel, standalone source ZIP, fitted models and signed local attribution matrices. Sign in to GitHub to download the artifact. For a clean portfolio repository, extract only the inner source ZIP. It contains code, tests, figures and summary tables.
 
+## Run a scalar time-series model
+
+Use [timeseries_config.py](src/timeseries_config.py) by itself with NumPy, PyTorch and scikit-learn, or install the current checkout with `python -m pip install -e '.[timeseries]'`. It exports a model registry and one training function. The earlier 0.2.0 wheel predates this interface.
+
+```python
+from timeseries_config import TS_MODEL_REGISTRY, train
+
+model0 = TS_MODEL_REGISTRY["itransformer"]
+fitted, y_pred = train(
+    model0, X_train, y_train, X_test,
+    val=(X_val, y_val), loss="rmspe", epochs=5, seed=20270101,
+)
+y_next = model0["predict"](fitted, X_next)
+```
+
+- Supply X in (samples, time bins, features) order. A 2-D X denotes a single channel with time along its second axis. Every model returns one prediction per input row. Targets can have shape (N,) or (N, 1).
+- Use `rf_regressor`, `gru`, `lstm`, `transformer`, `itransformer` or `transformer_itransformer`. The last model learns one scalar head over the concatenated time and channel representations. You may pass the name directly as the first argument. Omitting X_test returns only the fit object.
+- Create splits upstream. No automatic resplitting takes place. Missing inputs use training channel means. Neural models use training channel scales. The RF flattens the panel after imputation. With validation supplied, the neural training loop restores the best epoch. Validation and test observations never contribute to the scaling statistics.
+- The default MSE supports signed targets. For strictly positive targets, `loss="rmspe"` optimizes mean squared relative error. The neural output models log target in standardized units and the returned predictions are on the original scale. The forest uses inverse-square sample weights.
+- The low-level dictionary also supports `model0["fit"](X_train, y_train, seed=20270101)`. For trajectory importance, pass the adapter to [rank_model](src/optiver_attribution/registry_vimp.py) with `flatten=False`. That helper refits the entry using its default training options. Use the original fitted model directly if you need to evaluate a custom training configuration.
+
+### Paired test scores
+
+| Model | Earlier RMSPE | Later RMSPE | Earlier MAE (bp) | Later MAE (bp) |
+| --- | ---: | ---: | ---: | ---: |
+| RF, 96 trees, weighted | 0.28711 | 0.27353 | 10.71 | 10.04 |
+| Transformer | 0.27599 | 0.25900 | 10.69 | 9.22 |
+| iTransformer | 0.28107 | 0.26564 | 10.73 | 9.66 |
+| Time and channel branches | 0.27581 | 0.25826 | 10.76 | 9.47 |
+
+These are single-seed comparisons. The two-branch model has a small advantage over the time-only model in RMSPE on this split. The time-only model has lower MAE in both windows. The models used five epochs and the validation checkpoint with the smallest mean squared relative error. All six registry entries passed prediction and reproducibility checks on a small synthetic panel. Only the three attention models received the full paired neural benchmark. See the [model scores](reference/ts_scalar.csv) and [run log](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53165883839).
+
 ## Reproduce the study
 
 Use Python 3.12. From this directory or the unpacked standalone source, run
@@ -104,5 +136,7 @@ print(table.query("kind == 'factor'").sort_values("rank"))
 ```
 
 By default the adapter flattens just the two trailing axes before calling the model. Set `flatten=False` for an adapter that accepts multivariate sequences and returns a single number per row. The scoring code keeps time bins in the original order in both cases.
+
+The 150-tree models reached RMSPE of 0.36030 (early) and 0.33769 (late). The ten highest-ranked channels were in identical order across windows. The [registry check](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53165256202) and the [original RF importance run](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53164872934) use the same time split.
 
 The 150-tree comparison uses a standalone scikit-learn implementation on the same 37,479 training and 10,712 test cases per view. The checks verify exact equality of the test predictors, keys and targets against the saved forest panels. It uses 70 candidate features at each split, a minimum leaf size of 97, unrestricted tree depth, default bootstrap size and no response weighting. Several training decisions differ simultaneously. The comparison cannot isolate the effect of tree count or weighting.
