@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="764" viewBox="0 0 1200 764" role="img" aria-labelledby="title desc">
+<title id="title">RF permutation importance on paired Optiver windows</title>
+<desc id="desc">Global permutation of each factor trajectory in the held-out data. Numbers report the change in RMSPE for two random forests.</desc>
+<rect width="1200" height="764" fill="#ffffff"/><g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect x="0" y="0" width="1200" height="9" fill="#00776e"/>
+<text x="46" y="48" font-size="15" fill="#00776e" font-weight="700" text-anchor="start">OPTIVER     /     PART 6      •      14 STOCKS     /     RANDOM FOREST</text>
+<text x="43" y="99" font-size="34" fill="#102e42" font-weight="700" text-anchor="start">Which inputs raise forecast error when shuffled?</text>
+<text x="46" y="137" font-size="17" fill="#4b6373" font-weight="400" text-anchor="start">Mean change in held-out RMSPE over 12 global shuffles    /    10,712 paired forecasts    /    higher means greater reliance</text>
+<text x="46" y="192" font-size="17" fill="#102e42" font-weight="700" text-anchor="start">Factor</text>
+<text x="300" y="192" font-size="18" fill="#00776e" font-weight="700" text-anchor="start">Early    [−600, −300)</text>
+<text x="687" y="192" font-size="14" fill="#4b6373" font-weight="500" text-anchor="end">Δ RMSPE</text>
+<text x="756" y="192" font-size="18" fill="#b8461a" font-weight="700" text-anchor="start">Late    [−300, 0)</text>
+<text x="1143" y="192" font-size="14" fill="#4b6373" font-weight="500" text-anchor="end">Δ RMSPE</text>
+<rect x="46" y="206" width="1099" height="2" fill="#dce8ec"/>
+<text x="46" y="244" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">01    spread</text>
+<rect x="300" y="230" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="230" width="248.2689811497983" height="13" fill="#00776e"/>
+<text x="687" y="244" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.360204</text>
+<rect x="756" y="230" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="230" width="269" height="13" fill="#b8461a"/>
+<text x="1143" y="244" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.390282</text>
+<text x="46" y="293" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">02    trade_rv</text>
+<rect x="300" y="279" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="279" width="129.99695105399536" height="13" fill="#00776e"/>
+<text x="687" y="293" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.188608</text>
+<rect x="756" y="279" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="279" width="146.49364428855736" height="13" fill="#b8461a"/>
+<text x="1143" y="293" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.212542</text>
+<text x="46" y="342" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">03    mid_rv</text>
+<rect x="300" y="328" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="328" width="6.968116160571304" height="13" fill="#00776e"/>
+<text x="687" y="342" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.010110</text>
+<rect x="756" y="328" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="328" width="11.427259378955872" height="13" fill="#b8461a"/>
+<text x="1143" y="342" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.016579</text>
+<text x="46" y="391" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">04    depth</text>
+<rect x="300" y="377" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="377" width="11.294154996697886" height="13" fill="#00776e"/>
+<text x="687" y="391" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.016386</text>
+<rect x="756" y="377" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="377" width="9.742933612983718" height="13" fill="#b8461a"/>
+<text x="1143" y="391" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.014136</text>
+<text x="46" y="440" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">05    abs_path</text>
+<rect x="300" y="426" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="426" width="6.6304858721006195" height="13" fill="#00776e"/>
+<text x="687" y="440" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.009620</text>
+<rect x="756" y="426" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="426" width="7.341783289217206" height="13" fill="#b8461a"/>
+<text x="1143" y="440" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.010652</text>
+<text x="46" y="489" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">06    max_move</text>
+<rect x="300" y="475" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="475" width="2.4668389788435614" height="13" fill="#00776e"/>
+<text x="687" y="489" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.003579</text>
+<rect x="756" y="475" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="475" width="2.2566370731952996" height="13" fill="#b8461a"/>
+<text x="1143" y="489" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.003274</text>
+<text x="46" y="538" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">07    wap_bias</text>
+<rect x="300" y="524" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="524" width="0.8567917004535137" height="13" fill="#00776e"/>
+<text x="687" y="538" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.001243</text>
+<rect x="756" y="524" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="524" width="1.1463979435295255" height="13" fill="#b8461a"/>
+<text x="1143" y="538" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.001663</text>
+<text x="46" y="587" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">08    peak_pressure</text>
+<rect x="300" y="573" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="573" width="0.30339452593212346" height="13" fill="#00776e"/>
+<text x="687" y="587" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.000440</text>
+<rect x="756" y="573" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="573" width="0.4520713581540638" height="13" fill="#b8461a"/>
+<text x="1143" y="587" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.000656</text>
+<rect x="37" y="607" width="1125" height="46" fill="#eaf4f4"/>
+<text x="46" y="636" font-size="18" fill="#102e42" font-weight="600" text-anchor="start">Pressure block</text>
+<rect x="300" y="622" width="269" height="13" fill="#eef3f6"/>
+<rect x="300" y="622" width="0.3724474671468241" height="13" fill="#00776e"/>
+<text x="687" y="636" font-size="17" fill="#00776e" font-weight="600" text-anchor="end">+0.000540</text>
+<rect x="756" y="622" width="269" height="13" fill="#eef3f6"/>
+<rect x="756" y="622" width="0.5568871312264729" height="13" fill="#b8461a"/>
+<text x="1143" y="636" font-size="17" fill="#b8461a" font-weight="600" text-anchor="end">+0.000808</text>
+<rect x="46" y="682" width="1099" height="1" fill="#dce8ec"/>
+<text x="46" y="711" font-size="16" fill="#4b6373" font-weight="400" text-anchor="start">The top eight individual factors are ordered by late-window importance. Both panels share the same scale.</text>
+<text x="46" y="738" font-size="16" fill="#4b6373" font-weight="400" text-anchor="start">All ten bins move together. The pressure block moves four trajectories jointly. Tiny effects may be too small to see on this scale.</text>
+</g></svg>

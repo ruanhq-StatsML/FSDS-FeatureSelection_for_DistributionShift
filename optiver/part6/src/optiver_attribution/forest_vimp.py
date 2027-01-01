@@ -23,8 +23,9 @@ def blocks(features, steps):
     grid = np.arange(steps * len(features)).reshape(steps, len(features))
     for j, name in enumerate(features):
         yield "factor", name, grid[:, j]
-    selected = [features.index(name) for name in PRESSURE]
-    yield "group", "pressure_block", grid[:, selected].ravel()
+    if set(PRESSURE).issubset(features):
+        selected = [features.index(name) for name in PRESSURE]
+        yield "group", "pressure_block", grid[:, selected].ravel()
     for i in range(steps):
         yield "time", f"bin_{i:02d}", grid[i]
 
