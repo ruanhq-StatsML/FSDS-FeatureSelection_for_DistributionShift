@@ -1,0 +1,71 @@
+name: Native RFPerm and paired transfer loss
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths: ['.github/workflows/optiver-three-rf.yml']
+permissions:
+  actions: read
+  contents: read
+env:
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [AB, BC, AC]
+        view: [main, equal]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53172642111
+          name: optiver-three-batches
+          path: data
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: ruanhq-StatsML/RFPerm
+          ref: f6ad4b8e11068354a0eeafb8e334dae39ac832ca
+          persist-credentials: false
+          sparse-checkout: R
+          path: vendor
+      - name: Install native R package and prepare verified inputs
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install --no-install-recommends -y r-base-core r-cran-ranger r-cran-dplyr
+          export R_LIBS_USER="$PWD/.Rlib"
+          mkdir -p "$R_LIBS_USER"
+          echo "R_LIBS_USER=$R_LIBS_USER" >> "$GITHUB_ENV"
+          Rscript -e 'if (!requireNamespace("Rlab",quietly=TRUE)) install.packages("Rlab",repos="https://cloud.r-project.org",dependencies=FALSE)'
+          if Rscript -e 'stopifnot(requireNamespace("Rlab",quietly=TRUE))'; then
+            R CMD INSTALL vendor/R
+          fi
+          python -m pip install -q numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+          for path in Path("data").glob("*.parquet"):
+              pd.read_parquet(path).to_csv(path.with_suffix(".csv"),index=False)
+          PY
+      - run: Rscript optiver/part6/ci/three_rf.R ${{ matrix.view }} ${{ matrix.pair }}
+      - run: python -u optiver/part6/ci/three_rf.py ${{ matrix.view }} ${{ matrix.pair }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rfperm-${{ matrix.view }}-${{ matrix.pair }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
