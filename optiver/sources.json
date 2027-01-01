@@ -1,0 +1,1355 @@
+{
+  "repo": "Collinjia/TimeSeries-Volatility-Prediction",
+  "commit": "0af2312992ea9b0e5b6f06941c15bf5e7065cd90",
+  "train": {
+    "path": "train.csv",
+    "size": 8868159,
+    "sha": "600538eae4df642f1d93102c20e7c392da649cfb"
+  },
+  "stocks": {
+    "0": {
+      "book": {
+        "path": "book_train.parquet/stock_id=0/c439ef22282f412ba39e9137a3fdabac.parquet",
+        "size": 12983450,
+        "sha": "d7d2b1888ec17a1458726aa5cd45859c7ad84d86"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=0/ef805fd82ff54fadb363094e3b122ab9.parquet",
+        "size": 953543,
+        "sha": "c0d9c922586ed516ae7ca65a991bc00bf8e04fb4"
+      }
+    },
+    "1": {
+      "book": {
+        "path": "book_train.parquet/stock_id=1/31a1c5cd6d8546b383d10373db762236.parquet",
+        "size": 22727206,
+        "sha": "648df629bf270df79b1501a2a3c4f17bff4e2985"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=1/170b39f1f7144bb3b4554aabc336106e.parquet",
+        "size": 2187168,
+        "sha": "807eeee940277dd7fe8e4deae615ae631b195a91"
+      }
+    },
+    "2": {
+      "book": {
+        "path": "book_train.parquet/stock_id=2/36f27d865da54e8d92ff54e07ac4afd2.parquet",
+        "size": 27123157,
+        "sha": "590d51c7794e1b517e92a794ddeebff9c2506792"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=2/ca5a4d1f67024204ac7fd496a0b46ba3.parquet",
+        "size": 2918572,
+        "sha": "182c177e0981be3b91411ebba7c347672c08d08f"
+      }
+    },
+    "3": {
+      "book": {
+        "path": "book_train.parquet/stock_id=3/ccc6d426f595409680d6f422ed911bee.parquet",
+        "size": 20760334,
+        "sha": "e981a2ab756f08d34b2b184e61e9be49593368eb"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=3/e0843aaf024f49228b281081a2524b39.parquet",
+        "size": 2298543,
+        "sha": "7ce21d7f3a226d6fe6ace18782d84ffdfe56ae0e"
+      }
+    },
+    "4": {
+      "book": {
+        "path": "book_train.parquet/stock_id=4/6ae39a36676a419f8847cb217e5ec75d.parquet",
+        "size": 15601522,
+        "sha": "b85abc400fdc6f332d01928ac7ab8dc12e05e889"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=4/761268d671f9429abb29d9d2895e9bd2.parquet",
+        "size": 1114438,
+        "sha": "260050f0a907db729e90e35f3f77ba49ab629e58"
+      }
+    },
+    "5": {
+      "book": {
+        "path": "book_train.parquet/stock_id=5/c39da423b1404b00946ceedf32ae3f07.parquet",
+        "size": 14475016,
+        "sha": "20054b3631ee78257edf38a6d56647774690af55"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=5/a5fd25253e3f43db884fe1e6fc2a06c3.parquet",
+        "size": 1001847,
+        "sha": "d812e5c5a9a1bce6910f0ae6169afae7328bb43d"
+      }
+    },
+    "6": {
+      "book": {
+        "path": "book_train.parquet/stock_id=6/84352cd5e3424aeaadf11f8d89c8a07a.parquet",
+        "size": 26604304,
+        "sha": "a6104ed5101fde1e44311b664d6a356f6849e423"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=6/fcf85e8ee88944d7bcbc9fc9862ee3f1.parquet",
+        "size": 3815722,
+        "sha": "b89acff7bd47d8c9db3877e1873dcb3de4dab51d"
+      }
+    },
+    "7": {
+      "book": {
+        "path": "book_train.parquet/stock_id=7/4f66c3336dec449280ed3719530f9486.parquet",
+        "size": 17466568,
+        "sha": "34460761be3bb9428312ecc4ee0b2481698983ee"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=7/5ea290c973aa45d587602b4efb7205f2.parquet",
+        "size": 1236262,
+        "sha": "8a83eaacb65c9aaad9373d0ee7cdc73e8881971c"
+      }
+    },
+    "8": {
+      "book": {
+        "path": "book_train.parquet/stock_id=8/e40cd587617e4bfc86f0125aef383932.parquet",
+        "size": 24850369,
+        "sha": "976811011a139324cf8abf555404ee8c3c1d2286"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=8/34dec4dac8ad49e2b4104f7c0ba105b3.parquet",
+        "size": 2891875,
+        "sha": "c01019fe21f24a0b97660b58f109798c3596dff9"
+      }
+    },
+    "9": {
+      "book": {
+        "path": "book_train.parquet/stock_id=9/8a87bd6ec9934a889026174cceb9e30a.parquet",
+        "size": 14976949,
+        "sha": "c7c6621bfa7f8e174fdf5bc58984d6f189808554"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=9/01a3aa0496884cba833aa60b1c67ae6c.parquet",
+        "size": 1323189,
+        "sha": "0e2894dbc65a99b51aa65aa37a420150619fff13"
+      }
+    },
+    "10": {
+      "book": {
+        "path": "book_train.parquet/stock_id=10/d671bb2b87f447d4ba3fa4b18b3656f9.parquet",
+        "size": 30541730,
+        "sha": "7e3ebf1ed4b7c488873826dae0f61e1c35002a5d"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=10/4be9b4d23e0149af9dc20ec10d5a360f.parquet",
+        "size": 3760558,
+        "sha": "4854d4d809c28bd2e1277ef486270d532de3a7aa"
+      }
+    },
+    "11": {
+      "book": {
+        "path": "book_train.parquet/stock_id=11/755d9c4058914e2a901aaeccf2406e30.parquet",
+        "size": 18831805,
+        "sha": "e3c34770ce41db887b265bfecab4b858444409cd"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=11/5e8cea995bff4682a377e1d3932b08e2.parquet",
+        "size": 1775199,
+        "sha": "cc06ac4ed40f7f1294a543ee8b8ebe1b74b81933"
+      }
+    },
+    "13": {
+      "book": {
+        "path": "book_train.parquet/stock_id=13/e576f0cd91c347a7b1cdb87c3bd1abf4.parquet",
+        "size": 21633876,
+        "sha": "b486f0c9bc92faabd94ac85c89acfbe5448fe8d9"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=13/2aeef69f03154de5835b9ba611d16172.parquet",
+        "size": 1982495,
+        "sha": "3badd5e9eec6e3b8b623d8d277ee4a0d62d1e299"
+      }
+    },
+    "14": {
+      "book": {
+        "path": "book_train.parquet/stock_id=14/ae1ae9deed8048fbb1191a77ca68ab24.parquet",
+        "size": 32969886,
+        "sha": "db8610b5daf3af5f698bec8d1c93a9f72cf3adc4"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=14/50621e92b84e47a197071584bea4bf1d.parquet",
+        "size": 5266615,
+        "sha": "c1c0872a5ba9e1fb4f35c025c4af066fe96aa5e3"
+      }
+    },
+    "15": {
+      "book": {
+        "path": "book_train.parquet/stock_id=15/a47deb70de554fdcb7b780bd060d4564.parquet",
+        "size": 24068026,
+        "sha": "d3221f5bf8d990663a0051f22a3a0966f3171265"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=15/43c3ace09a0a45b889073ce646bc6832.parquet",
+        "size": 2251362,
+        "sha": "a485cf6dc076f88d57ecc2545a367cca3c0b6da7"
+      }
+    },
+    "16": {
+      "book": {
+        "path": "book_train.parquet/stock_id=16/eaa06704bf15493fae496cdf6c016b6c.parquet",
+        "size": 12697253,
+        "sha": "9de828d2b96b45ab9e8bebbfab8b199891b46b08"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=16/09bbef3150f744b2979fcab0ebf9e001.parquet",
+        "size": 1050036,
+        "sha": "8fcd1425c4797df7ea17036f253f194d0c095c5a"
+      }
+    },
+    "17": {
+      "book": {
+        "path": "book_train.parquet/stock_id=17/4539ddf198a64337bdeca019b4edb1bb.parquet",
+        "size": 23259461,
+        "sha": "c0817e0608f5c7b4964ecaa2756b1e5a5bfbe132"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=17/687d7abe51a24e2084bcb95eb8174e9b.parquet",
+        "size": 2016953,
+        "sha": "eeeb116aed9f6e3bb4ccf304341957f43ddca432"
+      }
+    },
+    "18": {
+      "book": {
+        "path": "book_train.parquet/stock_id=18/cbc56bf4cc424b12ae18493920465a3a.parquet",
+        "size": 11715982,
+        "sha": "8993edde570962de25201eac409ef53154cca19c"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=18/06bb948e2275475e92fd90735050657f.parquet",
+        "size": 761971,
+        "sha": "4586a0ea25c4f0ff5aa5f4ab2256a74c3f69e7c4"
+      }
+    },
+    "19": {
+      "book": {
+        "path": "book_train.parquet/stock_id=19/cae027e29b0749b5b2e139134b75fe63.parquet",
+        "size": 15829935,
+        "sha": "624a516416789547004d476d21cb332b2e9148dc"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=19/7876f5e5338c4521982a7001d4489727.parquet",
+        "size": 1499723,
+        "sha": "bf2c07e9546cf529d5c31ea503440e3111e53075"
+      }
+    },
+    "20": {
+      "book": {
+        "path": "book_train.parquet/stock_id=20/fe0e467dc2ca4092afc151d4069c54a7.parquet",
+        "size": 25161602,
+        "sha": "f7e135d32bbe81f08957a2670e3c8ee626b920d8"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=20/4c8b1e3b619a4ee496d68962d30c6da4.parquet",
+        "size": 2353204,
+        "sha": "ec28a39d78e5d5aa666cf037246976381549cd46"
+      }
+    },
+    "21": {
+      "book": {
+        "path": "book_train.parquet/stock_id=21/60cc70a1e25d4da7b39fbfac2bd9fab1.parquet",
+        "size": 19597541,
+        "sha": "387a5828fce27b726293f071e1130e3d41820376"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=21/1d8dc18ebfee47ffbb54b04e6afc0634.parquet",
+        "size": 1814794,
+        "sha": "d4fe88bfeedf7eae73f5221747c1890b7ecd9cc1"
+      }
+    },
+    "22": {
+      "book": {
+        "path": "book_train.parquet/stock_id=22/3f2ddd48d0b147f09c852cc2034ece80.parquet",
+        "size": 18124727,
+        "sha": "bc37f1849a46d69dfd7c1b37a864d96beeffa0ea"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=22/dfb544bbc3c34211bf12a6dfe6b584af.parquet",
+        "size": 1516622,
+        "sha": "634c9a60321c0397d9ac9f5e1c4e52fa6824a3f4"
+      }
+    },
+    "23": {
+      "book": {
+        "path": "book_train.parquet/stock_id=23/9229d9611b4e45b4bf81d60939a8274a.parquet",
+        "size": 21883152,
+        "sha": "92339f2baca955390ea11cae83cea2b518b640f2"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=23/dfe7edcd05564b07983496d1b8a3b3c1.parquet",
+        "size": 1770002,
+        "sha": "f2dc2fad9f5a8977a9d5d1d23d0cac701992d889"
+      }
+    },
+    "26": {
+      "book": {
+        "path": "book_train.parquet/stock_id=26/1adc4a39b6fe4f8bbbedd7551006a170.parquet",
+        "size": 21462543,
+        "sha": "87d59cda5e84882fb8f862f64010d1e9141ee0ea"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=26/16a87247231944c4a0be45f797d14eb8.parquet",
+        "size": 2024274,
+        "sha": "e1e7ebe49b65239832ea52399aa5bd3bb948f156"
+      }
+    },
+    "27": {
+      "book": {
+        "path": "book_train.parquet/stock_id=27/0e5f57dd508b46cb9d6d88bd63aeaedd.parquet",
+        "size": 13259890,
+        "sha": "edb735abecdc079b972f2921146e946de6ab6cb8"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=27/5eac589708444020a196eb738f06ce08.parquet",
+        "size": 1010842,
+        "sha": "17f3c65d21eca924279cc68ecf77f6bd0b457806"
+      }
+    },
+    "28": {
+      "book": {
+        "path": "book_train.parquet/stock_id=28/e956e66d12664e509d27a680731a4057.parquet",
+        "size": 21360472,
+        "sha": "b3905ec928d5fca7afa4c427372dbd7a41c6a415"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=28/ec6f88c0ae114ff482cac8fb6f78e87d.parquet",
+        "size": 2412661,
+        "sha": "7033f0f47247d20f43724d83f1df45351155be08"
+      }
+    },
+    "29": {
+      "book": {
+        "path": "book_train.parquet/stock_id=29/9534c4ef29c049f6af22f4ca8305f315.parquet",
+        "size": 38663431,
+        "sha": "c8ae08d8f32eb2426091b50e1e7b44fceaf4217a"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=29/ccea57f8a6324f969fe7144950c7369b.parquet",
+        "size": 8321955,
+        "sha": "e69ec7f1925c366bd0ba59359ecff0f583073989"
+      }
+    },
+    "30": {
+      "book": {
+        "path": "book_train.parquet/stock_id=30/ee59d4b4cf4847adaee7de785d7918e4.parquet",
+        "size": 13526730,
+        "sha": "190d9873e4b971b454b368662090091613f228c3"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=30/8d772f1265d64c06add811d2ae912c7e.parquet",
+        "size": 989913,
+        "sha": "bd166f5956575aeef81070a8515b47a06a057965"
+      }
+    },
+    "31": {
+      "book": {
+        "path": "book_train.parquet/stock_id=31/c0b9eb5ed0bf40bc838fab4da5459f76.parquet",
+        "size": 18744740,
+        "sha": "dc605a08b45994a444f88c08a2e15e5e72754ee5"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=31/26f4296741054f9da7e7848521a80526.parquet",
+        "size": 912548,
+        "sha": "2ecee29873e4562cc0b0a2e9a7d2557c96a897c3"
+      }
+    },
+    "32": {
+      "book": {
+        "path": "book_train.parquet/stock_id=32/446dd6db2d064e5b86666c66ec669755.parquet",
+        "size": 25861245,
+        "sha": "7745fc0229d4f8cd3d089f153e7d61cdf872ec7b"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=32/af90f42692874cefaa07e585d739bc7b.parquet",
+        "size": 2431657,
+        "sha": "6fe0ad71bca988751b17e69014ce78a8233c4d8d"
+      }
+    },
+    "33": {
+      "book": {
+        "path": "book_train.parquet/stock_id=33/85142fc4257b4ece8157a174ae6d2f4f.parquet",
+        "size": 11298354,
+        "sha": "5dd188c175ed64e4fcc68b892c211ecb22883c2a"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=33/917a91c91ce04f62939b8710660ebb3b.parquet",
+        "size": 786824,
+        "sha": "3251dfda0e69d8d669a28dfc319f2ef627263885"
+      }
+    },
+    "34": {
+      "book": {
+        "path": "book_train.parquet/stock_id=34/4cb0d70566654bf480518b3a1cee2ad2.parquet",
+        "size": 24715026,
+        "sha": "afe04aee86da37b4716e4fd49ff95c4c44a4d684"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=34/a55d7f7c8ff5406c9ba9e4b0f8af0ada.parquet",
+        "size": 2193399,
+        "sha": "57898f28085c2744735a85f48d87212b3a7cc043"
+      }
+    },
+    "35": {
+      "book": {
+        "path": "book_train.parquet/stock_id=35/8803efd6c9c44895a6fda59448a8eede.parquet",
+        "size": 30146537,
+        "sha": "6a173d2b8ddada8d1a7f6edf0bf86f0e4e2cd697"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=35/e2480196f2a3426ea84e9b4284414bc0.parquet",
+        "size": 3777089,
+        "sha": "f2e5f880616d6eb9dedacdbfae63d9cff0be44ae"
+      }
+    },
+    "36": {
+      "book": {
+        "path": "book_train.parquet/stock_id=36/0ffca9c0dae84890ad8c923d4b95e840.parquet",
+        "size": 30186501,
+        "sha": "1a5fe7057dce9e7f61ea7db495818803536dacd8"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=36/4f713fbe94f542579ec55561a22db006.parquet",
+        "size": 4241226,
+        "sha": "0f76b77e23b1d0d1e51f7261bb88d1315fc88c3c"
+      }
+    },
+    "37": {
+      "book": {
+        "path": "book_train.parquet/stock_id=37/7163ec1911204a10a479e421c0a41a35.parquet",
+        "size": 11732722,
+        "sha": "e55a02e36debdd4a2550611633cea20f7c0966e7"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=37/941cf9679a80466893da714884f5c4b0.parquet",
+        "size": 749618,
+        "sha": "497e9b89c48ce0d564b931bf6f5895746c1807ad"
+      }
+    },
+    "38": {
+      "book": {
+        "path": "book_train.parquet/stock_id=38/c49c83c6eb1c41f0b8f0d61de1e3bb89.parquet",
+        "size": 16683055,
+        "sha": "d57f6cd879b63cabe367316ba47af7e14d673a11"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=38/e3ed94a67a444dc1a04838588ffa443f.parquet",
+        "size": 1415477,
+        "sha": "571c3ee42387b15c3a85105e1a5bea45fd492a31"
+      }
+    },
+    "39": {
+      "book": {
+        "path": "book_train.parquet/stock_id=39/99d14712047840fbb3a93eb1f6ebc7a2.parquet",
+        "size": 25519817,
+        "sha": "60b0e079475d813fcd4bae9ac6df34c68a9cf907"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=39/364c0ad490cb4b9cb493c952b2124f17.parquet",
+        "size": 2742358,
+        "sha": "35fc47130a556297dfd7f115bf4fc6a2928abb41"
+      }
+    },
+    "40": {
+      "book": {
+        "path": "book_train.parquet/stock_id=40/ab33096950f647ddb7b705f17b21f11c.parquet",
+        "size": 15236315,
+        "sha": "2876ea11bf6185da0c49e141e353756f21bc39f7"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=40/61456b44107d4b24bfe5d4ad90baaafe.parquet",
+        "size": 1152396,
+        "sha": "20f310ba32382f629c90be1e4f9e014089a5aee8"
+      }
+    },
+    "41": {
+      "book": {
+        "path": "book_train.parquet/stock_id=41/3090fd7adaf447679b6e836778168be8.parquet",
+        "size": 25577252,
+        "sha": "bdbc338f7a7debae51cbcb21a6fb1a69ae75469b"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=41/bbde7b09f5e743508840782fac034d10.parquet",
+        "size": 3020545,
+        "sha": "e426819b8d73e9a0dff68b073b12fc20c523677e"
+      }
+    },
+    "42": {
+      "book": {
+        "path": "book_train.parquet/stock_id=42/01281c6eedfc46c1b72357c484e640b5.parquet",
+        "size": 21275419,
+        "sha": "72e070d0ee72592e7d802cf10a23d19f79325f0e"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=42/caab969eb87b4f7abfdd18d606a22ed0.parquet",
+        "size": 2361974,
+        "sha": "6ba43996244dbd2b1557173509aa767347282789"
+      }
+    },
+    "43": {
+      "book": {
+        "path": "book_train.parquet/stock_id=43/ce8f54442b1142338d2e4b02b9dc578a.parquet",
+        "size": 37993352,
+        "sha": "fec600e290bb79efe1a64663235b3c95cfb8f6c1"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=43/bb0efa57f511470e817880842e3e2afa.parquet",
+        "size": 9853949,
+        "sha": "b2ab59b9050e9e46cf3ae606c996518781b5d9aa"
+      }
+    },
+    "44": {
+      "book": {
+        "path": "book_train.parquet/stock_id=44/31274a12b2ec4c24a4a57a054e67d704.parquet",
+        "size": 32065377,
+        "sha": "03a046d55053bc79f9c28f08c6bc30c8ade727eb"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=44/bdfeb97d57a149049aecb2250af2c82a.parquet",
+        "size": 4959071,
+        "sha": "472a8e9bb1fd2433089c2c8b88530f7402373cfc"
+      }
+    },
+    "46": {
+      "book": {
+        "path": "book_train.parquet/stock_id=46/db00d635f1614686837abc1c71f6e16b.parquet",
+        "size": 23137454,
+        "sha": "31632d360267bfd66025a2ccefd8b43f207901ad"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=46/7c55f1b4f4a34f83981f05974369ff6f.parquet",
+        "size": 2382080,
+        "sha": "c139ab8b9879f12214fdd4b7b793fdca2825366b"
+      }
+    },
+    "47": {
+      "book": {
+        "path": "book_train.parquet/stock_id=47/ede300b0202a43caaaefc8ae07475c33.parquet",
+        "size": 25127659,
+        "sha": "198782556864b52e3da4f81613b599e69e6f1f68"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=47/79bac282f1da4cb4aa24f7c667740341.parquet",
+        "size": 2972174,
+        "sha": "8a42c4655f63e4fcf8e32dd1f7266ace3ee5886b"
+      }
+    },
+    "48": {
+      "book": {
+        "path": "book_train.parquet/stock_id=48/5c08c8582813448e8e87eda2c3c36b84.parquet",
+        "size": 18657931,
+        "sha": "bc25fbd764e685eed1c8010bcd4dcee1d2b58281"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=48/507fb85f3c2a484f9fa4a78bcbfa992b.parquet",
+        "size": 1918815,
+        "sha": "893b6e88d0d8ff54e8359a746ede449306d4ca34"
+      }
+    },
+    "50": {
+      "book": {
+        "path": "book_train.parquet/stock_id=50/0f5c98a29be64774a136b60f71033ec6.parquet",
+        "size": 36324789,
+        "sha": "cd05bf4ae25373f7b4be7b0a5f89df58de1d0fd1"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=50/935a65e6f4fc4e5990d086d6f6b4a932.parquet",
+        "size": 6982781,
+        "sha": "ed07795e65432f9278ba76c5be18527a8db31c77"
+      }
+    },
+    "51": {
+      "book": {
+        "path": "book_train.parquet/stock_id=51/ace8af4c1a474efd80544609ea4a47c4.parquet",
+        "size": 22695913,
+        "sha": "bcdf0cd29561a9b0341e0a52666241b693fd83d9"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=51/f868a356824b4825a3c804206f513f70.parquet",
+        "size": 2087508,
+        "sha": "64181b25bbf544699f24f48a25d452d4081c7f07"
+      }
+    },
+    "52": {
+      "book": {
+        "path": "book_train.parquet/stock_id=52/d5eb854d66174f5483449da151fbca50.parquet",
+        "size": 25222845,
+        "sha": "d4bf55d2420b54db704b4f63b86b960feaf2f67f"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=52/54a5eea04ed042759b75b0bca90d1ced.parquet",
+        "size": 2760638,
+        "sha": "f28b7f645df478e2015a610a111ee265580234a5"
+      }
+    },
+    "53": {
+      "book": {
+        "path": "book_train.parquet/stock_id=53/46c591d10f0940de908317001e533db7.parquet",
+        "size": 21839484,
+        "sha": "432c523fc088228557290f06adebe3f7d12e1d8e"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=53/caf58d3fd60c4a699d78ef114cf9ee17.parquet",
+        "size": 2041091,
+        "sha": "a5bae3b9173e506ab68f564e7bf5834d1ac9680f"
+      }
+    },
+    "55": {
+      "book": {
+        "path": "book_train.parquet/stock_id=55/d3bdb39f65d34bb18278d789729f9323.parquet",
+        "size": 17424746,
+        "sha": "c8999030b0edbff77bfb4b33c0b2aed0dfcc8e98"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=55/1f19ad38e0d54c9680dc34dadf4dce47.parquet",
+        "size": 1477706,
+        "sha": "bbe27d0426ede313bff21630c0db76ece76b01d6"
+      }
+    },
+    "56": {
+      "book": {
+        "path": "book_train.parquet/stock_id=56/55f4ad52ac2347f1a468ea3bf0cb7adc.parquet",
+        "size": 33370218,
+        "sha": "b87d38bb76f7db556bf2102162915c19ee02bcff"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=56/b8615a9991bd4eada46a0483f9f9e3e6.parquet",
+        "size": 5005747,
+        "sha": "d91e0c27b32fe4f71f09ecd2ea38a0ad28356147"
+      }
+    },
+    "58": {
+      "book": {
+        "path": "book_train.parquet/stock_id=58/33de4ffff5494e3a8ecc02c7b6d9433a.parquet",
+        "size": 15850729,
+        "sha": "8102dd4570bfa8f7a78d4fd110a1d7c8353fa2da"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=58/b0e92dc583a544a08308d8c4e1df52af.parquet",
+        "size": 1520728,
+        "sha": "60c8a19856e292294a454aab8efc1dfbc7802a19"
+      }
+    },
+    "59": {
+      "book": {
+        "path": "book_train.parquet/stock_id=59/fd5b747386604005b18594c00f0312ab.parquet",
+        "size": 20091984,
+        "sha": "ae1b74371789451e865122fbf96cad90070589af"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=59/2653e96292d24c64b27c0b70de53b2f9.parquet",
+        "size": 1860597,
+        "sha": "9731cb49a3644a6f2c6654353751b1440c33bedd"
+      }
+    },
+    "60": {
+      "book": {
+        "path": "book_train.parquet/stock_id=60/6242aca22efd458fbec9a13c86ab42ee.parquet",
+        "size": 12239755,
+        "sha": "09df2f07cb9cd0b19fe0e2259b4e33a41cf9804a"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=60/ae35d2b5825d4f1c9b52f462862eae04.parquet",
+        "size": 992358,
+        "sha": "36e9b641b95ede4a2664727f13a57cb44b1c667f"
+      }
+    },
+    "61": {
+      "book": {
+        "path": "book_train.parquet/stock_id=61/2522f71edc4d47419f602cc920f906d6.parquet",
+        "size": 30812346,
+        "sha": "efd879b62b32d8c8a0b4acddc7f3aacfe9c9d46a"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=61/fab533c5a5a741d8929f391890a4d54d.parquet",
+        "size": 4072472,
+        "sha": "068c8b05abe59612db5f0c40105dacd581a2271b"
+      }
+    },
+    "62": {
+      "book": {
+        "path": "book_train.parquet/stock_id=62/c2a348a3d0b04a1c945607779c2128dd.parquet",
+        "size": 19713933,
+        "sha": "80b1b8bb6446c89e59af7e3e1438329183ebc28d"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=62/8df3e07ae2b74ad19fd98d4b9acfcbf2.parquet",
+        "size": 1588190,
+        "sha": "02f12ba0466a403cef905e4f359e0b83a1a41bf9"
+      }
+    },
+    "63": {
+      "book": {
+        "path": "book_train.parquet/stock_id=63/37bff36e80a0485bba2bf875cb3188d4.parquet",
+        "size": 29740795,
+        "sha": "da4bdd4ca9190715882575179de82aff8d53cc32"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=63/107939e77b8642a3a222419adc1ae0f2.parquet",
+        "size": 4339062,
+        "sha": "d4a4a4d152d4faf0930aab4e149f8b3e8c06c8f7"
+      }
+    },
+    "64": {
+      "book": {
+        "path": "book_train.parquet/stock_id=64/acbff79109e44474bfa3a6145bd4244a.parquet",
+        "size": 25649513,
+        "sha": "4a66503ed35f35f821fcc5fcf6bf6341ce9fbbf1"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=64/338f683c092048ebaba1708e6dd1e774.parquet",
+        "size": 2987429,
+        "sha": "8d7ea576e00205ad67485603468963e16e162058"
+      }
+    },
+    "66": {
+      "book": {
+        "path": "book_train.parquet/stock_id=66/3d1df975704b49cbb407d74d1adb53b6.parquet",
+        "size": 14605876,
+        "sha": "a97b0bed2bb1fdb39be71152950751976325c30a"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=66/c544fc443c6042ab9bb4ddec47179a3d.parquet",
+        "size": 1271438,
+        "sha": "7293340b855f7031a81d50a1a3a7765a7ef55c38"
+      }
+    },
+    "67": {
+      "book": {
+        "path": "book_train.parquet/stock_id=67/2a7fd60b816b431597dec0e80d0ec3b7.parquet",
+        "size": 23480674,
+        "sha": "15e4f6d6d1bde2368b7adde113f7297ad224ff29"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=67/703c7481d60a43839cd67d09fa3ad6c2.parquet",
+        "size": 2475745,
+        "sha": "17c2bd90826882d35aaf5d74e0d575d20b6b5998"
+      }
+    },
+    "68": {
+      "book": {
+        "path": "book_train.parquet/stock_id=68/ab42bd95488842f5aa15b750052e79ad.parquet",
+        "size": 20572319,
+        "sha": "961c4def4686426f9f9c8c3040104a1679a928f9"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=68/b077ddd5f9304972b0595a31899d4f8a.parquet",
+        "size": 1838573,
+        "sha": "25e2d5ea8c0eaf5227856622ae8590dcce2be472"
+      }
+    },
+    "69": {
+      "book": {
+        "path": "book_train.parquet/stock_id=69/16f9fe0eb6544a1d89fbf25f290b8466.parquet",
+        "size": 37785286,
+        "sha": "65c927b1da4650df4a250ac40d152a3c19022a45"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=69/bcd636dbdd0b42bea8ad6a62a0d1fdf4.parquet",
+        "size": 9620350,
+        "sha": "8bdae254989706026314dbeb97bcfaeab0b77f4a"
+      }
+    },
+    "70": {
+      "book": {
+        "path": "book_train.parquet/stock_id=70/afecffe028274a66a0e674d0db2d3c3c.parquet",
+        "size": 18091807,
+        "sha": "a367e2f0fde8c23339e76cb6f20e1468b18812a2"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=70/23dc744f46e4478eb2f5253bcbffae15.parquet",
+        "size": 1904606,
+        "sha": "cb572df439fb76590d7759ff232408ab38ba67e8"
+      }
+    },
+    "72": {
+      "book": {
+        "path": "book_train.parquet/stock_id=72/0a18126395144a0a8ccca55bdbd31f1b.parquet",
+        "size": 16114502,
+        "sha": "2c1ad173edd52438b46ee496360c33f72bc3e5e4"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=72/60f62a03d8854605901dda072c84db39.parquet",
+        "size": 1461681,
+        "sha": "638bc3560977966cc974a0eea9c4b02109891b57"
+      }
+    },
+    "73": {
+      "book": {
+        "path": "book_train.parquet/stock_id=73/42238482fd7443838a8fc6490cd329c8.parquet",
+        "size": 25151520,
+        "sha": "4dc7cc78005d474f7b71fefe09591a8eafbde257"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=73/1443c5278293485cb099fd2fad5348fa.parquet",
+        "size": 2382118,
+        "sha": "610b577487e96e6da0463cb5f1a42a61de1fb92e"
+      }
+    },
+    "74": {
+      "book": {
+        "path": "book_train.parquet/stock_id=74/8229e924b5ef4716a0078d9e8ee397bd.parquet",
+        "size": 17698821,
+        "sha": "c1be9bbe06e46cd2a277826ec894be47528bd965"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=74/8c298c007a0a4e078dd4efd4addb3057.parquet",
+        "size": 1960930,
+        "sha": "690c8754753ae7ef53e9d852bbef70e426dfbff3"
+      }
+    },
+    "75": {
+      "book": {
+        "path": "book_train.parquet/stock_id=75/f0354d49be4e4552b548b410b349bbc8.parquet",
+        "size": 13657666,
+        "sha": "09ea804c548d539411b1cdf1d9628c274065fcfd"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=75/5c163b1fc27c4c18acd83eb5ba5ef87d.parquet",
+        "size": 1063411,
+        "sha": "b05d4da84bc97467bc1ac709d37bdb969215a6be"
+      }
+    },
+    "76": {
+      "book": {
+        "path": "book_train.parquet/stock_id=76/494ecaad37f9430384ad0a825aab00ec.parquet",
+        "size": 27566710,
+        "sha": "3d392a3f5b55e13783bc97c6bfd7bb22d4dde244"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=76/8ee1f2bb5bed4bffb273db8b743f0ee7.parquet",
+        "size": 2772013,
+        "sha": "ac84a929030c5a26a36476f53af8cf284799819a"
+      }
+    },
+    "77": {
+      "book": {
+        "path": "book_train.parquet/stock_id=77/5f6ce3ce569548c78c2ad17035454639.parquet",
+        "size": 30288008,
+        "sha": "4e7859365e8e8705d7f103a42d28c564ea0eb78c"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=77/3110dbc5706f4c388802faed11845bf9.parquet",
+        "size": 2934594,
+        "sha": "7dbb8daa203697a241d7f79a3be7192dd48f438d"
+      }
+    },
+    "78": {
+      "book": {
+        "path": "book_train.parquet/stock_id=78/b6deb113746a4de0a752ca0b2917f7ef.parquet",
+        "size": 18967799,
+        "sha": "5e08f78dfe119b13e78a86e3df3780262fb7ac48"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=78/c40d74d0331c465c9f3466df2abdd524.parquet",
+        "size": 1624986,
+        "sha": "a13b5210e33eb539b7f08488bdb3388fc91c2943"
+      }
+    },
+    "80": {
+      "book": {
+        "path": "book_train.parquet/stock_id=80/705f7c3bde584dadba222d4ef6f7973e.parquet",
+        "size": 24641691,
+        "sha": "c3a1853f6d71f58d76a0ff65858a556460df0a5a"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=80/a8c6fe433ef84012b38e96af9014ba2c.parquet",
+        "size": 4069195,
+        "sha": "de5eb4ae52288b8be876c9361888eff204035acc"
+      }
+    },
+    "81": {
+      "book": {
+        "path": "book_train.parquet/stock_id=81/3736a90d604d4b8eaa15c6eb5f83fd8c.parquet",
+        "size": 23840905,
+        "sha": "25562b034330184c8a7791161ead6a7cbeabd811"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=81/253855077c314a04be294ce53c3cdaa2.parquet",
+        "size": 3303744,
+        "sha": "da130f1ff9a340452a55f1d2d1f87d659450948b"
+      }
+    },
+    "82": {
+      "book": {
+        "path": "book_train.parquet/stock_id=82/ae830997c75f405986957af2984493f3.parquet",
+        "size": 15443325,
+        "sha": "2b3cb370ad6fe6f8645341206f097722dc5b244d"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=82/6614a1b49c5c4c8ba6a9edab2ed8708a.parquet",
+        "size": 1564750,
+        "sha": "78e6f98410d8d9664a596dcdabc35d70e2e6c682"
+      }
+    },
+    "83": {
+      "book": {
+        "path": "book_train.parquet/stock_id=83/4c10ab2a0f324a1189af12bd5458ef15.parquet",
+        "size": 13704733,
+        "sha": "9967cfb890b2cad06851a20628d5f936ea446ac0"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=83/b8f39ee0b1eb4d3d8cda8e83c4f81c2b.parquet",
+        "size": 1238358,
+        "sha": "bb1ab21640716b62ad5cdfa53d4230cd80c9e23a"
+      }
+    },
+    "84": {
+      "book": {
+        "path": "book_train.parquet/stock_id=84/53e9faaf11e745debb3c246acea61a84.parquet",
+        "size": 31661734,
+        "sha": "8b3c014ab3049fcbd3a7333f5054e3e38c8c80e4"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=84/98d3ff55665c4405af0688fae832e5e7.parquet",
+        "size": 4515720,
+        "sha": "538bd1bcdaea8c97e9dc7a8c32f6bf129c01276d"
+      }
+    },
+    "85": {
+      "book": {
+        "path": "book_train.parquet/stock_id=85/1b7a536b29724b60990ee6c368f1fbf0.parquet",
+        "size": 20874439,
+        "sha": "264fd67755ea81aed7dd4a85e66eb2839fd4d94c"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=85/a12f69f3bf7e4deaa8fe7e2c9357bc41.parquet",
+        "size": 2346129,
+        "sha": "fa7dd63e39a5bc6830bf11c76ddd37ae2d21b654"
+      }
+    },
+    "86": {
+      "book": {
+        "path": "book_train.parquet/stock_id=86/6ecdb8f8c4da483b8fd3fbdf6aee4381.parquet",
+        "size": 23836338,
+        "sha": "2a20f63ef3ae02dbd5af46df89ffa7fbd1b71996"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=86/3991563a90bb4206bb6b780546d938d4.parquet",
+        "size": 2850474,
+        "sha": "56523d13c9df1ac149d7d4dca94217b9ecd0471d"
+      }
+    },
+    "87": {
+      "book": {
+        "path": "book_train.parquet/stock_id=87/670ab2a9e8b548bdaa8b9f8bc9057331.parquet",
+        "size": 20142929,
+        "sha": "7ddc5cbdc2928d857c382d6fc909161f510dccc9"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=87/927eb8a18153489b9f222d748b121473.parquet",
+        "size": 1899689,
+        "sha": "1822e29ee596058680d4f33f812d961179b73169"
+      }
+    },
+    "88": {
+      "book": {
+        "path": "book_train.parquet/stock_id=88/2c4ed518efb54a4f880a0f945c317fae.parquet",
+        "size": 12002735,
+        "sha": "d994f3daa20d689c2f3db52f3ff19784433a1503"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=88/108ca1fef317486f98e9dfab977b6f16.parquet",
+        "size": 823004,
+        "sha": "edca5c91e6998046b39265a78f77588856c16a3d"
+      }
+    },
+    "89": {
+      "book": {
+        "path": "book_train.parquet/stock_id=89/a1cd471332f24761a90f6fadb8b54ccf.parquet",
+        "size": 16284350,
+        "sha": "4ec72c679db1ecadaa4cf7712c9727089fe31285"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=89/a05080679e8647978809f25206219ae5.parquet",
+        "size": 1708452,
+        "sha": "674045e6cab3e247020d7200f1d5e8a435e0d18c"
+      }
+    },
+    "90": {
+      "book": {
+        "path": "book_train.parquet/stock_id=90/380689865a7c4af8aa8625a7a7c40533.parquet",
+        "size": 15170485,
+        "sha": "c698022779176ef1952b6ff6e82914a2d3177717"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=90/405e4073fed64deda32f8d74362b15b1.parquet",
+        "size": 1188763,
+        "sha": "149f5e24a8f11ee883bfe7631461db2ac42d2c39"
+      }
+    },
+    "93": {
+      "book": {
+        "path": "book_train.parquet/stock_id=93/036725ac1ba94d40bf15a75c36adb184.parquet",
+        "size": 25509597,
+        "sha": "12acc8bb860f106ae4d3c4fba38344e4c1ee5ca6"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=93/572fb394eb5745dcb36dfdc478b222c8.parquet",
+        "size": 3099144,
+        "sha": "7f7b1f657f5dc59c225b2de8e24833d8f0ef3d63"
+      }
+    },
+    "94": {
+      "book": {
+        "path": "book_train.parquet/stock_id=94/d4c922016df84141ad176dac1455b725.parquet",
+        "size": 18006609,
+        "sha": "ce9ba1bb7b3c0d66d18b80a08dabc865c50f5db9"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=94/8037e3f4a763480a83b9bb0b1def9ce3.parquet",
+        "size": 1777264,
+        "sha": "3e8fd39f922ec445478fa3c5d5f547746a262073"
+      }
+    },
+    "95": {
+      "book": {
+        "path": "book_train.parquet/stock_id=95/8e4a80c1b7eb44e8844cc0f2ec4badff.parquet",
+        "size": 28102027,
+        "sha": "618edc625dd96e60321281565413a9b35bad124f"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=95/7396f50037c84b029a5132dfec6f7896.parquet",
+        "size": 2939919,
+        "sha": "cb57e35cb7da60f7e79a2e996e864d1e0f46911e"
+      }
+    },
+    "96": {
+      "book": {
+        "path": "book_train.parquet/stock_id=96/605c29fae948465db8c2ab233852e982.parquet",
+        "size": 28507742,
+        "sha": "eef7a973c10c81e2ad72a5883078b00e0d06fd66"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=96/7a9cbfbbdfc54eef806d6fcc69f8ce5e.parquet",
+        "size": 3393345,
+        "sha": "7ec289762969ba13301eb73dd263ab4351cf0826"
+      }
+    },
+    "97": {
+      "book": {
+        "path": "book_train.parquet/stock_id=97/52e74e4ef0d84c5c989fc4704e46b527.parquet",
+        "size": 16298417,
+        "sha": "96d32454527765057b505441624a769165dc44fb"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=97/888f813404d8417ca8d6b8aebd5f2951.parquet",
+        "size": 1402251,
+        "sha": "882a47eba9c0d08defa0a7844883bb51e182fffe"
+      }
+    },
+    "98": {
+      "book": {
+        "path": "book_train.parquet/stock_id=98/59ad203a6ac040fdb891702430440b01.parquet",
+        "size": 13086862,
+        "sha": "88640a962f7247b5e73a775a693145223d1141ab"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=98/fb8bce8063fc4370917b71963ddbd1cf.parquet",
+        "size": 898178,
+        "sha": "b8408613bad0d59862edd35f9e43ec91cfb2b5a5"
+      }
+    },
+    "99": {
+      "book": {
+        "path": "book_train.parquet/stock_id=99/903e3170136d4ce7a7761664482d61c2.parquet",
+        "size": 25375315,
+        "sha": "9c7a61b9acef79c74d6462733854e02e42900321"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=99/d27f7f229131410399c78101da6e624b.parquet",
+        "size": 3594174,
+        "sha": "1274e383589798825e45911ed89680f3e7c16311"
+      }
+    },
+    "100": {
+      "book": {
+        "path": "book_train.parquet/stock_id=100/9495f2c64cee42078601dee7408e3c36.parquet",
+        "size": 20431343,
+        "sha": "21d81ce7ea9587cc02771c43a965a1553aabaf60"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=100/c6b5a2974aac4210a6803c5907baaa07.parquet",
+        "size": 2243704,
+        "sha": "52fcd2431853862c698655d39ce800310f89843c"
+      }
+    },
+    "101": {
+      "book": {
+        "path": "book_train.parquet/stock_id=101/dbbf6dc725ee4bcb8656c427165c888d.parquet",
+        "size": 25640367,
+        "sha": "90fd0d88cbfd995c8268cbf6d8b4f3ef1bfaf01b"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=101/3ac4a780531644b1b9534b3ac6c8d5f6.parquet",
+        "size": 2387607,
+        "sha": "c0db9931c7f543b83e3c7e5219455c532e4afb61"
+      }
+    },
+    "102": {
+      "book": {
+        "path": "book_train.parquet/stock_id=102/9d16ca233fea42c7a8ec91d621ca113a.parquet",
+        "size": 17512251,
+        "sha": "c4f98c73effa981ed7ec16e9c9e7471d2fd02b89"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=102/0bdf7ff7bb4847bab154eb59fd1345bd.parquet",
+        "size": 1408275,
+        "sha": "74fc7f7b49acfad5f0c1989ed295b1cb2eec796d"
+      }
+    },
+    "103": {
+      "book": {
+        "path": "book_train.parquet/stock_id=103/cc7984f01a8747299339cb441632d6c0.parquet",
+        "size": 13127885,
+        "sha": "bbb44caf2ca45538e89a1e70414584c4f3442ba0"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=103/9e3f7f7b452a49e591da6115c17246af.parquet",
+        "size": 705181,
+        "sha": "cdd91cf57b4483c355833fdfb9934eaf7587026e"
+      }
+    },
+    "104": {
+      "book": {
+        "path": "book_train.parquet/stock_id=104/6875618fb8144a80a033ae8de7809493.parquet",
+        "size": 17901767,
+        "sha": "18b320c8cd4ba2ff546d4052f011a315df49a015"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=104/06b735024acc45cbb4c81392e6d040e0.parquet",
+        "size": 1617196,
+        "sha": "69b947a120167ee9cc43e71f2b5ec9eb3ec375c9"
+      }
+    },
+    "105": {
+      "book": {
+        "path": "book_train.parquet/stock_id=105/a37b8bf4be2e4fa5b3ea63b7c4240d3d.parquet",
+        "size": 18425988,
+        "sha": "7f2f086cb0913516ecbae9b63eb879d04d32d957"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=105/cca562a08dc24721b0dd837564abc3b5.parquet",
+        "size": 1836087,
+        "sha": "a2580544c7892430a85d8674364e505207eec661"
+      }
+    },
+    "107": {
+      "book": {
+        "path": "book_train.parquet/stock_id=107/0a58f297fa7b471a8c39b79420f9990d.parquet",
+        "size": 17828627,
+        "sha": "c800063e269f27966f1e2adfb61d2f29bc846fbf"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=107/f1b306dc9c24482390bf2083c301c588.parquet",
+        "size": 1571111,
+        "sha": "29c499681c9abd3708a72e75198bee1088438968"
+      }
+    },
+    "108": {
+      "book": {
+        "path": "book_train.parquet/stock_id=108/662f6789c2be46e28884e9caceb1f67a.parquet",
+        "size": 26394070,
+        "sha": "caea237f1cf663b357e5bdc670616e145d1cd560"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=108/581fd1b484db41e8a17449344c2ffb0e.parquet",
+        "size": 2771742,
+        "sha": "ae8e49186ec0f0b76596fcb9781402437166b891"
+      }
+    },
+    "109": {
+      "book": {
+        "path": "book_train.parquet/stock_id=109/fede24892e38482a9b0a0af7adb1030c.parquet",
+        "size": 22720272,
+        "sha": "1fdfc0a0aab4d357021950c8faf96294cc306ae0"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=109/0621bfa8cb8545a189878af2727f8178.parquet",
+        "size": 1905465,
+        "sha": "d1cb728197eda514c8c350ab6419c784b84bd728"
+      }
+    },
+    "110": {
+      "book": {
+        "path": "book_train.parquet/stock_id=110/2bba26018b9c482e90ca9be02e856382.parquet",
+        "size": 19272852,
+        "sha": "5d760dacebae5840d643e5031bbbc32b41b369e4"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=110/8870109f748e4ff4b9044e0debe8a54c.parquet",
+        "size": 1126932,
+        "sha": "e53dd52b255111df90626fe0ca712da1ee704ab6"
+      }
+    },
+    "111": {
+      "book": {
+        "path": "book_train.parquet/stock_id=111/76fdfb893640493f8822cec944e35f0d.parquet",
+        "size": 30690818,
+        "sha": "7a9ae2352c263e47e38dfd266a0cad5a500566dd"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=111/24bc76eb35d843d28cf4aeca325e9084.parquet",
+        "size": 4945919,
+        "sha": "e2cc6629d499b96249f386ad9be7c22378a3fe16"
+      }
+    },
+    "112": {
+      "book": {
+        "path": "book_train.parquet/stock_id=112/89c931289b58423bb27b45ce8109c148.parquet",
+        "size": 12715196,
+        "sha": "5d527f4e40c6e1e176686c1512c0fa1c8338b34f"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=112/cd283097a5b54293ba400a19e811a7f9.parquet",
+        "size": 861838,
+        "sha": "c8578f097cec3add3d8465c31e00b81ee3fd8c3c"
+      }
+    },
+    "113": {
+      "book": {
+        "path": "book_train.parquet/stock_id=113/2698c014aa014ce0a476ccaf13795a43.parquet",
+        "size": 25985385,
+        "sha": "62336a6c1fb7c167fcc4b9ce96c4aedf41e010d8"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=113/7cc3c1fd9452435c83518f3c7c5b74a8.parquet",
+        "size": 2195637,
+        "sha": "d015fe02f79d4a5eb99305e57b6c2ed31445c194"
+      }
+    },
+    "114": {
+      "book": {
+        "path": "book_train.parquet/stock_id=114/22c84a10a4b4477b85b5bf7688037e77.parquet",
+        "size": 19948823,
+        "sha": "cca24e498a5d9f70b8dcada980c8fea483e269d3"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=114/6e085d4ca2ba44359673a073bc8e41e9.parquet",
+        "size": 1583501,
+        "sha": "48330bd52d6987096a45438efe8624551bbeb45f"
+      }
+    },
+    "115": {
+      "book": {
+        "path": "book_train.parquet/stock_id=115/32688ffcc77d40a5ab6ad8054cf44cab.parquet",
+        "size": 15351476,
+        "sha": "4b543c79010a11cac709e5dc9b05b6e362b191ab"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=115/4dfaedf40be3485085d926ab58672bde.parquet",
+        "size": 1564815,
+        "sha": "4eef56fb92f80d0a6b9e302541336035d5002ef1"
+      }
+    },
+    "116": {
+      "book": {
+        "path": "book_train.parquet/stock_id=116/bd6b0dc7386c49a79856b8df04e4a33b.parquet",
+        "size": 15393823,
+        "sha": "7d7eed866861faf39b85fe157713cfd42d641c9a"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=116/96cd7e2d2ea74a62bd8b6d739fce17ca.parquet",
+        "size": 1175952,
+        "sha": "089114e119a692aaa8e111a5fc7fe27b56ac9303"
+      }
+    },
+    "118": {
+      "book": {
+        "path": "book_train.parquet/stock_id=118/eefc9574b4024ddb90eefc065ccd2918.parquet",
+        "size": 16536730,
+        "sha": "fd7275f4c2cc263ef0667deb9b5e8d11a771b0bb"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=118/d5c040f03683418f87556865166846df.parquet",
+        "size": 1394479,
+        "sha": "878c6790c060aa96e1bf5ab8a06ec5acc6cc9f65"
+      }
+    },
+    "119": {
+      "book": {
+        "path": "book_train.parquet/stock_id=119/a942847a75914186b47fec1c857e45fd.parquet",
+        "size": 31211845,
+        "sha": "59f2b2992bbb0382c71ae98095338469158ab097"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=119/52f2e172b3444107903ec31242331923.parquet",
+        "size": 4098698,
+        "sha": "f62d02f29c53ef6d90459694453f85be2b8832c9"
+      }
+    },
+    "120": {
+      "book": {
+        "path": "book_train.parquet/stock_id=120/3068890f5521450db46c271190fa24d8.parquet",
+        "size": 27719044,
+        "sha": "53f7b76115cfeabc9a81f5b603c2c0c328a9a3db"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=120/0d06cf1025d84e19be32c9d9ffed9fd2.parquet",
+        "size": 3437656,
+        "sha": "a5ad04d4b21c2b1a5464a61d3b8c0c9d403930d7"
+      }
+    },
+    "122": {
+      "book": {
+        "path": "book_train.parquet/stock_id=122/12dc61893ff0440e8972b8dc7d3988d8.parquet",
+        "size": 21795116,
+        "sha": "9b2670b70219888c4dc301555a2bffe77cccb4fb"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=122/a2e2aa41640f4986bebc1b95bd29966f.parquet",
+        "size": 1887527,
+        "sha": "2714ca57450cab5f0efd3c8738e9bc0091671ba0"
+      }
+    },
+    "123": {
+      "book": {
+        "path": "book_train.parquet/stock_id=123/50d0df62ffc241dea0ae635e7858aca5.parquet",
+        "size": 29613666,
+        "sha": "59aed31ef2c13618f70a6d6c0dd9a1e2c73942cb"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=123/168edf076f064342ad8aa3b37551cb8a.parquet",
+        "size": 4066183,
+        "sha": "3bbffc971834ab6ad3bdf8fd9aea17ab332604ff"
+      }
+    },
+    "124": {
+      "book": {
+        "path": "book_train.parquet/stock_id=124/a88197568c3e441cb1b45dccc5f3bd8b.parquet",
+        "size": 37451767,
+        "sha": "b9ce3582cde0747e68f79dcd51f4b88d263b475b"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=124/8e3d48a3b163471eb121216a37c6de62.parquet",
+        "size": 8344162,
+        "sha": "9040bdc28af76039ff6ab683846a735ed6d0bd99"
+      }
+    },
+    "125": {
+      "book": {
+        "path": "book_train.parquet/stock_id=125/996b501aec144de8ae4149a72633db84.parquet",
+        "size": 23101112,
+        "sha": "79233b61af9e90093822ecf2966f59b6f831eab0"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=125/a3f2c4430e1f4a3fb5837af2d970825d.parquet",
+        "size": 2392906,
+        "sha": "0bf2c530439a2ddf3d71f48ade6b5827ffed5970"
+      }
+    },
+    "126": {
+      "book": {
+        "path": "book_train.parquet/stock_id=126/c877c4dda91f41018dbf6ccb1182ef28.parquet",
+        "size": 15986210,
+        "sha": "c38535526b65f6779677757daf2aef35b3f48a79"
+      },
+      "trade": {
+        "path": "trade_train.parquet/stock_id=126/3baa2ff424c8435d92fe32cfeed80ae7.parquet",
+        "size": 1299596,
+        "sha": "4dff524f72244097fbe98b00bd4ec44ff8312791"
+      }
+    }
+  }
+}

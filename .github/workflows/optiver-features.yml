@@ -1,0 +1,77 @@
+name: Build Optiver trade features
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/optiver-features.yml'
+      - 'optiver/*.py'
+      - 'optiver/sources.json'
+      - 'optiver/requirements.txt'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r optiver/requirements.txt
+      - name: Verify window boundaries and rolling groups
+        run: python optiver/test_features.py
+      - name: Extract and validate 14 stocks
+        run: python -u optiver/build_features.py --part ${{ matrix.part }} --parts 8 --output out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: optiver-features-${{ matrix.part }}
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: optiver-counts-${{ matrix.part }}
+          path: out/manifest_*.json
+          if-no-files-found: error
+          retention-days: 30
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r optiver/requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: optiver-counts-*
+          path: counts
+          merge-multiple: true
+      - run: python optiver/build_features.py --summarize counts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: optiver-manifest
+          path: |
+            counts/manifest.csv
+            counts/summary.json
+          if-no-files-found: error
+          retention-days: 30
