@@ -1,0 +1,38 @@
+name: Matched pressure study - 112 stocks
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-pressure-112]
+    paths:
+      - '.github/workflows/optiver-match.yml'
+      - 'optiver/pressure/match.py'
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r optiver/requirements.txt
+      - name: Match 14 stocks and verify time and trade balances
+        run: python -u optiver/pressure/match.py ${{ matrix.part }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pressure-stats-${{ matrix.part }}
+          path: matched/
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0
