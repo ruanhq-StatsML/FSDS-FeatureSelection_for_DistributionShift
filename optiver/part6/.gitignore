@@ -1,0 +1,12 @@
+data/
+results/
+.venv/
+__pycache__/
+*.egg-info/
+*.parquet
+.pytest_cache/
+*.pyc
+build/
+dist/
+.ruff_cache/
+train.csv
