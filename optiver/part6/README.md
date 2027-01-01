@@ -67,10 +67,33 @@ y_next = model0["predict"](fitted, X_next)
 | `dlinear` | Moving-average trend and residual with separate linear projections | Positive odd kernel |
 | `tcn` | Causal dilated temporal convolutions | kernel, layers, width, causal_attention, heads |
 | `gru`, `lstm` | Recurrent encoders | width, layers |
-| `transformer` | Attention over time bins | width, heads, layers |
-| `patchtst` | Shared patch encoder for each channel and a scalar regression head | patch_len, stride, width, heads, layers, causal_attention |
-| `itransformer` | Attention over channels | width, heads, layers |
-| `transformer_itransformer` | Concatenated time and channel representations | width, heads, layers |
+| `transformer` | Attention over time bins | width, heads, n_layers, adapter_size, activation |
+| `patchtst` | Shared patch encoder for each channel and a scalar regression head | patch_len, stride, width, heads, n_layers, adapter_size, activation, causal_attention |
+| `itransformer` | Attention over channels | width, heads, n_layers, adapter_size, activation |
+| `transformer_itransformer` | Concatenated time and channel representations | width, heads, n_layers, adapter_size, activation |
+
+### Configure encoder depth and adapter width
+
+```python
+from timeseries_config import TS_MODEL_REGISTRY, train
+
+model = TS_MODEL_REGISTRY["patchtst"]  # or transformer, itransformer, transformer_itransformer
+config = dict(n_layers=2, adapter_size=16, activation="gelu")
+fit, pred = train(model, X_train, y_train, X_test, **config)
+
+# Keep the adapter fixed and select depth using the validation split.
+fit, pred = train(model, X_train, y_train, X_test,
+                  val=(X_val, y_val), loss="rmspe",
+                  n_layers="logspace", adapter_size=16, activation="silu")
+print(fit["n_layers"], fit["adapter_size"], fit["val_score"])
+print(fit["search_results"])
+```
+
+- `n_layers` counts encoder blocks per axis. The old keyword `layers` is an alias. Supply only one of them. The default stays at one for reproducibility.
+- With `adapter_size=16`, two linear maps project the hidden representation to 16 units and then one scalar, with activation and dropout in between. PatchTST shares the adapter across channels before its channel readout. Omitting the size preserves the original linear head.
+- One `activation` controls the encoder feed-forward layers and the adapter hidden layer. Choose `gelu` (default), `relu`, `silu` or `tanh`. The output stays linear. Neither the attention softmax nor recurrent gates are changed.
+- `n_layers="logspace"` uses `np.logspace(0, 3, num=4, base=2)`, yielding 1, 2, 4 and 8. For `adapter_size="logspace"`, the grid runs from a quarter of the model width to the full width in three steps (8, 16, 32 at width 32). You may pass a numeric list or NumPy array to either option. Grid entries are rounded and deduplicated. Two grids give a Cartesian product.
+- More than one candidate requires `val=(X_val, y_val)`. Each fit starts with the same seed and training-only scaling. The lowest validation MSE or RMSPE determines the checkpoint and architecture. Ties prefer fewer trainable parameters and then fewer layers. Only the chosen model sees `X_test`. Set aside the validation and test time IDs before calling the registry.
 
 ### Pass a batch of windows directly
 

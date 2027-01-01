@@ -85,15 +85,29 @@ def _transform(state, X):
     return ((a - state["mean"]) / state["scale"]).astype(np.float32, order="C")
 
 
+_ENCODERS = {"transformer", "itransformer", "transformer_itransformer", "patchtst"}
+_ACTIVATIONS = {"gelu": nn.GELU, "relu": nn.ReLU, "silu": nn.SiLU, "tanh": nn.Tanh}
+
+
+def _regression_head(inputs, adapter_size, activation, dropout):
+    """One linear map by default. A positive size adds a hidden projection."""
+    if adapter_size is None:
+        return nn.Sequential(nn.Dropout(dropout), nn.Linear(inputs, 1))
+    return nn.Sequential(
+        nn.Linear(inputs, adapter_size), _ACTIVATIONS[activation](),
+        nn.Dropout(dropout), nn.Linear(adapter_size, 1),
+    )
+
+
 class _Axis(nn.Module):
-    def __init__(self, length, features, width, heads, layers, dropout, inverted):
+    def __init__(self, length, features, width, heads, layers, dropout, inverted, activation):
         super().__init__()
         self.inverted = inverted
         tokens, inputs = (features, length) if inverted else (length, features)
         self.project = nn.Linear(inputs, width)
         self.identity = nn.Parameter(.02 * torch.randn(1, tokens, width))
         layer = nn.TransformerEncoderLayer(
-            width, heads, 2 * width, dropout=dropout, activation="gelu",
+            width, heads, 2 * width, dropout=dropout, activation=_ACTIVATIONS[activation](),
             batch_first=True, norm_first=True,
         )
         self.encoder = nn.TransformerEncoder(
@@ -115,7 +129,7 @@ class _PatchTST(nn.Module):
     """Shared channel-independent patch encoder, then a scalar regression head."""
 
     def __init__(self, shape, width, heads, layers, dropout, patch_len, stride,
-                 causal_attention=False):
+                 causal_attention=False, adapter_size=None, activation="gelu"):
         super().__init__()
         length, channels = shape
         if not 1 <= stride <= patch_len <= length:
@@ -129,12 +143,12 @@ class _PatchTST(nn.Module):
         self.position = nn.Parameter(.02 * torch.randn(1, count, width))
         block = nn.TransformerEncoderLayer(
             d_model=width, nhead=heads, dim_feedforward=2*width,
-            dropout=dropout, activation="gelu", batch_first=True, norm_first=True,
+            dropout=dropout, activation=_ACTIVATIONS[activation](), batch_first=True, norm_first=True,
         )
         self.encoder = nn.TransformerEncoder(
             block, layers, norm=nn.LayerNorm(width), enable_nested_tensor=False
         )
-        self.channel_head = nn.Sequential(nn.Dropout(dropout), nn.Linear(count * width, 1))
+        self.channel_head = _regression_head(count * width, adapter_size, activation, dropout)
         self.readout = nn.Linear(channels, 1)
 
     def patches(self, x):
@@ -232,7 +246,7 @@ class _TCN(nn.Module):
 
 
 class _Network(nn.Module):
-    def __init__(self, name, shape, width, heads, layers, dropout):
+    def __init__(self, name, shape, width, heads, layers, dropout, adapter_size, activation):
         super().__init__()
         self.recurrent = name in ("gru", "lstm")
         if self.recurrent:
@@ -243,10 +257,10 @@ class _Network(nn.Module):
         else:
             axes = (False, True) if name == "transformer_itransformer" else (name == "itransformer",)
             self.axes = nn.ModuleList(
-                _Axis(*shape, width, heads, layers, dropout, inv) for inv in axes
+                _Axis(*shape, width, heads, layers, dropout, inv, activation) for inv in axes
             )
             out = len(axes) * width
-        self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(out, 1))
+        self.head = _regression_head(out, adapter_size, activation, dropout)
 
     def forward(self, x):
         h = self.rnn(x)[0][:, -1] if self.recurrent else torch.cat([a(x) for a in self.axes], 1)
@@ -271,11 +285,70 @@ def _predict(state, X):
     return np.exp(y) if state["loss"] == "rmspe" else y
 
 
-def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
+def _candidates(value, field, width):
+    """Integer sizes or a rounded, unique log grid. A scalar is never rounded."""
+    if value is None:
+        return [1] if field == "n_layers" else [None]
+    if isinstance(value, str):
+        if value != "logspace":
+            raise ValueError(f"{field} expects a positive integer, a grid or 'logspace'")
+        if field == "n_layers":
+            value = np.logspace(0, 3, num=4, base=2)
+        else:
+            value = np.logspace(max(0, np.log2(width)-2), np.log2(width), num=3, base=2)
+    a = np.asarray(value)
+    if (a.ndim > 1 or not a.size or a.dtype.kind not in "iuf" or
+            not np.isfinite(a).all() or (a < 1).any() or
+            (a.ndim == 0 and a.dtype.kind == "f" and not float(a).is_integer())):
+        raise ValueError(f"{field} must contain finite positive sizes")
+    return sorted({int(round(v)) for v in a.reshape(-1)})
+
+
+def _fit(name, X, Y=None, seed=20270101, *, n_layers=None, layers=None,
+         adapter_size=None, activation="gelu", **kwargs):
+    """Select on validation only. The test input never reaches this function."""
+    if layers is not None and n_layers is not None:
+        raise ValueError("Specify only one of layers and n_layers")
+    if not isinstance(activation, str) or activation.lower() not in _ACTIVATIONS:
+        raise ValueError(f"activation must be one of {tuple(_ACTIVATIONS)}")
+    activation = activation.lower()
+    width = kwargs.get("width", 32)
+    if not isinstance(width, (int, np.integer)) or width < 1:
+        raise ValueError("width must be a positive integer")
+    depths = _candidates(n_layers if n_layers is not None else layers, "n_layers", width)
+    sizes = _candidates(adapter_size, "adapter_size", width)
+    if name not in _ENCODERS:
+        if adapter_size is not None or activation != "gelu" or len(depths) > 1:
+            raise ValueError("Adapter, activation and grid options require a Transformer or PatchTST")
+        if n_layers is not None and name not in ("tcn", "gru", "lstm"):
+            raise ValueError(f"n_layers is not supported by {name}")
+        return _fit_one(name, X, Y, seed, layers=depths[0], **kwargs)
+    if len(depths)*len(sizes) > 1 and kwargs.get("val") is None:
+        raise ValueError("Provide val=(X_val, y_val) for architecture search")
+    winner, best_key, results = None, None, []
+    for depth in depths:
+        for size in sizes:
+            fit = _fit_one(name, X, Y, seed, layers=depth, adapter_size=size,
+                           activation=activation, **kwargs)
+            n_params = sum(p.numel() for p in fit["model"].parameters() if p.requires_grad)
+            config = dict(n_layers=depth, adapter_size=size, activation=activation,
+                          n_parameters=n_params)
+            fit.update(config)
+            score = fit.get("val_score")
+            results.append(dict(**config, best_epoch=fit.get("best_epoch"), val_score=score))
+            key = (score if score is not None else 0., n_params, depth)
+            if best_key is None or key < best_key:
+                winner, best_key = fit, key
+            del fit
+    winner["search_results"] = results
+    return winner
+
+
+def _fit_one(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
          batch_size=256, lr=.002, width=32, heads=4, layers=1, dropout=.1,
          device="cpu", ntree=150, n_jobs=1, patch_len=None, stride=None,
          kernel=3, ridge_alpha=.25, target_channel=None, period=None, indices=None,
-         causal_attention=False):
+         causal_attention=False, adapter_size=None, activation="gelu"):
     if not isinstance(causal_attention, (bool, np.bool_)):
         raise ValueError("causal_attention must be a boolean")
     if causal_attention and name not in ("tcn", "patchtst"):
@@ -325,9 +398,7 @@ def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
 
     if min(epochs, batch_size, width, heads, layers) < 1 or lr <= 0:
         raise ValueError("Training sizes and learning rate must be positive")
-    uses_attention = causal_attention or name in (
-        "transformer", "itransformer", "transformer_itransformer", "patchtst"
-    )
+    uses_attention = causal_attention or name in _ENCODERS
     if uses_attention and width % heads:
         raise ValueError("width must be divisible by heads")
     if val is not None:
@@ -344,7 +415,8 @@ def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
             patch_len = min(4, a.shape[1]) if patch_len is None else patch_len
             stride = max(1, patch_len // 2) if stride is None else stride
             model = _PatchTST(state["shape"], width, heads, layers, dropout, patch_len, stride,
-                              causal_attention=causal_attention)
+                              causal_attention=causal_attention, adapter_size=adapter_size,
+                              activation=activation)
             state.update(patch_len=patch_len, stride=stride)
         elif name == "dlinear":
             model = _DLinear(state["shape"], kernel)
@@ -352,7 +424,8 @@ def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
             model = _TCN(state["shape"], width, kernel, layers, dropout,
                          heads=heads, causal_attention=causal_attention)
         else:
-            model = _Network(name, state["shape"], width, heads, layers, dropout)
+            model = _Network(name, state["shape"], width, heads, layers, dropout,
+                             adapter_size, activation)
         model = model.to(device)
         state["model"] = model
         opt = torch.optim.AdamW(model.parameters(), lr=lr)
@@ -379,6 +452,7 @@ def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
             if best_weights is None:
                 raise FloatingPointError("Non-finite validation loss")
             model.load_state_dict(best_weights)
+            state["val_score"] = float(np.sqrt(best) if loss == "rmspe" else best)
         model.eval()
     return state
 
@@ -455,12 +529,21 @@ class ModelRegistry:
 
 
 def train(model, X_train, y_train=None, X_test=None, *, seed=20270101,
-          registry=None, indices=None, **kwargs):
+          registry=None, indices=None, n_layers=None, adapter_size=None,
+          activation=None, **kwargs):
     """Fit an adapter and optionally predict. Pass registry= for merged string keys.
 
     For the scalar adapters, indices selects lag columns on a wide frame
     (oldest to newest), or channels on a 3-D panel. The two persistence
     adapters also work without labels. Native registry calls are forwarded.
+
+    For Transformer variants and PatchTST, n_layers controls encoder depth
+    and adapter_size adds a shared two-linear-layer regression head. Use
+    activation="gelu" (default), "relu", "silu" or "tanh" in both the feed-
+    forward network and adapter. The scalar output stays linear.
+    Pass "logspace" or a positive grid to n_layers or adapter_size together
+    with val=(X_val, y_val). search_results contains validation MSE or RMSPE.
+    Omitted settings retain one encoder block and the legacy linear head.
 
     causal_attention=True adds a masked attention block to tcn or masks
     attention across patchtst patches. Always end the input at forecast time.
@@ -472,6 +555,12 @@ def train(model, X_train, y_train=None, X_test=None, *, seed=20270101,
         model = entries[model]
     if indices is not None:
         kwargs["indices"] = indices
+    if n_layers is not None:
+        kwargs["n_layers"] = n_layers
+    if adapter_size is not None:
+        kwargs["adapter_size"] = adapter_size
+    if activation is not None:
+        kwargs["activation"] = activation
     fitted = model["fit"](X_train, y_train, seed=seed, **kwargs)
     if X_test is None:
         return fitted

@@ -307,3 +307,85 @@ def test_btd_single_call(key):
     opts = {} if key == "itransformer" else {"causal_attention": True}
     _, p = train(key, x[:12], y[:12], x[12:], epochs=1, **opts)
     assert p.shape == (4,) and np.isfinite(p).all()
+
+
+@pytest.mark.parametrize("name", ["transformer", "itransformer", "transformer_itransformer", "patchtst"])
+@pytest.mark.parametrize("act,cls", [
+    ("gelu", torch.nn.GELU), ("ReLU", torch.nn.ReLU),
+    ("silu", torch.nn.SiLU), ("tanh", torch.nn.Tanh),
+])
+def test_single_activation_and_compact_head(name, act, cls):
+    torch.set_num_threads(2)
+    a = np.random.default_rng(11).normal(size=(15, 10, 3)).astype("float32")
+    y = np.arange(12.)
+    fit, pred = train(TS_MODEL_REGISTRY[name], a[:12], y, a[12:13],
+                      epochs=1, n_layers=2, width=8, heads=2, activation=act, adapter_size=5)
+    assert pred.shape == (1,) and np.isfinite(pred).all()
+    model = fit["model"]
+    assert fit["n_layers"] == 2 and fit["activation"] == act.lower() and fit["adapter_size"] == 5
+    encoders = [model.encoder] if name == "patchtst" else [axis.encoder for axis in model.axes]
+    for enc in encoders:
+        assert len(enc.layers) == 2
+        assert all(isinstance(layer.activation, cls) for layer in enc.layers)
+    head = model.channel_head if name == "patchtst" else model.head
+    assert isinstance(head[0], torch.nn.Linear) and head[0].out_features == 5
+    assert isinstance(head[1], cls)
+    assert isinstance(head[-1], torch.nn.Linear) and head[-1].out_features == 1
+    assert fit["n_parameters"] == sum(p.numel() for p in model.parameters())
+    if name == "patchtst":
+        captured = []
+        h = head.register_forward_hook(lambda m, args, out: captured.append(out.detach().view(3, 3)))
+        u = torch.tensor(a[12:])
+        model(u)
+        u[:, :, 2] += 5
+        model(u)
+        h.remove()
+        torch.testing.assert_close(captured[0][:, :2], captured[1][:, :2])
+
+
+@pytest.mark.parametrize("name", ["transformer", "patchtst"])
+def test_depth_search_and_validation_only(name):
+    rng = np.random.default_rng(19)
+    a = rng.normal(size=(24, 8, 3)).astype("float32")
+    y = np.exp(.1*a[:, 0, 1])
+    cfg = dict(val=(a[16:20], y[16:20]), epochs=2, adapter_size=4, width=8, heads=2,
+               activation="silu", loss="rmspe", seed=17)
+    fit, p = train(name, a[:16], y[:16], a[20:], n_layers="logspace", **cfg)
+    trials = fit["search_results"]
+    assert [r["n_layers"] for r in trials] == [1, 2, 4, 8]
+    winner = min(trials, key=lambda r: (r["val_score"], r["n_parameters"], r["n_layers"]))
+    assert fit["n_layers"] == winner["n_layers"]
+    assert fit["best_epoch"] == winner["best_epoch"]
+    pv = TS_MODEL_REGISTRY[name]["predict"](fit, a[16:20])
+    assert np.sqrt(np.mean((pv/y[16:20]-1)**2)) == pytest.approx(fit["val_score"])
+    fixed, q = train(name, a[:16], y[:16], a[20:], n_layers=fit["n_layers"], **cfg)
+    np.testing.assert_allclose(p,q,rtol=1e-6)
+    other, _ = train(name, a[:16], y[:16], a[20:]+10, n_layers="logspace", **cfg)
+    assert other["n_layers"] == fit["n_layers"]
+    np.testing.assert_allclose([r["val_score"] for r in other["search_results"]],
+                               [r["val_score"] for r in trials], rtol=1e-6)
+
+
+def test_grid_compat_and_validation():
+    a = np.random.default_rng(13).normal(size=(20, 8, 3))
+    y = np.arange(20.)
+    def fit(**config):
+        return train("transformer", a[:16], y[:16], epochs=1, width=8, heads=2, **config)
+    old, current = fit(layers=2), fit(n_layers=2)
+    np.testing.assert_allclose(TS_MODEL_REGISTRY["transformer"]["predict"](old,a[16:]),
+                               TS_MODEL_REGISTRY["transformer"]["predict"](current,a[16:]))
+    original = fit()
+    assert original["n_layers"] == 1 and original["adapter_size"] is None
+    assert len(original["model"].head)==2 and original["activation"]=="gelu"
+    grid = fit(n_layers=np.logspace(0, 1, 3, base=2), adapter_size="logspace",
+               val=(a[16:], y[16:]))["search_results"]
+    assert [(r["n_layers"],r["adapter_size"]) for r in grid] == [
+        (d,h) for d in (1,2) for h in (2,4,8)]
+    for opts in [dict(n_layers="logspace"), dict(adapter_size=[2,4])]:
+        with pytest.raises(ValueError, match="val"):
+            fit(**opts)
+    for opts in [dict(n_layers=2,layers=1), dict(n_layers=[]), dict(n_layers=0),
+                 dict(n_layers=True), dict(n_layers=1.5), dict(adapter_size=-1),
+                 dict(adapter_size=np.nan), dict(activation="invalid")]:
+        with pytest.raises(ValueError):
+            fit(**opts)
