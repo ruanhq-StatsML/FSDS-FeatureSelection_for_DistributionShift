@@ -20,6 +20,40 @@ from torch.nn import functional as F
 __all__ = ["ModelRegistry", "TS_MODEL_REGISTRY", "train"]
 
 
+def _history_spec(X, indices):
+    """Resolve positions once. A frame contains one row of lagged values per sample."""
+    if indices is None:
+        return {}
+    width = X.shape[-1] if hasattr(X, "shape") else np.shape(X)[-1]
+    if isinstance(indices, slice):
+        positions = np.arange(width)[indices]
+    else:
+        raw = np.asarray(indices)
+        if raw.ndim > 1 or raw.dtype.kind not in "iu":
+            raise ValueError("indices must be an integer, an integer list or a slice")
+        positions = np.arange(width)[raw.reshape(-1)]
+    if not len(positions) or len(np.unique(positions)) != len(positions):
+        raise ValueError("indices must select distinct, nonempty history columns")
+    info = {"indices": positions.tolist(), "input_ndim": np.ndim(X)}
+    if hasattr(X, "columns"):
+        if not X.columns.is_unique:
+            raise ValueError("DataFrame column names must be unique")
+        info["history_columns"] = X.columns[positions].tolist()
+    return info
+
+
+def _history(X, state):
+    if "indices" not in state:
+        return X
+    if "history_columns" in state:
+        if not hasattr(X, "columns") or not X.columns.is_unique:
+            raise ValueError("Predict with a DataFrame containing unique training column names")
+        return X.loc[:, state["history_columns"]]
+    if np.ndim(X) != state["input_ndim"]:
+        raise ValueError("The input rank differs from training")
+    return np.take(X, state["indices"], axis=-1)
+
+
 def _panel(X):
     a = np.asarray(X, dtype=np.float32)
     if a.ndim == 2:
@@ -180,7 +214,7 @@ class _Network(nn.Module):
 
 
 def _predict(state, X):
-    a = _transform(state, X)
+    a = _transform(state, _history(X, state))
     if state["name"] in ("naive", "seasonal_naive"):
         # Return an observed lag in original target units, with no future values.
         return a[:, -state["lag"], state["target_channel"]].astype(float)
@@ -197,23 +231,28 @@ def _predict(state, X):
     return np.exp(y) if state["loss"] == "rmspe" else y
 
 
-def _fit(name, X, Y, seed=20270101, *, loss="mse", val=None, epochs=6,
+def _fit(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
          batch_size=256, lr=.002, width=32, heads=4, layers=1, dropout=.1,
          device="cpu", ntree=150, n_jobs=1, patch_len=None, stride=None,
-         kernel=3, ridge_alpha=.25, target_channel=None, period=None):
-    a = _panel(X)
-    y = _target(Y, len(a), loss)
+         kernel=3, ridge_alpha=.25, target_channel=None, period=None, indices=None):
+    selection = _history_spec(X, indices)
+    if indices is not None and target_channel is not None:
+        raise ValueError("Pass either indices or target_channel")
+    a = _panel(_history(X, selection))
+    if Y is None and name not in ("naive", "seasonal_naive"):
+        raise ValueError("y_train is required for learned models")
+    y = _target(Y, len(a), loss) if Y is not None else None
     if np.isnan(a).all(axis=(0, 1)).any():
         raise ValueError("A training channel contains no observations")
     mean = np.nanmean(a, axis=(0, 1), dtype=np.float64)
     std = np.nanstd(a, axis=(0, 1), dtype=np.float64)
     state = dict(name=name, shape=a.shape[1:], mean=mean, scale=np.where(std>1e-8, std, 1.),
-                 loss=loss, device=device, batch_size=batch_size)
+                 loss=loss, device=device, batch_size=batch_size, **selection)
     x = _transform(state, a)
     if name in ("naive", "seasonal_naive"):
         if target_channel is None:
             if a.shape[2] != 1:
-                raise ValueError("Specify target_channel containing observed target history")
+                raise ValueError("Select one observed target channel via indices or target_channel")
             target_channel = 0
         if not isinstance(target_channel, (int, np.integer)) or not 0 <= target_channel < a.shape[2]:
             raise ValueError("Invalid target_channel")
@@ -363,13 +402,21 @@ class ModelRegistry:
         return models
 
 
-def train(model, X_train, y_train, X_test=None, *, seed=20270101, registry=None, **kwargs):
-    """Fit an adapter and optionally predict. Pass registry= for merged string keys."""
+def train(model, X_train, y_train=None, X_test=None, *, seed=20270101,
+          registry=None, indices=None, **kwargs):
+    """Fit an adapter and optionally predict. Pass registry= for merged string keys.
+
+    For the scalar adapters, indices selects lag columns on a wide frame
+    (oldest to newest), or channels on a 3-D panel. The two persistence
+    adapters also work without labels. Native registry calls are forwarded.
+    """
     if isinstance(model, str):
         entries = TS_MODEL_REGISTRY if registry is None else registry
         if model == "ts_rf" and model not in entries:
             model = "rf_regressor" if registry is None else "ts_rf_regressor"
         model = entries[model]
+    if indices is not None:
+        kwargs["indices"] = indices
     fitted = model["fit"](X_train, y_train, seed=seed, **kwargs)
     if X_test is None:
         return fitted

@@ -145,3 +145,48 @@ def test_dlinear_and_causal_tcn():
     z[:,:,6:] += 1000
     after = net.blocks(net.input(z))
     torch.testing.assert_close(before[:,:,:6],after[:,:,:6])
+
+
+def test_frame_lags_are_resolved_once_by_name():
+    import pandas as pd
+    frame = pd.DataFrame({"t1":[60.,70.,80.], "id":["A","B","C"],
+                          "t3":[10.,20.,30.], "t2":[40.,50.,60.], "future":[np.inf]*3})
+    idx = [2, 3, 0]
+    other = frame[["id", "t2", "t1", "t3"]].copy()
+    state, p = train("naive", frame, X_test=other, indices=idx)
+    assert state["history_columns"] == frame.columns[idx].tolist()
+    np.testing.assert_array_equal(p, frame.t1)
+    state2, p2 = train("seasonal_naive", frame, X_test=other, period=2, indices=idx)
+    np.testing.assert_array_equal(p2, frame.t2)
+    with pytest.raises(KeyError):
+        TS_MODEL_REGISTRY["naive"]["predict"](state, other.drop(columns="t1"))
+    with pytest.raises(ValueError, match="distinct"):
+        train("naive", frame, indices=[0,0])
+    with pytest.raises(IndexError):
+        train("naive", frame, indices=99)
+    # A single column works without any other data or labels.
+    np.testing.assert_array_equal(train("naive",frame,X_test=other,indices=0)[1],frame.t1)
+
+
+def test_integer_indices_on_panel_and_frame_validation():
+    import pandas as pd
+    x=np.random.default_rng(6).normal(size=(18,10,3)).astype(np.float32)
+    _, p = train("naive",x,X_test=x,indices=2)
+    _, q = train("seasonal_naive",x,X_test=x,indices=[-1],period=4)
+    np.testing.assert_array_equal(p,x[:,-1,2])
+    np.testing.assert_array_equal(q,x[:,-4,2])
+    with pytest.raises(ValueError,match="either"):
+        train("naive",x,indices=2,target_channel=1)
+    with pytest.raises(ValueError,match="one observed"):
+        train("naive",x,indices=[0,1])
+    df=pd.DataFrame(x[:,:,0])
+    df["id"]="never feed me"
+    test = df.iloc[15:,::-1]
+    y=np.arange(18.)+1
+    fit, pred = train("patchtst", df.iloc[:12], y[:12], test, indices=slice(0,10),
+                      val=(df.iloc[12:15,::-1],y[12:15]), epochs=1, width=8, heads=2)
+    assert fit["shape"]==(10,1) and pred.shape==(3,)
+    np.testing.assert_allclose(pred,TS_MODEL_REGISTRY["patchtst"]["predict"](fit,df.iloc[15:]))
+    np.testing.assert_allclose(fit["mean"],x[:12,:,0].astype(float).mean())
+    with pytest.raises(ValueError,match="y_train"):
+        train("patchtst",x)
