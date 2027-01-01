@@ -1,0 +1,45 @@
+name: Holdout attribution robustness
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths: ['.github/workflows/optiver-check.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r optiver/requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53160564651
+          name: optiver-part6-paired-inputs
+          path: data
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53160860106
+          pattern: attribution-*
+          merge-multiple: true
+          path: results
+      - run: python -m pip install -q ./optiver/part6 xgboost==2.1.4 scikit-learn==1.6.1
+      - run: python -u -c 'from optiver_attribution.audit import audit; audit("data","results")'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: optiver-audit-with-models
+          path: results/
+          if-no-files-found: error
+          retention-days: 30
