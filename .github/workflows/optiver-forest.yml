@@ -1,0 +1,58 @@
+name: Paired random forests and time-by-feature TreeSHAP
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths: ['.github/workflows/optiver-forest.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  forest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [early,late]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53152342515
+          name: optiver-features-6
+          path: input
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53160564651
+          name: optiver-part6-paired-inputs
+          path: data
+      - name: Fit and decompose held-out predictions
+        env:
+          PYTHONPATH: optiver/part6/src
+          VIEW: ${{ matrix.view }}
+          OMP_NUM_THREADS: "4"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python -m pip install -q -r optiver/part6/requirements-replay.txt
+          python -u - <<'PY'
+          import os
+          from optiver_attribution.forest import run_forest
+          run_forest("input","data","results",os.environ["VIEW"])
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: optiver-forest-${{ matrix.view }}
+          path: results/rf_${{ matrix.view }}/
+          if-no-files-found: error
+          retention-days: 30
