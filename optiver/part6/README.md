@@ -10,9 +10,30 @@ This package fits two random forests to the same 53,547 stock-bucket targets for
 
 The [30-day build artifact](https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/actions/runs/53163007073/artifacts/18411680136) includes the wheel, standalone source ZIP, fitted models and signed local attribution matrices. Sign in to GitHub to download the artifact. For a clean portfolio repository, extract only the inner source ZIP. It contains code, tests, figures and summary tables.
 
+## Extend an existing ModelRegistry
+
+The single [timeseries_config.py](src/timeseries_config.py) module accepts a configured model factory or its exported dictionary. Keep your existing model implementation and configuration local. To combine the two sets of entries without editing either file, use
+
+```python
+from benchmark_config import MODEL_REGISTRY as original
+from timeseries_config import ModelRegistry, train
+
+MODEL_REGISTRY = ModelRegistry(original).as_r_style_dict()
+rf = MODEL_REGISTRY["rf_regressor"]       # existing tabular RF
+seq = MODEL_REGISTRY["itransformer"]      # multivariate sequence, scalar target
+
+rf_fit, rf_pred = train(rf, X_tab_train, y_train, X_tab_test)
+seq_fit, pred = train(seq, X_train, y_train, X_test, epochs=5, loss="rmspe")
+more = seq["predict"](seq_fit, X_new)
+```
+
+If your benchmark_config.py already creates ModelRegistry(**config) from the local model_registry_class module and calls as_r_style_dict(), you can instead replace its registry import with `from timeseries_config import ModelRegistry, train`. The wrapper delegates the original constructor arguments to that module.
+
+The combined dictionary keeps the original entries and adds ts_rf_regressor, gru, lstm, transformer, itransformer and transformer_itransformer. It rejects duplicate names. Existing calls using TS_MODEL_REGISTRY retain their original keys. Passing an adapter directly avoids ambiguity. For name lookup in the combined dictionary, use `train("rf_regressor", X, y, registry=MODEL_REGISTRY)`. No extra keywords are sent to the existing models beyond the seed and explicit fit options.
+
 ## Run a scalar time-series model
 
-Use [timeseries_config.py](src/timeseries_config.py) by itself with NumPy, PyTorch and scikit-learn, or install the current checkout with `python -m pip install -e '.[timeseries]'`. It exports a model registry and one training function. The earlier 0.2.0 wheel predates this interface.
+Use [timeseries_config.py](src/timeseries_config.py) by itself with NumPy, PyTorch and scikit-learn, or install the current checkout with `python -m pip install -e '.[timeseries]'`. It exports the registry extension, the standalone sequence entries and one training function. The earlier 0.2.0 wheel predates this interface.
 
 ```python
 from timeseries_config import TS_MODEL_REGISTRY, train

@@ -8,6 +8,7 @@
 No implicit split. Provide training windows only to fit. For Optiver, group the
 windows by time_id upstream. Validation is optional and never used for scaling.
 """
+from collections.abc import Mapping
 from copy import deepcopy
 from functools import partial
 
@@ -15,7 +16,7 @@ import numpy as np
 import torch
 from torch import nn
 
-__all__ = ["TS_MODEL_REGISTRY", "train"]
+__all__ = ["ModelRegistry", "TS_MODEL_REGISTRY", "train"]
 
 
 def _panel(X):
@@ -173,10 +174,38 @@ TS_MODEL_REGISTRY = {
 }
 
 
-def train(model, X_train, y_train, X_test=None, *, seed=20270101, **kwargs):
-    """Accept a registry key or adapter. Supplying X_test also returns predictions."""
-    entry = TS_MODEL_REGISTRY[model] if isinstance(model, str) else model
-    fitted = entry["fit"](X_train, y_train, seed=seed, **kwargs)
+class ModelRegistry:
+    """Extend an existing factory or its exported dictionary without mutating it.
+
+    ModelRegistry(base) accepts either DEFAULT_MODEL_FACTORY or MODEL_REGISTRY.
+    ModelRegistry(ntree=...) delegates construction to the local model_registry_class.
+    """
+
+    def __init__(self, base=None, **config):
+        if base is None:
+            from model_registry_class import ModelRegistry as OriginalRegistry
+            base = OriginalRegistry(**config)
+        elif config:
+            raise TypeError("Configure the original factory before passing it as base")
+        self.base = base
+
+    def as_r_style_dict(self):
+        original = self.base if isinstance(self.base, Mapping) else self.base.as_r_style_dict()
+        models = dict(original)
+        for name, adapter in TS_MODEL_REGISTRY.items():
+            key = "ts_rf_regressor" if name == "rf_regressor" else name
+            if key in models:
+                raise KeyError(f"Refusing to overwrite existing model {key!r}")
+            models[key] = dict(adapter, name=key)
+        return models
+
+
+def train(model, X_train, y_train, X_test=None, *, seed=20270101, registry=None, **kwargs):
+    """Fit an adapter and optionally predict. Pass registry= for merged string keys."""
+    if isinstance(model, str):
+        entries = TS_MODEL_REGISTRY if registry is None else registry
+        model = entries[model]
+    fitted = model["fit"](X_train, y_train, seed=seed, **kwargs)
     if X_test is None:
         return fitted
-    return fitted, entry["predict"](fitted, X_test)
+    return fitted, model["predict"](fitted, X_test)
