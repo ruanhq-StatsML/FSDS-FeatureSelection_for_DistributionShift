@@ -1,0 +1,63 @@
+name: Verify 30-second RF attribution and build standalone source
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths: ['.github/workflows/optiver-forest-release.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: /optiver/
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53162519564
+          name: optiver-forest-early
+          path: results/rf_early
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53162519564
+          name: optiver-forest-late
+          path: results/rf_late
+      - name: Build wheel and compare grouped contributions with enumeration
+        run: |
+          P=optiver/part6
+          python -m pip install -q build ruff -r "$P/requirements-replay.txt"
+          ruff format "$P/src" "$P/tests" "$P/examples" "$P/ci"
+          python -m build --outdir dist "$P"
+          python -m pip install --no-deps dist/*.whl
+          optiver-attr forest --help
+          python -m pytest -q "$P/tests"
+          python -u - <<'PY'
+          from optiver_attribution.forest_audit import verify_times
+          from optiver_attribution.forest_plot import plot_forest
+          verify_times('results')
+          plot_forest('results')
+          PY
+          python "$P/examples/inspect_forecast.py" results --view late --index 6958
+          python "$P/ci/forest_package.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: optiver-rf-shap
+          path: release/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

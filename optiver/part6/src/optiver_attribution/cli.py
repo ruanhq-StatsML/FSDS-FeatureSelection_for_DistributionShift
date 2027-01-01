@@ -14,6 +14,7 @@ def main():
     )
     sub = p.add_subparsers(dest="command", required=True)
     for cmd, help_text in [
+        ("forest", "Build both time panels and return signed RF explanations by time and feature."),
         ("prepare", "Verify Part 6 hashes and create the local input tables."),
         ("fit", "Fit a baseline, compute VIMP and SHAP and save predictions."),
         (
@@ -23,10 +24,10 @@ def main():
         ("cfperm", "Run block-paired CFPerm on the two windows."),
         ("fsds", "Run grouped FSDS CD-LOCO with a held-out pseudo-outcome loss."),
         ("report", "Build comparison tables and charts from saved results."),
-        ("run", "Run the complete experiment from local files."),
+        ("run", "Run the aggregate XGBoost and shift study from local files."),
     ]:
         q = sub.add_parser(cmd, help=help_text)
-        if cmd in ("prepare", "run"):
+        if cmd in ("prepare", "run", "forest"):
             q.add_argument(
                 "--input",
                 type=Path,
@@ -48,10 +49,19 @@ def main():
             q.add_argument("--permutations", type=int, default=99)
     args = p.parse_args()
     cmd = args.command
-    if cmd in ("prepare", "run"):
+    if cmd in ("prepare", "run", "forest"):
         from .dataset import prepare
 
         prepare(args.input, args.labels, args.data)
+    if cmd == "forest":
+        from .forest import run_forest
+        from .forest_audit import verify_times
+        from .forest_plot import plot_forest
+
+        for view in ("early", "late"):
+            run_forest(args.input, args.data, args.output, view)
+        verify_times(args.output)
+        plot_forest(args.output)
     if cmd in ("fit", "run"):
         for view in VIEWS if cmd == "run" or args.view == "all" else (args.view,):
             train(args.data, args.output, view, args.repeats)
