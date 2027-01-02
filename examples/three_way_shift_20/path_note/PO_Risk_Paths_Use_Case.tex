@@ -1,0 +1,279 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.94in,top=.9in,bottom=.88in,headheight=22pt,headsep=12pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,hyperref}
+\definecolor{navy}{HTML}{142F49}
+\definecolor{sea}{HTML}{006E68}
+\definecolor{grayblue}{HTML}{456075}
+\hypersetup{pdftitle={Which feature changed? Reading a PO-risk path},pdfauthor={Heqiao Ruan},colorlinks=true,urlcolor=sea}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{sea}\textsc{Conditional distribution shift}}
+\fancyhead[R]{\small\color{grayblue}Heqiao Ruan \quad January 2027}
+\fancyfoot[L]{\small\color{grayblue}Research note \quad $\cdot$ \quad A 20-feature use case}
+\fancyfoot[R]{\small\color{sea}\thepage\ / 9}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\subt}[1]{\par\vspace{4pt}{\large\bfseries\color{sea}#1\par}}
+\linespread{1.065}\begin{document}\color{navy}
+\definecolor{pale}{HTML}{B3CDCE}
+\definecolor{fade}{HTML}{EFF6F6}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{pale}\leaders\hrule height .5pt\hfill}}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.16}
+\newcommand{\pgt}[2]{\clearpage\phantomsection\pdfbookmark[1]{#2}{p#1}{\LARGE\bfseries\textcolor{sea}{#1}\quad #2\par}\vspace{2pt}}
+\newcommand{\lead}[1]{\textbf{\textcolor{navy}{#1}}\enspace}
+\newcommand{\capn}[2]{\par{\small\color{grayblue}\textbf{#1}\enspace #2\par}}
+\newcommand{\casebox}[1]{\par\medskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{fade}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{navy}#1}}\par\endgroup}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\sharebar}[1]{\begingroup\setlength{\fboxsep}{0pt}\makebox[.47\linewidth][l]{\rlap{\color{sea}\rule{.47\linewidth}{10pt}}\color{pale}\rule{#1\linewidth}{10pt}}\endgroup}
+
+\pdfbookmark[1]{A pass rate that stays at fifty percent}{intro}
+{\fontsize{24.88}{30}\selectfont\bfseries Which feature changed?\par}
+{\Large\color{sea}Reading a PO-risk path in a 20-feature ranking example\par}
+{\small Heqiao Ruan \quad $\cdot$ \quad Research note \quad $\cdot$ \quad January 2027\par}
+
+\lead{Abstract.} A ranking system passes half its candidates before and after a release. Even the distribution of every pair of recorded features stays the same. Can a modeler still tell what changed? We use one feature as the response of a doubly robust meta-learner. Adding the other features one at a time reveals a relationship between query category, item category and the pass flag. A variable importance ranking identifies the two inputs. A subgroup comparison shows that they predict changes in opposite directions.
+
+\subt{A release that looks uneventful}
+Imagine that the system compares a query embedding with an item embedding and records whether the score clears a fixed threshold. The query and the item each belong to one of two categories. Half of the candidates match the query category. Both batches have the same mix.
+
+\begin{center}
+\includegraphics[width=.99\linewidth]{fig/rates.pdf}
+\end{center}
+\vspace{-8pt}
+\capn{Figure 1.}{Population pass rates in the simulation. Each arrow starts at the reference rate and ends at the new rate. One percentage point (pp) is an absolute change of .01.}
+
+\subt{What would the team check?}
+For every 1,000 candidates, about 200 more same-category items pass and 200 fewer cross-category items pass. A single change to the threshold would tend to move both rates in the same direction. The first useful check is to compare score distributions for the two kinds of query--item pairs.
+
+\casebox{\lead{How to read this note.} Page 3 shows when the signal appears. Pages 4--5 explain which inputs carry it and which candidates move. Page 6 asks when a smaller group deserves its own model. The pass-rate example is simulated. Page 8 uses separate recommendation logs.}
+
+
+\pgt{1}{The same learner with a different response}
+A usual monitoring question concerns a downstream outcome $Y$ given features $X$. To inspect one input, set $Y=X_j$ and $Z=X_{-j}$. Let $T=0$ identify the reference batch and $T=1$ the new batch. On their common support the question becomes
+\[
+ H_{0j}\colon\quad \mathcal L(X_j\mid Z=z,T=1)=\mathcal L(X_j\mid Z=z,T=0).
+\]
+Choose a readout $h$. Define $m_t(z)=\E[h(Y)\mid Z=z,T=t]$ and $d(z)=m_1(z)-m_0(z)$. A threshold $h(y)=\mathbf 1\{y\le c\}$ probes a conditional CDF. In this example $h(y)=\mathbf 1\{y>0\}$ measures a pass rate, reversing the sign of the CDF contrast at zero.
+
+\subt{The five-line adapter}
+This is the complete adapter from \texttt{pair\_api.py}. The existing learner fits the nuisance regressions and compares full and reduced second-stage predictions.
+{\fontsize{9}{11.8}\selectfont
+\begin{verbatim}
+def batch(X,t,j,k,dev,h=lambda u:u,**kwargs):
+    """Compare h(Xj) across batches, then remove Xk only from the second stage."""
+    X=np.asarray(X);cols=[v for v in range(X.shape[1]) if v!=j]
+    if not 0<=j<X.shape[1] or k not in cols:raise ValueError('Choose two distinct columns.')
+    return dr_response(h(X[:,j]),t,X[:,cols],dev,omit=[cols.index(k)],**kwargs)
+\end{verbatim}
+}
+\vspace{-6pt}
+The target column $j$ leaves the feature matrix. Column $k$ remains in the first-stage fits. Only the reduced second-stage fit omits it. The path experiment below reuses the same first-stage routine and fits a simple product regression for each prefix.
+
+\subt{How the three-way change is constructed}
+Let $A=X_3$ denote query category and $B=X_{11}$ item category. They and 17 other inputs are independent fair signs. Draw the remaining sign $X_{17}$ so that
+\[
+ \Prob(X_{17}=+1\mid A,B,T)=\frac{1+(2T-1)\delta AB}{2}.
+\]
+With $Y=X_{17}$ the pass-rate contrast is $d(A,B)=\delta AB$. At $\delta=.40$ the two same-category cells move from .30 to .70. The other two move from .70 to .30.
+
+\subt{Why a pairwise check misses it}
+Averaging over either independent sign removes the product. Every one of the 190 pairwise distributions is unchanged. The covariance matrix is the identity in each batch, so linear partial correlations are also zero. But the mean of $X_3X_{11}X_{17}$ switches from $-\delta$ to $+\delta$.
+
+\casebox{\lead{Scope.} Reassigning the response lets us ask a more specific question about the inputs. A change here can coexist with a stable click law given those inputs. One readout of a continuous feature cannot establish equality of its entire conditional distribution.}
+
+
+\pgt{2}{Read the PO-risk path in two directions}
+Let $e(z)=\Prob(T=1\mid Z=z)$ with $0<e<1$. Use out-of-fold regressions to form a pseudo-outcome $D$ [1]. On independent evaluation rows, define PO-risk by
+\[
+ D=\hat m_1-\hat m_0+\frac{T(h(Y)-\hat m_1)}{\hat e}
+ -\frac{(1-T)(h(Y)-\hat m_0)}{1-\hat e},
+ \quad\widehat R(f)=\frac1n\sum_i(D_i-f(Z_i))^2 .
+\]
+The upper panels rotate the response through $X_{k(r)}\mid X_{k(1)},\ldots,X_{k(r-1)}$. The lower panels hold $X_{17}$ fixed, start with an intercept and add the 19 other columns. Only the lower panels keep $D$ fixed throughout the path.
+\begin{center}
+\includegraphics[width=.995\linewidth]{fig/PO_Risk_Paths.pdf}
+\end{center}
+\vspace{-10pt}
+\capn{Figure 2.}{Means over 200 simulations per design at $\delta=.40$. In A the vertical axis is the mean squared fitted contrast. The peak moves from $X_{17}$ at step 17 to $X_3$ at step 18 when the order reverses. In B each point scores a different response. In C and D each point scores the same response. Shading in the lower panels shows pointwise 95\% Monte Carlo intervals.}
+
+\lead{Follow the lower row.} Forward, $X_{11}$ joins $X_3$ at step 11 and risk falls from 1.00176 to .84167. In reverse, $X_3$ completes the pair at step 17. Both searches end with the same candidate set and the same risk. The last variable tells us when the interaction became available. Its position alone cannot identify a faulty input.
+
+\pgt{3}{What does the importance ranking measure?}
+Variable importance (VIMP) asks what predictive information a column carries. Assume $\E[D\mid Z]=d(Z)$ in a fixed evaluation population. This holds if the batch probability used in the score is correct or both outcome regressions are correct. Condition on the training data. The residual $D-d$ is orthogonal to functions of $Z$, so
+\[
+ R(f)=\E[\operatorname{Var}(D\mid Z)]+\E[(d-f)^2].
+\]
+For a subset $S$, the optimal prediction is $f_S=\E[d\mid Z_S]$. For $S\subset S'$ the projection identity gives
+\[
+ R(f_S)-R(f_{S'})=\E[(f_{S'}-f_S)^2].
+\]
+Thus an oracle path can only improve. The fitted path can rise when searching over noisy pairs. The identity requires a common target and evaluation distribution.
+
+\subt{Two ways of withholding a feature}
+\lead{Refit.} Dropping $j$ from the second stage and optimizing again gives the oracle leave-one-covariate-out loss increase $L_j=\E[\operatorname{Var}(d\mid Z_{-j})]$.
+
+\lead{Freeze.} Draw $Z'_j$ independently of $(Z_j,D)$ given $Z_{-j}$ from the true conditional law and write $Z^{(j)}=(Z_{-j},Z'_j)$. Hold $D$ and the fit fixed [2]. For the optimal predictor,
+\begin{align*}
+ I_j(d)&=\E[(D-d(Z^{(j)}))^2-(D-d(Z))^2]\\
+       &=\E[(d(Z)-d(Z^{(j)}))^2]=2L_j .
+\end{align*}
+The cross term is zero by conditional independence and centering. The last equality follows from two conditionally independent copies. The factor of two need not hold for fitted models, approximate redraws or restricted refits.
+
+For any frozen fit, expanding the two squares cancels their equal second moments and gives $I_j(f)=2\E[\operatorname{Cov}(D,f(Z)\mid Z_{-j})]$ under the exact redraw. An estimated predictor can point in the wrong direction, so the signed importance can be negative.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+40 pp change & $X_3$ & $X_{11}$ & Both jointly & Any noise column\\
+\midrule
+Frozen conditional VIMP & .31901 & .31901 & .31901 & .00000\\
+Refitted LOCO & .16043 & .16048 & .16046 & .00000\\
+\bottomrule
+\end{tabular*}\end{center}
+\capn{Table 1.}{Mean held-out loss increases in the fixed-response runs. Each active feature is needed to reconstruct the same product. Redrawing both removes it once.}
+
+For $d=.40AB$, either input alone leaves the optimal contrast prediction at zero. With both available the population risk falls by $.40^2=.16$. Each oracle redraw costs $.32$. The two coordinates describe one and the same interaction.
+
+\casebox{\lead{Two limits.} Normalizing the two scores to 50\% each would hide this interaction. Conversely, a constant change $d(z)=c$ gives every feature zero oracle VIMP even when $c$ is large. Keep the global check.}
+
+
+
+\pgt{4}{Which candidates changed direction?}
+A ranking points to two columns, $X_3$ and $X_{11}$. A modeler also needs to know which combinations to inspect. On discovery rows, choose the best single product from all $\binom{19}{2}=171$ pairs by least squares, including an intercept. Freeze its fitted slope and divide the held-out rows according to the sign of the fitted product term.
+
+\begin{center}
+\includegraphics[width=.94\linewidth]{fig/cells.pdf}
+\end{center}
+\vspace{-8pt}
+\capn{Figure 3.}{Mean observed pass rates in the four planted cells over 200 simulations. The first number in each cell is the change in percentage points. These are held-out estimates of the population changes in Figure 1. The selected pair was $(X_3,X_{11})$ in 200 of 200 runs at $\delta=.40$.}
+
+\subt{The two groups tell different stories}
+The positive group contained 2,398 evaluation rows on average and gained 39.88 pp (95\% Monte Carlo interval 39.62 to 40.13). The other 2,402 lost 39.83 pp (39.55 to 40.10). The average pseudo-outcome across all rows was only $-.00017$.
+
+For disjoint groups $G_g$ with mass $w_g$ and $\mu_g=\E[D\mid G_g]$, the centering condition on page 4 gives
+\[
+ \E[d]=\sum_g w_g\mu_g,\quad
+ \E[d^2]=\sum_g w_g\mu_g^2+\sum_g w_g\operatorname{Var}(d\mid G_g).
+\]
+Splitting on the query category alone leaves both group means at zero. Splitting on the product explains the entire population contrast. A search that insists on a profitable first split may therefore miss the relationship.
+
+\casebox{\lead{What to report.} Give both the sign and the number of affected rows. In the example, lowering a global threshold to help cross-category items could make the same-category increase even larger. Inspect the score by pair before changing a cutoff.}
+
+\pgt{5}{When does a small group need its own fit?}
+In a separate simulation, use an independent, prespecified flag $H=\mathbf 1\{X_7=+1\}$ with prevalence 4\%. Compare $d_{\rm diffuse}=.08AB$ with $d_{\rm local}=.40ABH$. Both have $\E[d^2]=.0064$ and $I_A(d)=.0128$. Their oracle importance for $A$ is identical. Inside the flag the two values are $.0128$ and $.32$, respectively.
+
+\begin{center}
+\includegraphics[width=.995\linewidth]{fig/Subsets.pdf}
+\end{center}\vspace{-9pt}
+\capn{Figure 4.}{Teal circles show $AB=+1$, orange squares show $AB=-1$. Bars compare the new and reference pass rates. Whiskers are pointwise 95\% Monte Carlo intervals. The rare region has 191 validation rows on average, about 48 per product sign and batch. The intervals quantify simulation precision over 200 runs, not precision in one rare subgroup.}
+
+For each group, average the change in squared loss after redrawing $A$, assigning each row by its original flag. Using the same fit and redraw law gives an exact identity within each run, $\widehat I_A=\sum_g(n_g/n)\widehat I_{A,g}$. This localizes the contribution to the loss contrast.
+
+\subt{Is splitting worth its estimation cost?}
+Fit one intercept and product slope pooled across $H$, then allow both coefficients to vary with $H$. Use the same held-out $D$ for both. The paired gain is pooled risk minus stratified risk. Positive values favor splitting.
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
+\toprule
+ &\multicolumn{3}{c}{Frozen VIMP for $A$}&\\
+\cmidrule(lr){2-4}
+Setting & All & Inside & Outside & Paired gain [95\% MC]\\
+\midrule
+Diffuse & .01262 & .01500 & .01252 & $-.000420$ [$-.000507,-.000332$]\\
+Local & .01308 & .32854 & $-.00002$ & $+.005887$ [$.005571,.006203$]\\
+\bottomrule
+\end{tabular*}\end{center}
+\capn{Table 2.}{The stratified fit supplies all three importance columns. The exact weighted identity holds within each run. Under no change the extra split cost .000440 [$.000343,.000536$] in risk. The flag was supplied in advance. Finding an unknown group would require a separate evaluation.}
+
+\lead{Why the sign changes.} The best pooled slope is $.08$ under diffuse change and $.04\times .40=.016$ under local change. The local oracle gain from stratification is $.0064-.016^2=.006144$. The diffuse oracle gain is zero, leaving only estimation cost. A single global score for $A$ cannot choose the better strategy.
+
+
+
+\pgt{6}{How much can we trust the selected pair?}
+\subt{When a different feature carries the same information}
+We reduce the change to 8 pp and let $X_4$ copy $X_3$ with a 2\% probability of flipping sign. The fixed-response search chooses the original pair in 157 of 200 runs, down from 199 of 200 without the copy. Allowing either $X_3$ or $X_4$ alongside $X_{11}$ gives 199 of 200. The data support a more stable conclusion about the pair of substitutes than about their individual ranks.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Frozen VIMP & $X_3$ & $X_4$ & $\{X_3,X_4\}$ jointly & $X_{11}$\\
+\midrule
+Independent $X_4$ & .012428 & .000000 & .012428 & .012428\\
+Near copy & .000831 & .000005 & .012406 & .012406\\
+\bottomrule
+\end{tabular*}\end{center}
+\capn{Table 3.}{Individual importance for $X_3$ falls as the copy becomes informative. The joint redraw of the two preserves their dependence. Since $\E[X_3\mid X_4]=.96X_4$, the remaining variance of $X_3$ is only $1-.96^2=.0784$. The table gives fitted results.}
+
+\subt{When the response is also unknown}
+The 171-pair search above always selects a pair. It supplies no significance test. A separate experiment scans all $\binom{20}{3}=1{,}140$ triples and tests only the leading discovery triple on independent data. The statistic contrasts three-factor log-linear coefficients, with lower-order changes allowed. A two-sided normal approximation gives the nominal 5\% cutoff.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Change & Alerts / 500 & Correct and confirmed / 500 & Correct among alerts\\
+\midrule
+None & 24 & --- & ---\\
+3 pp & 46 & 24 & 52.2\%\\
+5 pp & 256 & 245 & 95.7\%\\
+8 pp & 482 & 482 & 100\%\\
+40 pp & 500 & 500 & 100\%\\
+\bottomrule
+\end{tabular*}\end{center}
+\capn{Table 4.}{Independent simulation series. Under no change the rejection rate was 4.8\% (95\% Wilson interval 3.2--7.0\%). At 3 pp only 24 of 46 alerts named the planted triple.}
+
+\casebox{\lead{Decision.} A weak signal justifies inspecting a candidate relationship. Before escalating to a specific feature owner, check whether a correlated substitute gives the same result and whether the proposed subgroup survives independent validation.}
+
+
+\pgt{7}{Would fresher features help a recommender?}
+The simulation describes a shift. A different question matters to the team maintaining a recommender. Would updating the inputs more frequently improve predictions on the same requests? Two earlier offline replays illustrate how to check.
+
+\subt{Change a snapshot while keeping the model fixed}
+For each of three fitted models, hold weights and exposed candidates fixed. Let $L_0$ be the loss using the training positive rate. Let $L_d$ use user, item and context inputs with daily aggregates, static fields and request-time information. Let $L_h$ replace the daily aggregates with hourly ones. Both schedules respect a one-hour delay in observed feedback. The share due to faster refresh is $(L_d-L_h)/(L_0-L_h)$.
+
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Replay & Rows & $L_0$ & $L_d$ & $L_h$ & Daily base & Hourly increment\\
+\midrule
+MIND-small &115,812&.164299&.161979&.156009&27.99\%&72.01\%\\
+KuaiRand-Pure &133,353&.622674&.530503&.529826&99.27\%&0.73\%\\
+\bottomrule
+\end{tabular*}\end{center}
+\capn{Table 5.}{Shares of total held-out log-loss improvement, computed before rounding. The daily base includes current request context. The columns measure predictive gain. They cannot tell us what fraction of the feature fields arrive in real time.}
+
+\subt{Where the gain occurs}
+Holding user and context aggregates hourly, moving the item snapshot from daily to hourly reduced news log loss by .005838 (95\% user-clustered interval .005276 to .006400). For video the change was .000112 ($-.000004$ to $.000228$). The intervals do not account for common item or time shocks.
+
+In the news replay the reduction was .00930 on 34,065 candidates whose items had no history at the daily snapshot and .00439 on the other 81,747. This makes the first group worth testing for a more frequent refresh. It does not yet establish that prioritizing it is the best use of a fixed write budget.
+
+\subt{How a more demanding comparison changed the answer}
+Updating those news items hourly and the rest every six hours gained 180.33 logged top-five hits over daily item refresh, averaging three seeds. Matching random schedules on both hourly and six-hour write counts gave 176.95. In 73 of 200 draws the random schedule tied or beat the rule. This was an exploratory comparison on one day.
+
+\casebox{\lead{Practical reading.} PO-risk can nominate a relationship for investigation. A matched replay measures predictive value. A decision to increase spending also needs the cost per update and a credible estimate of how users would respond.}
+
+
+\pgt{8}{A short protocol for a new batch}
+\subt{What to do after a shift alert}
+\lead{Choose the response.} Start with a recorded feature, embedding coordinate or score threshold that a team can inspect. Write down the reference and new batches. Fix the comparison population and check overlap before comparing subgroup means.
+
+\lead{Trace the same target.} Choose feature orders on discovery data. Freeze the pseudo-outcome on the evaluation rows. Add predictors from the intercept upward. If a jump moves when the order changes, report which set first made the signal predictable.
+
+\lead{Rank and localize.} Compare a feature with its correlated substitutes. On a new split, report the signed change and the count in each proposed group. If a single offset predicts as well as subgroup-specific corrections, stop at the simpler description.
+
+\lead{Check the proposed action.} For a feature update, replay the same requests with different snapshots at the same budget. For a claim about changes in user behavior, specify an intervention and an identification strategy. Batch membership by itself supports an associational comparison. A causal forest [3] can serve as a parsimonious empirical tool for heterogeneity when the design supports a causal interpretation.
+
+\subt{Design and reproducibility}
+{\small
+Each simulation run used 2,400 observations per batch for discovery and the same number for evaluation. The rotating paths used a discovery screen with at most two preceding predictors and cell regressions. The fixed paths used a common three-fold training score, arm-specific intercepts and a batch probability of $1/2$. The alternatives share random draws within each experiment. The rotating and fixed designs use distinct seed sets. In the fixed null, searching for a product increased mean held-out risk by .00161. Continuous simulation intervals are pointwise means $\pm1.96$ Monte Carlo standard errors.
+
+The subgroup experiment prespecified $A,B,H$. Table 4 uses 500 separate screening runs per setting. The news replay predicts clicks on November 14, 2019, after a 10\% request sample. The video replay predicts long views on May 1--8, 2022, using standard logs. Both replays average losses across seeds 17, 37 and 71. The score-threshold mechanism on pages 1--7 is illustrative and was never assumed to generate those logs.\par}
+
+\subt{Sources}
+{\small\color{grayblue}
+[1] E. H. Kennedy. \href{https://arxiv.org/abs/2004.14497}{Towards optimal doubly robust estimation of heterogeneous causal effects}.\\
+{}[2] C. Strobl et al. (2008). \href{https://doi.org/10.1186/1471-2105-9-307}{Conditional variable importance for random forests}.\\
+{}[3] S. Wager and S. Athey. \href{https://arxiv.org/abs/1510.04342}{Estimation and inference of heterogeneous treatment effects using random forests}.\\
+{}[4] F. Wu et al. (2020). \href{https://aclanthology.org/2020.acl-main.331/}{MIND}. \enspace [5] C. Gao et al. (2022). \href{https://kuairand.com/}{KuaiRand}.\\
+\href{https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/tree/research/three-way-shift-20/examples/three_way_shift_20}{Project repository and original 20-feature screening experiment}.\par}
+\end{document}
