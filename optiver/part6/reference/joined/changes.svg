@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 460" width="1110" height="460" role="img" aria-labelledby="charttitle chartdesc">
+<title id="charttitle">Part 6 RMSPE changes by model and 300-second view</title>
+<desc id="chartdesc">Each point shows baseline minus full RMSPE, with a 95 percent confidence interval from paired resampling of test time IDs. The two panels use different horizontal scales.</desc>
+<rect width="1110" height="460" fill="white"/>
+<g font-family="Inter, Arial, sans-serif" fill="#172B40">
+<text x="27" y="34" font-size="23" text-anchor="start" font-weight="700" fill="#12283F">Change in out-of-sample RMSPE</text>
+<text x="27" y="60" font-size="15" text-anchor="start" font-weight="400" fill="#39546E">Positive values favor the full joined data. Intervals condition on the fitted models and the original split.</text>
+<line x1="26" x2="1083" y1="119" y2="119" stroke="#d8e1e8" stroke-width="1"/>
+<text x="27" y="165" font-size="15" text-anchor="start" font-weight="600" fill="#172B40">RF · 150 trees</text>
+<text x="256" y="148" font-size="14" text-anchor="end" font-weight="600" fill="#136999">Early</text>
+<text x="256" y="180" font-size="14" text-anchor="end" font-weight="600" fill="#9F4822">Late</text>
+<line x1="26" x2="1083" y1="201" y2="201" stroke="#d8e1e8" stroke-width="1"/>
+<text x="27" y="247" font-size="15" text-anchor="start" font-weight="600" fill="#172B40">RF · 96, weighted</text>
+<text x="256" y="230" font-size="14" text-anchor="end" font-weight="600" fill="#136999">Early</text>
+<text x="256" y="262" font-size="14" text-anchor="end" font-weight="600" fill="#9F4822">Late</text>
+<line x1="26" x2="1083" y1="283" y2="283" stroke="#d8e1e8" stroke-width="1"/>
+<text x="27" y="329" font-size="15" text-anchor="start" font-weight="600" fill="#172B40">Transformer + iTransformer</text>
+<text x="256" y="312" font-size="14" text-anchor="end" font-weight="600" fill="#136999">Early</text>
+<text x="256" y="344" font-size="14" text-anchor="end" font-weight="600" fill="#9F4822">Late</text>
+<text x="296" y="98" font-size="17" text-anchor="start" font-weight="700" fill="#12283F">Original − full</text>
+<line x1="309.3" x2="309.3" y1="118" y2="356" stroke="#74879A" stroke-width="1.6"/>
+<text x="309.3" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0</text>
+<line x1="370.9" x2="370.9" y1="118" y2="356" stroke="#e0e7ee" stroke-width="1"/>
+<text x="370.9" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0.010</text>
+<line x1="432.5" x2="432.5" y1="118" y2="356" stroke="#e0e7ee" stroke-width="1"/>
+<text x="432.5" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0.020</text>
+<line x1="494.1" x2="494.1" y1="118" y2="356" stroke="#e0e7ee" stroke-width="1"/>
+<text x="494.1" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0.030</text>
+<line x1="555.7" x2="555.7" y1="118" y2="356" stroke="#e0e7ee" stroke-width="1"/>
+<text x="555.7" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0.040</text>
+<line x1="496.9" x2="551.7" y1="143" y2="143" stroke="#136999" stroke-width="2.8"/>
+<line x1="496.9" x2="496.9" y1="138" y2="148" stroke="#136999" stroke-width="1.7"/>
+<line x1="551.7" x2="551.7" y1="138" y2="148" stroke="#136999" stroke-width="1.7"/>
+<circle cx="524.3" cy="143" r="5.5" fill="#136999" stroke="white" stroke-width="1"/>
+<text x="655" y="148" font-size="15" text-anchor="end" font-weight="600" fill="#136999">+0.03490</text>
+<line x1="429.7" x2="471.5" y1="225" y2="225" stroke="#136999" stroke-width="2.8"/>
+<line x1="429.7" x2="429.7" y1="220" y2="230" stroke="#136999" stroke-width="1.7"/>
+<line x1="471.5" x2="471.5" y1="220" y2="230" stroke="#136999" stroke-width="1.7"/>
+<circle cx="450.6" cy="225" r="5.5" fill="#136999" stroke="white" stroke-width="1"/>
+<text x="655" y="230" font-size="15" text-anchor="end" font-weight="600" fill="#136999">+0.02294</text>
+<line x1="404.3" x2="429.9" y1="307" y2="307" stroke="#136999" stroke-width="2.8"/>
+<line x1="404.3" x2="404.3" y1="302" y2="312" stroke="#136999" stroke-width="1.7"/>
+<line x1="429.9" x2="429.9" y1="302" y2="312" stroke="#136999" stroke-width="1.7"/>
+<circle cx="417.2" cy="307" r="5.5" fill="#136999" stroke="white" stroke-width="1"/>
+<text x="655" y="312" font-size="15" text-anchor="end" font-weight="600" fill="#136999">+0.01751</text>
+<line x1="484" x2="543.4" y1="175" y2="175" stroke="#AA4E27" stroke-width="2.8"/>
+<line x1="484" x2="484" y1="170" y2="180" stroke="#AA4E27" stroke-width="1.7"/>
+<line x1="543.4" x2="543.4" y1="170" y2="180" stroke="#AA4E27" stroke-width="1.7"/>
+<circle cx="513.9" cy="175" r="5.5" fill="#AA4E27" stroke="white" stroke-width="1"/>
+<text x="655" y="180" font-size="15" text-anchor="end" font-weight="600" fill="#AA4E27">+0.03322</text>
+<line x1="430.2" x2="472.6" y1="257" y2="257" stroke="#AA4E27" stroke-width="2.8"/>
+<line x1="430.2" x2="430.2" y1="252" y2="262" stroke="#AA4E27" stroke-width="1.7"/>
+<line x1="472.6" x2="472.6" y1="252" y2="262" stroke="#AA4E27" stroke-width="1.7"/>
+<circle cx="451.3" cy="257" r="5.5" fill="#AA4E27" stroke="white" stroke-width="1"/>
+<text x="655" y="262" font-size="15" text-anchor="end" font-weight="600" fill="#AA4E27">+0.02304</text>
+<line x1="395.6" x2="424.7" y1="339" y2="339" stroke="#AA4E27" stroke-width="2.8"/>
+<line x1="395.6" x2="395.6" y1="334" y2="344" stroke="#AA4E27" stroke-width="1.7"/>
+<line x1="424.7" x2="424.7" y1="334" y2="344" stroke="#AA4E27" stroke-width="1.7"/>
+<circle cx="410.5" cy="339" r="5.5" fill="#AA4E27" stroke="white" stroke-width="1"/>
+<text x="655" y="344" font-size="15" text-anchor="end" font-weight="600" fill="#AA4E27">+0.01642</text>
+<text x="706" y="98" font-size="17" text-anchor="start" font-weight="700" fill="#12283F">Masked − full</text>
+<line x1="719.3" x2="719.3" y1="118" y2="356" stroke="#74879A" stroke-width="1.6"/>
+<text x="719.3" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0</text>
+<line x1="800.7" x2="800.7" y1="118" y2="356" stroke="#e0e7ee" stroke-width="1"/>
+<text x="800.7" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0.005</text>
+<line x1="882.1" x2="882.1" y1="118" y2="356" stroke="#e0e7ee" stroke-width="1"/>
+<text x="882.1" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0.010</text>
+<line x1="963.5" x2="963.5" y1="118" y2="356" stroke="#e0e7ee" stroke-width="1"/>
+<text x="963.5" y="377" font-size="12" text-anchor="middle" font-weight="400" fill="#496078">0.015</text>
+<line x1="859.6" x2="961.7" y1="143" y2="143" stroke="#136999" stroke-width="2.8"/>
+<line x1="859.6" x2="859.6" y1="138" y2="148" stroke="#136999" stroke-width="1.7"/>
+<line x1="961.7" x2="961.7" y1="138" y2="148" stroke="#136999" stroke-width="1.7"/>
+<circle cx="910.9" cy="143" r="5.5" fill="#136999" stroke="white" stroke-width="1"/>
+<text x="1065" y="148" font-size="15" text-anchor="end" font-weight="600" fill="#136999">+0.01177</text>
+<line x1="796.4" x2="875.9" y1="225" y2="225" stroke="#136999" stroke-width="2.8"/>
+<line x1="796.4" x2="796.4" y1="220" y2="230" stroke="#136999" stroke-width="1.7"/>
+<line x1="875.9" x2="875.9" y1="220" y2="230" stroke="#136999" stroke-width="1.7"/>
+<circle cx="837.2" cy="225" r="5.5" fill="#136999" stroke="white" stroke-width="1"/>
+<text x="1065" y="230" font-size="15" text-anchor="end" font-weight="600" fill="#136999">+0.00724</text>
+<line x1="789.3" x2="830.8" y1="307" y2="307" stroke="#136999" stroke-width="2.8"/>
+<line x1="789.3" x2="789.3" y1="302" y2="312" stroke="#136999" stroke-width="1.7"/>
+<line x1="830.8" x2="830.8" y1="302" y2="312" stroke="#136999" stroke-width="1.7"/>
+<circle cx="810.1" cy="307" r="5.5" fill="#136999" stroke="white" stroke-width="1"/>
+<text x="1065" y="312" font-size="15" text-anchor="end" font-weight="600" fill="#136999">+0.00557</text>
+<line x1="820.7" x2="947.1" y1="175" y2="175" stroke="#AA4E27" stroke-width="2.8"/>
+<line x1="820.7" x2="820.7" y1="170" y2="180" stroke="#AA4E27" stroke-width="1.7"/>
+<line x1="947.1" x2="947.1" y1="170" y2="180" stroke="#AA4E27" stroke-width="1.7"/>
+<circle cx="884.5" cy="175" r="5.5" fill="#AA4E27" stroke="white" stroke-width="1"/>
+<text x="1065" y="180" font-size="15" text-anchor="end" font-weight="600" fill="#AA4E27">+0.01015</text>
+<line x1="779.5" x2="865.8" y1="257" y2="257" stroke="#AA4E27" stroke-width="2.8"/>
+<line x1="779.5" x2="779.5" y1="252" y2="262" stroke="#AA4E27" stroke-width="1.7"/>
+<line x1="865.8" x2="865.8" y1="252" y2="262" stroke="#AA4E27" stroke-width="1.7"/>
+<circle cx="823.7" cy="257" r="5.5" fill="#AA4E27" stroke="white" stroke-width="1"/>
+<text x="1065" y="262" font-size="15" text-anchor="end" font-weight="600" fill="#AA4E27">+0.00641</text>
+<line x1="754.1" x2="807.1" y1="339" y2="339" stroke="#AA4E27" stroke-width="2.8"/>
+<line x1="754.1" x2="754.1" y1="334" y2="344" stroke="#AA4E27" stroke-width="1.7"/>
+<line x1="807.1" x2="807.1" y1="334" y2="344" stroke="#AA4E27" stroke-width="1.7"/>
+<circle cx="780.8" cy="339" r="5.5" fill="#AA4E27" stroke="white" stroke-width="1"/>
+<text x="1065" y="344" font-size="15" text-anchor="end" font-weight="600" fill="#AA4E27">+0.00378</text>
+<line x1="26" x2="1083" y1="395" y2="395" stroke="#d8e1e8" stroke-width="1"/>
+<text x="27" y="421" font-size="14" text-anchor="start" font-weight="400" fill="#39546E">14 stocks   ·   10,712 paired test rows   ·   766 time IDs   ·   5,000 paired cluster resamples   ·   95% intervals</text>
+<text x="27" y="444" font-size="14" text-anchor="start" font-weight="400" fill="#39546E">The panels use separate scales. Masking removes book features only in 30-second bars with quotes and no trade.</text>
+</g></svg>
