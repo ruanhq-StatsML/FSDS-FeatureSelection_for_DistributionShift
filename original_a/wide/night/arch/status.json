@@ -1,0 +1,81 @@
+{
+  "state": "running",
+  "pid": 21,
+  "workers": 1,
+  "started": "2026-12-31T06:06:44+08:00",
+  "updated": "2026-12-31T06:06:50+08:00",
+  "settings": 909,
+  "target_trials": 27270,
+  "prior_trials": 7760,
+  "additional_needed": 19510,
+  "additional_done": 4505,
+  "remaining": 15005,
+  "completed_trials": 12265,
+  "completed_settings": 0,
+  "this_run": 2,
+  "this_run_errors": 0,
+  "this_run_reused_scores": 0,
+  "runtime_s": 5.84,
+  "by_suite": {
+    "bridge": {
+      "done": 40,
+      "needed": 200,
+      "this_run": 0,
+      "elapsed_worker_s": 0
+    },
+    "extra": {
+      "done": 145,
+      "needed": 750,
+      "this_run": 0,
+      "elapsed_worker_s": 0
+    },
+    "modal": {
+      "done": 119,
+      "needed": 240,
+      "this_run": 1,
+      "elapsed_worker_s": 0.208
+    },
+    "original": {
+      "done": 355,
+      "needed": 720,
+      "this_run": 0,
+      "elapsed_worker_s": 0
+    },
+    "pools": {
+      "done": 2607,
+      "needed": 13125,
+      "this_run": 0,
+      "elapsed_worker_s": 0
+    },
+    "recheck": {
+      "done": 520,
+      "needed": 1575,
+      "this_run": 0,
+      "elapsed_worker_s": 0
+    },
+    "sensitivity": {
+      "done": 24,
+      "needed": 100,
+      "this_run": 0,
+      "elapsed_worker_s": 0
+    },
+    "stress": {
+      "done": 40,
+      "needed": 160,
+      "this_run": 0,
+      "elapsed_worker_s": 0
+    },
+    "uhd": {
+      "done": 157,
+      "needed": 640,
+      "this_run": 0,
+      "elapsed_worker_s": 0
+    },
+    "week": {
+      "done": 498,
+      "needed": 2000,
+      "this_run": 1,
+      "elapsed_worker_s": 1.502
+    }
+  }
+}
