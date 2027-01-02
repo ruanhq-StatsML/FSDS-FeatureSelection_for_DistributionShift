@@ -1,0 +1,31 @@
+name,api,shift_type,response_type,input_transform,conditional_change,parameters,provenance,result_scope,description
+rewiring,generate,ConceptDrift,nonlinear,identity,nonlinear,q,RFPerm interactions,new,组内将交互配对 12 和 34 改成 13 和 24
+subgroup_reversal,generate,ConceptDrift,nonlinear,identity,nonlinear,q,RFPerm interactions,new,组内将 X1 与 X2 交互系数从 +2 改为 −2
+reversal,generate,ConceptDrift,nonlinear,identity,nonlinear,delta|pattern,RFPerm 4DGP,previous,单项或五项反转及同幅增强对照
+MARS,generate,ConceptDrift,nonlinear,identity,nonlinear,delta|pattern,RFPerm 4DGP,previous,正弦交互和二次项基准上改变正弦乘积
+nonlinear,generate,ConceptDrift,nonlinear,identity,nonlinear,delta|pattern,RFPerm 4DGP,previous,异方差重尾误差下叠加固定非线性函数
+mixed,generate,Mixed,nonlinear,affine,nonlinear,delta|pattern|gamma,RFPerm 4DGP,previous,改变输入后再按新坐标叠加固定非线性函数
+cs_only,generate,CovariateShift,nonlinear,affine,none,gamma,RFPerm 4DGP,previous_control,保持条件分布不变并平移 X1 和缩放 X5
+linear,generate,ConceptDrift,linear,identity,linear,delta|pattern,RFPerm 10Models,historical,改变线性系数
+threshold,generate,ConceptDrift,nonlinear,identity,nonlinear,delta|pattern,RFPerm design,code_only,符号阶跃基准加上中心化区间指示函数
+higher_order,generate,ConceptDrift,nonlinear,identity,nonlinear,q,RFPerm optional,code_only,三阶乘积在选定组内变号
+phase_shift,generate,ConceptDrift,nonlinear,identity,nonlinear,phi,RFPerm optional,code_only,正弦交互相位变化
+modality_substitution,generate,ConceptDrift,nonlinear,identity,nonlinear,q,RFPerm optional,code_only,三标量类比中将 X1 的交互搭档从 X2 换成 X3
+cs_linear,generate,CovariateShift,linear,linear,none,gamma,synthetic_DGP adapted,code_only,线性响应和前四维的线性协方差变化
+cs_quadratic,generate,CovariateShift,linear,nonlinear,none,gamma,synthetic_DGP adapted,code_only,线性响应和前四维的正弦二次输入变换
+cs_sparse_mean,generate,CovariateShift,nonlinear,affine,none,gamma,CFPerm 7DGP adapted,code_only,前两维均值反向平移
+cs_dense_mean,generate,CovariateShift,nonlinear,affine,none,gamma,CFPerm 7DGP adapted,code_only,前十四维均值同向平移
+cs_scale,generate,CovariateShift,nonlinear,linear,none,gamma,CFPerm 7DGP adapted,code_only,前六维改变标准差
+cs_correlation,generate,CovariateShift,nonlinear,linear,none,gamma,CFPerm 7DGP adapted,code_only,前两块改变 AR 相关而保持边际不变
+cs_warp,generate,CovariateShift,nonlinear,nonlinear,none,gamma,CFPerm 7DGP adapted,code_only,前六维双曲正弦变换
+cs_combined,generate,CovariateShift,nonlinear,nonlinear,none,gamma,CFPerm 7DGP adapted,code_only,组合多种输入变化且不改响应机制
+generate,generate_dependence_shift,CovariateShift,none,nonlinear,none,n|seed,Nonlinear_Dependence_Shift_Benchmark,code_only,仅构造特征依赖漂移和逐特征真值
+generate_concept_drift_dgp,legacy,ConceptDrift,linear,identity,linear,delta_beta|rho,synthetic_DGP,code_only,改变四维系数向量
+generate_nonlinear_concept_drift_dgp,legacy,ConceptDrift,nonlinear,identity,nonlinear,delta_beta|rho,synthetic_DGP repaired,code_only,跨域共享函数和系数
+generate_covariate_shift_dgp,legacy,CovariateShift,linear,linear,none,gamma|rho,synthetic_DGP,code_only,旧接口改变第一批的协方差且参数同时影响响应幅度
+generate_nonlinear_covariate_shift_dgp,legacy,CovariateShift,linear,nonlinear,none,gamma|rho,synthetic_DGP,code_only,旧接口对第二批做逐批标准化后改变输入
+synthetic_injection_linear,legacy,ConceptDrift,provided,identity,linear,n_prop|seed,synthetic_DGP,code_only,已给数据的线性注入并增加噪声
+synthetic_injection_nonlinear,legacy,ConceptDrift,provided,identity,nonlinear,n_prop|seed|strength,synthetic_DGP,code_only,已给数据的非线性注入并增加噪声
+synthetic_injection_interaction,legacy,ConceptDrift,provided,identity,nonlinear,n_prop|seed|strength,synthetic_DGP,code_only,已给数据的两两乘积注入并增加噪声
+synthetic_injection_nonlinear_interaction,legacy,ConceptDrift,provided,identity,nonlinear,mode=pure|strength,synthetic_DGP repaired,code_only,只改变目标响应
+synthetic_injection_nonlinear_interaction,legacy,Mixed,provided,nonlinear,nonlinear,mode=mixed|strength,synthetic_DGP repaired,code_only,同时改变输入和响应的压力测试
