@@ -1,0 +1,417 @@
+{
+  "snapshot_utc": "2026-12-30T21:49:05Z",
+  "n_unit": "per domain",
+  "reps": 30,
+  "seed_main_hard_pn_trees": "2451 + 7919 * r, r = 0..29",
+  "snr": [
+    1e-05,
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "main": {
+    "p": [
+      500,
+      1000,
+      1500,
+      2000,
+      2500
+    ],
+    "n": [
+      100,
+      300,
+      500,
+      700,
+      900,
+      1100,
+      1300,
+      1500
+    ],
+    "k": [
+      5,
+      10,
+      15,
+      20,
+      25,
+      30
+    ],
+    "dgp": [
+      "linear",
+      "nonlinear",
+      "highly_complex"
+    ],
+    "count": 5040
+  },
+  "hard": {
+    "p": [
+      500,
+      1000,
+      1500,
+      2000,
+      2500
+    ],
+    "n": [
+      100,
+      300,
+      500,
+      700,
+      900,
+      1100,
+      1300,
+      1500
+    ],
+    "k": [
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      "0.4*p"
+    ],
+    "dgp": [
+      "triple",
+      "H3",
+      "gated",
+      "sin3",
+      "cos3",
+      "interaction",
+      "mixed",
+      "quadratic",
+      "sin1",
+      "cos1",
+      "sin2",
+      "cos2"
+    ],
+    "count": 23520
+  },
+  "ratio_and_trees": {
+    "p_n_pairs": [
+      [
+        50,
+        100
+      ],
+      [
+        100,
+        100
+      ],
+      [
+        125,
+        100
+      ],
+      [
+        200,
+        100
+      ],
+      [
+        250,
+        100
+      ],
+      [
+        400,
+        100
+      ],
+      [
+        500,
+        100
+      ],
+      [
+        800,
+        100
+      ],
+      [
+        1000,
+        100
+      ],
+      [
+        1250,
+        100
+      ],
+      [
+        2000,
+        100
+      ],
+      [
+        2500,
+        100
+      ],
+      [
+        5000,
+        100
+      ],
+      [
+        10000,
+        100
+      ],
+      [
+        100,
+        200
+      ],
+      [
+        200,
+        200
+      ],
+      [
+        250,
+        200
+      ],
+      [
+        400,
+        200
+      ],
+      [
+        500,
+        200
+      ],
+      [
+        800,
+        200
+      ],
+      [
+        1000,
+        200
+      ],
+      [
+        1600,
+        200
+      ],
+      [
+        2000,
+        200
+      ],
+      [
+        2500,
+        200
+      ],
+      [
+        4000,
+        200
+      ],
+      [
+        5000,
+        200
+      ],
+      [
+        10000,
+        200
+      ],
+      [
+        200,
+        400
+      ],
+      [
+        400,
+        400
+      ],
+      [
+        500,
+        400
+      ],
+      [
+        800,
+        400
+      ],
+      [
+        1000,
+        400
+      ],
+      [
+        1600,
+        400
+      ],
+      [
+        2000,
+        400
+      ],
+      [
+        3200,
+        400
+      ],
+      [
+        4000,
+        400
+      ],
+      [
+        5000,
+        400
+      ],
+      [
+        8000,
+        400
+      ],
+      [
+        10000,
+        400
+      ],
+      [
+        400,
+        800
+      ],
+      [
+        800,
+        800
+      ],
+      [
+        1000,
+        800
+      ],
+      [
+        1600,
+        800
+      ],
+      [
+        2000,
+        800
+      ],
+      [
+        3200,
+        800
+      ],
+      [
+        4000,
+        800
+      ],
+      [
+        6400,
+        800
+      ],
+      [
+        8000,
+        800
+      ],
+      [
+        10000,
+        800
+      ]
+    ],
+    "reference_snr": [
+      1e-05,
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "dgp": [
+      "linear",
+      "nonlinear",
+      "highly_complex",
+      "triple",
+      "H3",
+      "gated",
+      "sin3",
+      "cos3",
+      "interaction",
+      "mixed",
+      "quadratic",
+      "sin1",
+      "cos1",
+      "sin2",
+      "cos2"
+    ],
+    "schemes": {
+      "k10": "k=10, s",
+      "dense": "k=0.4p, s",
+      "dense_energy": "k=0.4p, 10s/k"
+    },
+    "screen": [
+      "full",
+      "W1_20",
+      "random_20",
+      "W1_50",
+      "random_50"
+    ],
+    "valid_width": "ceil(fraction*p) >= k",
+    "tree_prefixes": [
+      50,
+      150,
+      300,
+      600
+    ],
+    "count": 15435,
+    "paired_seeds_target": 463050
+  },
+  "main_and_hard_lanes": {
+    "marginal": [
+      "Welch",
+      "KS",
+      "BF",
+      "VarGap",
+      "W1"
+    ],
+    "forest": [
+      "RF-OOB",
+      "RF-MDI"
+    ],
+    "other": [
+      "Ridge",
+      "L1logit",
+      "ExtraTrees",
+      "CorrMax"
+    ],
+    "mmd": [
+      "MMD-LOCO"
+    ],
+    "hsic": [
+      "HSIC1",
+      "HSICmed"
+    ],
+    "shadow": [
+      "RF-Shadow",
+      "RF-Boruta",
+      "RF-PIMP"
+    ],
+    "fsl": [
+      "FSL-Net-NP"
+    ],
+    "boruta": [
+      "BorutaPy"
+    ],
+    "datafix": [
+      "DataFix"
+    ],
+    "holdout": [
+      "RF-perm",
+      "XGB-perm",
+      "MLP-perm",
+      "Logit-perm"
+    ],
+    "loco": [
+      "RF-LOCO"
+    ],
+    "fixed": [
+      "PermuCATE",
+      "LOCO-R",
+      "SGShift-spec",
+      "SGShift-mis",
+      "DeltaSHAP",
+      "GRF"
+    ],
+    "index": [
+      "PermuCATE",
+      "LOCO-R",
+      "SGShift-spec",
+      "SGShift-mis",
+      "DeltaSHAP",
+      "GRF"
+    ]
+  },
+  "ratio_full_lanes": [
+    "marginal",
+    "forest",
+    "other",
+    "mmd",
+    "hsic"
+  ],
+  "refit": [
+    "RF-OOB",
+    "RF-MDI",
+    "HSIC1",
+    "HSICmed"
+  ],
+  "tree_method": "RF-OOB"
+}

@@ -1,0 +1,3 @@
+-r wide/baseline/requirements.txt
+joblib==1.5.3
+threadpoolctl==3.6.0
