@@ -1,0 +1,219 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.94in,top=.9in,bottom=.88in,headheight=22pt,headsep=12pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,hyperref}
+\definecolor{navy}{HTML}{142F49}
+\definecolor{sea}{HTML}{006E68}
+\definecolor{grayblue}{HTML}{456075}
+\hypersetup{pdftitle={Which features should we refresh?},pdfauthor={Heqiao Ruan},colorlinks=true,urlcolor=sea}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{sea}\textsc{Recommendation systems}}
+\fancyhead[R]{\small\color{grayblue}Heqiao Ruan \quad January 2027}
+\fancyfoot[L]{\small\color{grayblue}Research note \quad $\cdot$ \quad Feature freshness and conditional drift}
+\fancyfoot[R]{\small\color{sea}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\subt}[1]{\par\vspace{4pt}{\large\bfseries\color{sea}#1\par}}
+\linespread{1.065}\begin{document}\color{navy}
+\definecolor{pale}{HTML}{B3CDCE}
+\definecolor{fade}{HTML}{EFF6F6}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{pale}\leaders\hrule height .5pt\hfill}}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.16}
+\newcommand{\pgt}[2]{\clearpage\phantomsection\pdfbookmark[1]{#2}{p#1}{\LARGE\bfseries\textcolor{sea}{#1}\quad #2\par}\vspace{2pt}}
+\newcommand{\lead}[1]{\textbf{\textcolor{navy}{#1}}\enspace}
+\newcommand{\capn}[2]{\par{\small\color{grayblue}\textbf{#1}\enspace #2\par}}
+\newcommand{\casebox}[1]{\par\medskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{fade}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{navy}#1}}\par\endgroup}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\sharebar}[1]{\begingroup\setlength{\fboxsep}{0pt}\makebox[.47\linewidth][l]{\rlap{\color{sea}\rule{.47\linewidth}{10pt}}\color{pale}\rule{#1\linewidth}{10pt}}\endgroup}
+\pdfbookmark[1]{Which features should we refresh?}{intro}
+{\fontsize{25}{29}\selectfont\bfseries Which features should we refresh?\par}
+{\Large\color{sea}Two recommendation replays and a 20-feature shift diagnostic\par}
+{\small Heqiao Ruan \quad $\cdot$ \quad Working paper \quad $\cdot$ \quad January 2027\par}
+
+\lead{Abstract.} A recommendation team can spend more on frequent feature updates or investigate why a score behaves differently. We study both decisions. Hourly aggregates accounted for 72.01\% of the predictive improvement in a news replay and 0.73\% in a short-video replay. These shares came from changing input snapshots with model weights frozen. A separate pseudo-outcome risk diagnostic suggests which relationships to inspect. In a controlled 20-feature example, we localize a three-way change even though all 190 pairwise distributions remain fixed.
+
+\subt{How much does hourly information add?}
+Let $L_0$ be held-out log loss using the training positive rate. Let $L_d$ use all three towers with daily aggregates, static fields and information known at request time. Let $L_h$ use the same model and candidates with hourly aggregates. We divide the gain $G=L_0-L_h$ into two shares,
+\[
+ S_d=\frac{L_0-L_d}{G},\qquad S_h=\frac{L_d-L_h}{G},\qquad S_d+S_h=1.
+\]
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Replay & Daily base & \makebox[.47\linewidth][c]{\textcolor{grayblue}{Daily base}\quad / \quad\textcolor{sea}{Hourly increment}} & Hourly\\
+\midrule
+MIND &27.99\%&\sharebar{.131534}&72.01\%\\[3pt]
+KuaiRand &99.27\%&\sharebar{.466569}&0.73\%\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Figure 1.}{Shares of the reduction in per-candidate log loss from the constant predictor to the fully hourly model. The daily base includes the current request context. The bars measure predictive gain. They do not count fields, bytes, or streaming events.}
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Replay & Rows & $L_0$ & $L_d$ & $L_h$ & $L_d-L_h$\\
+\midrule
+MIND-small &115,812&.164299&.161979&.156009&.005970\\
+KuaiRand-Pure &133,353&.622674&.530503&.529826&.000678\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 1.}{Click prediction in MIND and long-view prediction in KuaiRand. We calculate shares before rounding. Different labels and candidate sets limit comparisons of the absolute losses.}
+
+\casebox{\lead{The operational question.} For news, most of the measured freshness gain came from the item tower. For video, a useful item tower delivered little additional gain from hourly refresh. The importance of a tower and the value of making it fresher are different quantities.}
+
+\pgt{1}{What PO-risk can tell a modeler}
+A user tower and an item tower summarize cumulative and recent exposure counts, smoothed positive rates and missing histories. The item tower also uses content attributes. A context tower receives request time, entry point and historical aggregates. Each tower produces an eight-dimensional embedding. A small network scores their concatenation.
+
+\lead{Evaluation.} We train for five epochs with tower masking and mixed daily and hourly snapshots. We then freeze weights and replay the same rows under each schedule, averaging over seeds 17, 37 and 71. Historical features respect a one-hour guard at the snapshot boundary. An hourly refresh changes aggregate inputs without retraining the model.
+
+\subt{An outcome-sensitive diagnostic}
+Let $T$ mark development or test batch, $Z$ denote the concatenated embeddings, and $Y$ the observed click or long-view label. Write $e(Z)=\Prob(T=1\mid Z)$ and $m_t(Z)=\E(Y\mid Z,T=t)$. Following the doubly robust learner in [3], define
+\[
+ D=\hat m_1-\hat m_0+
+ \frac{T(Y-\hat m_1)}{\hat e}-
+ \frac{(1-T)(Y-\hat m_0)}{1-\hat e},\qquad
+ \widehat R_{\rm PO}(f)=\frac1n\sum_i\{D_i-f(Z_i)\}^2 .
+\]
+The fitted contrast $f$ estimates how the conditional outcome differs across batches. Perturb one embedding coordinate by permuting its residual after regressing it on the others. Hold $D$ fixed. A rise in held-out risk indicates that $f$ relied on the coordinate when predicting this difference. The residual perturbation is approximate. A negative change means the perturbed prediction scored better on this split. The signed sums describe model reliance on the perturbed coordinates.
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Signed PO-risk change $\times 10^3$}&\multicolumn{3}{c}{Hourly gain share, pp}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Replay & User & Item & Context & User & Item & Context\\
+\midrule
+MIND & $-.199$ & $-.377$ & $+.047$ &1.26&70.67&0.08\\
+KuaiRand & $-4.154$ & $+.977$ & $-4.862$ &0.58&0.12&0.03\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 2.}{Left, five perturbations per coordinate, summed within tower, using seed 17 and 1,200 rows per batch split equally into fit and evaluation. Right, percentage points of $G$ from all eight daily/hourly schedules, averaging each tower's marginal gain across six orders. Rounding affects totals.}
+
+\lead{A useful disagreement.} The news item tower had a negative signed diagnostic and the largest measured benefit from faster updates. The two contrasts answer different questions. A team could use PO-risk to nominate checks, but selecting a refresh schedule solely by that score would be hard to defend here. We evaluated every schedule independently of the diagnostic.
+
+\casebox{\lead{A testable use of PO-risk.} Before the next release, nominate a small set of features with unstable conditional behavior. Compare a refresh policy based on that list with one based on feature age alone. Freeze the write budget and test on a later window.}
+
+\pgt{2}{What is one extra refresh worth?}
+We now keep the user and context aggregates hourly. Each comparison changes only the item schedule, with daily item updates as the common baseline. This marginal comparison can differ from the average over refresh orders on page 2. Added hits count observed positives entering the shortlist. Displaced hits count positives pushed out.
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Replay & Period & Added & Displaced & Net & Extra writes & Net per 1,000\\
+\midrule
+News &6 h&430.3&332.7&97.7&6,180&158.04\\
+News &1 h&574.3&373.0&201.3&30,587&65.82\\
+Video &6 h&260.0&234.0&26.0&25,948&1.00\\
+Video &1 h&313.7&300.0&13.7&65,761&0.21\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 3.}{Net logged positives entering a fixed shortlist, averaged over seeds. News selects up to five items per request. Video selects the top 10\% of exposed rows per hour. Only the last column scales the news sample by ten to match full-log writes. Values are rounded independently.}
+
+\subt{A budget decision for news}
+Across 2,903 sampled requests, nDCG@5 moved from .2309 with daily item updates to .2570 every six hours and .2714 hourly. The six-hour option captured roughly 49\% of the hourly net hit gain for 20\% of its extra writes. Its return per thousand extra writes was about 2.4 times as high. The hourly option produced more total hits.
+
+Going from six-hour to hourly updates required another 24,407 item writes. The sample gained about 103.7 additional logged hits. After inverse sampling adjustment, this implies about 42.47 net hits per thousand marginal writes. If a recovered hit is worth $v$ and a thousand writes cost $c$, this step breaks even at $c\approx42.47v$ before other costs. A write counts a distinct item with new feedback at a refresh boundary. This proxy omits serving, storage, expiry-only recomputation and fixed costs.
+
+\subt{Where the case weakens}
+Hourly item updates reduced news log loss by .005838 (95\% interval .005276 to .006400). In video the reduction was .000112 ($-.000004$ to $.000228$). The paired intervals cluster by user and omit shared time and item shocks. The video result supports keeping daily refresh as the reference for another evaluation.
+
+\casebox{\lead{An exploratory allocation.} Updating news items with no daily history hourly and others every six hours captured 89.6\% of the hourly net gain with 50.6\% of the extra writes. After matching random schedules on both hourly and six-hour write counts, 73 of 200 random draws tied or beat it. The apparent cold-start advantage still needs a fresh test window.}
+
+\pgt{3}{What changed inside a ranking pipeline?}
+Suppose a release moves the joint feature distribution. Which query--item combinations should the team replay? We now use a controlled example where the answer is known. These synthetic features are separate from the two recommendation logs.
+
+\subt{Twenty variables, one changing relationship}
+Let $A=X_3$ denote a binary query category, $B=X_{11}$ an item category encoded the same way, and $U=X_{17}$ a flag for whether an embedding score passes a threshold. These names illustrate how the columns could be interpreted. Draw $A$, $B$ and the remaining 17 features as independent fair signs. For batch $s\in\{-1,+1\}$ let
+\[
+ \Prob_s(U=+1\mid A=a,B=b)=\frac{1+s\delta ab}{2},
+ \qquad p_s(a,b,u)=\frac{1+s\delta abu}{8}.
+\]
+Summing over any sign removes the product term. The marginal distribution of every feature and the joint distributions of all 190 pairs stay fixed. Yet when $A$ and $B$ agree the pass probability rises by $\delta$. When they disagree it falls by the same amount. A global threshold adjustment would move the two groups in the same direction.
+
+\begin{center}
+\includegraphics[width=\linewidth,trim=11bp 271bp 11bp 72bp,clip]{results/three_way_20.pdf}
+\end{center}
+\capn{Figure 2.}{A shows held-out pass rates pooled across 200 simulated runs at 40 percentage points (pp). B shows exact recovery over 500 runs per setting with pointwise 95\% Wilson intervals.}
+
+\subt{Finding the group without its name}
+In each run, discovery and confirmation each contain 2,400 independent rows per batch. On discovery we rank all 1,140 triples by the absolute standardized change in their log-linear three-factor coefficient,
+\[
+ b_s=\tfrac18\sum_{x,y,z=\pm1} xyz\log p_s(x,y,z),\qquad
+ \widehat{\operatorname{Var}}(\hat b_+-\hat b_-)=
+ \tfrac1{64}\sum_{s,x,y,z=\pm1}\frac{1}{n_{sxyz}} .
+\]
+The variance uses the multinomial delta method. An empty cell disqualifies the triple on that split. Only the discovery winner faces a two-sided 5\% normal test on confirmation. At 8 pp, 482 of 500 runs selected and confirmed the planted triple. At 3 pp, only 24 of 46 alerts named it correctly. With no shift the main log-linear procedure alerted in 24 of 500 runs (95\% Wilson interval 3.2--7.0\%).
+
+\pgt{4}{When does the third feature matter?}
+To reuse the learner from page 2, set $Y$ to the current feature's pass indicator and $Z$ to its two strongest joint partners among features already available. At each step choose the pair on discovery using the preceding screen. Use all available inputs until two enter. This restricts the model to a sparse subset of the prefix. Stronger dependencies involving additional features can escape it.
+
+With three-fold training pseudo-outcomes, fit the four cell means $f$ and project them onto an additive model $g$ using discovery frequencies. Evaluate the mean of $(D-g)^2-(D-f)^2$ on held-out rows. For the pure signal with both partners present, the population gain is $\delta^2$.
+
+\begin{center}
+\includegraphics[width=\linewidth,trim=12bp 28bp 12bp 307bp,clip]{results/three_way_20.pdf}
+\end{center}
+\capn{Figure 3.}{Descriptive paths over 200 matched runs at 40 pp. C rotates the response. The peak moves from $X_{17}$ to $X_3$ in reverse order. D fixes $X_{17}$. Both partners are present after 11 or 17 additions. The final gain reaches .1588 in both orders, close to the ideal .16.}
+
+\subt{A simple adjustment can be enough}
+A separate distractor has joint mass $(1+\rho_s xy)(1+m_s z)/8$. Moving $(\rho,m)$ from $(.2,-.3)$ to $(.6,.3)$ changes the mean product from $-.06$ to $+.18$ even though the third sign remains independent of the pair. With this distractor alongside the true 8 pp signal, raw products recovered the correct triple only 12 times in 500 runs. The log-linear screen succeeded 480 times. Centering each sign by its own batch mean also removes the independent marginal contribution in this design.
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Fresh check, 500 runs per row & Raw product & Centered & Log-linear\\
+\midrule
+No shift, alerts & 24&24&24\\
+8 pp with distractor, exact recovery &17&494&494\\
+8 pp with copy, original triple &378&377&376\\
+8 pp with copy, either partner &491&494&494\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 4.}{After inspecting the main results, we locked a comparison with the third central moment on fresh seeds. Both adjusted methods succeeded on exactly the same 494 mixed cases. The copy flips $X_3$ with probability .02. A relationship can be easier to name than its unique source.}
+
+\pgt{5}{Which action does the evidence support?}
+\lead{A boundary for causal interpretation.} We leave causal discovery outside this study. Defending a graph for ranking data would require domain knowledge of exposure, timing, selection and feedback. The observed dependence patterns alone give us no basis to orient those edges.
+
+A causal forest [5] could serve as a parsimonious empirical tool for asking where a prespecified contrast varies. For example, in a randomized refresh experiment, does the effect of an hourly update vary with item age? With batch labels alone, we would report conditional differences. The forest is a proposed extension here.
+
+\subt{A proposed replay for a ranking release}
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{}p{.24\linewidth}@{\extracolsep{\fill}}p{.71\linewidth}@{}}
+\toprule
+Decision & Comparison to run\\
+\midrule
+Which records? & Freeze category codes, eligibility and threshold. Sample the four query--item contexts, preserving both signs of the change. Inspect join keys, support and missing scores.\\[3pt]
+Which input? & Score the same records with old and new feature snapshots under a fixed scorer. Compare continuous scores and threshold crossings in each cell.\\[3pt]
+Which scorer? & Hold each snapshot fixed and swap scorer versions. When only one snapshot--scorer combination fails, check feature compatibility and versioning.\\[3pt]
+Which cadence? & On a new time window, compare daily, six-hour and hourly schedules with a fixed write budget. Include schedules selected without PO-risk. Count recovered and displaced positives.\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 5.}{Proposed operational checks. No production deployment or randomized release was performed. Estimating the effect of a refresh on new user behavior requires additional identification assumptions or a controlled experiment.}
+
+\subt{Evidence and reproducibility}
+\lead{News [1].} The MIND-small training archive supplied a custom November 2019 split. November 9 provided history, 10--12 training, 13 development and 14 evaluation. We sampled 10\% of impression requests with all their candidates and used earlier rows for histories.
+
+\lead{Video [2].} The standard KuaiRand-Pure logs supplied warm-up on April 8--10, 2022, training on April 11--24 (25\% sample), development on April 25--30 and evaluation on May 1--8. The replay excludes the randomized intervention table. Both datasets describe previously exposed items.
+
+\lead{Simulation.} The \href{https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/tree/research/three-way-shift-20/examples/three_way_shift_20}{20-feature code and results} include the main and follow-up plans and run records. Recommendation results summarize prior replays. The simulator covers only the controlled experiment.
+
+{\small\color{grayblue}
+[1] Wu et al. (2020). \href{https://aclanthology.org/2020.acl-main.331/}{MIND: A Large-scale Dataset for News Recommendation}. \href{https://msnews.github.io/}{Dataset}.\\
+{}[2] Gao et al. (2022). \href{https://kuairand.com/}{KuaiRand}. \href{https://zenodo.org/records/10439422}{Public dataset archive}.\\
+{}[3] Kennedy. \href{https://arxiv.org/abs/2004.14497}{Towards Optimal Doubly Robust Estimation of Heterogeneous Causal Effects}.\\
+{}[4] Sejdinovic, Gretton and Bergsma (2013). \href{https://arxiv.org/abs/1306.2281}{A Kernel Test for Three-Variable Interactions}. \\
+{}[5] Wager and Athey. \href{https://arxiv.org/abs/1510.04342}{Estimation and Inference of Heterogeneous Treatment Effects using Random Forests}.\par}
+\end{document}

@@ -8,6 +8,12 @@
 
 The note maps the 20 simulated features to a query, catalog and embedding-score example. Page 4 shows the PO-risk paths, page 5 checks a centered baseline, and page 6 proposes a replay protocol. Build the paper with two runs of `pdflatex Three_Way_Shift.tex` from this directory.
 
+## Companion note on feature updates
+
+[Which features should we refresh?](Refresh_and_Shift.pdf) · [LaTeX source](Refresh_and_Shift.tex)
+
+Pages 1–3 separate an outcome-sensitive PO-risk diagnostic from the measured value of hourly feature refreshes in MIND and KuaiRand-Pure. Pages 4–5 connect the 20-feature simulation to query–item diagnostics. Page 6 describes the limits of causal interpretation and a possible role for a causal forest under a prespecified design. The replay shares reflect reductions in held-out log loss. The repository code here reproduces the simulation only. Compile the companion twice with pdfLaTeX from this directory.
+
 ## What changed?
 
 Write A = X3, B = X11, U = X17. All features take values −1 or +1. The other 17 features and A and B are independent fair signs. In batch s (−1 reference, +1 new), draw
