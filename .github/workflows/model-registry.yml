@@ -7,6 +7,7 @@ on:
       - '.github/workflows/model-registry.yml'
       - 'python/model_registry_class.py'
       - 'python/timeseries_config.py'
+      - 'python/aligned_attention.py'
       - 'python/tests/registry/**'
 permissions:
   contents: read
@@ -26,6 +27,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /python/timeseries_config.py
+            /python/aligned_attention.py
             /python/model_registry_class.py
             /python/tests/registry/
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
