@@ -1,0 +1,8 @@
+RF strict OOB, compared 27 features. Max difference 4.163336342344337e-17
+36 checks, max absolute deviation = 7.36e-16
+p=1000 (5 deletions), max absolute deviation = 3.06e-16
+p=10000 (5 deletions), max absolute deviation = 3.34e-16
+50 location 0.581158853998204 2.689563269692021e-05
+50 sparse 0.21218381799917552 0.0016013799979019243
+100 location 1.7219330890002311 1.3709198492308785e-05
+100 sparse 1.285250803000963 0.001538523489405013

@@ -1,0 +1,57 @@
+{
+ "utc_epoch": 1798668946.3972118,
+ "rep0": 257,
+ "new_complete": 1598,
+ "new_target": 7453,
+ "complete_with_zero": 1855,
+ "total_with_zero": 7710,
+ "partial": 2,
+ "untouched": 5853,
+ "modes": 14392,
+ "method_rows": 59174,
+ "complete_by_rep": {
+  "1": 257,
+  "2": 253,
+  "3": 235,
+  "4": 235,
+  "5": 235,
+  "6": 235,
+  "7": 148
+ },
+ "complete_by_source": {
+  "pools": 688,
+  "modal": 56,
+  "additional_text": 192,
+  "extension": 406,
+  "extension2": 68,
+  "extension3": 82,
+  "additional": 22,
+  "sklearn": 36,
+  "synthetic": 14,
+  "extra": 28,
+  "wide": 6
+ },
+ "complete_by_width": {
+  "p<=60": 1558,
+  "p<=1000": 32,
+  "p>1000": 8
+ },
+ "state": "running",
+ "pid": 69,
+ "elapsed_s": 15.32,
+ "workers": 1,
+ "errors_this_launch": 0,
+ "mem_available_mib": 1259,
+ "disk_available_mib": 16007,
+ "peak_worker_mib": 183,
+ "active": [
+  {
+   "id": 1691,
+   "source": "pools",
+   "panel": "ACS_CO_AZ",
+   "density": "sparse",
+   "p": 10,
+   "rep": 7
+  }
+ ]
+}
