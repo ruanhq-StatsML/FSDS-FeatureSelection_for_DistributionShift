@@ -100,3 +100,35 @@ fit, p = train("orangetree", X_train, y_train, X_test, source_dir="/path/to/Oran
 ```
 
 From the repository root, run `PYTHONPATH=python python -m pytest -q python/tests/registry`. Set `TVTS_SOURCE_DIR` and `ORANGETREE_SOURCE_DIR` to run both external integration tests. See [the CPU workflow](../.github/workflows/model-registry.yml) for the exact dependencies.
+
+## Aligned cross-sectional attention
+
+[aligned_attention.py](aligned_attention.py) supports a panel of sequences with missing stocks. Start with X of shape [row, bar, factor]. Each row must have one (stock_id, time_id) key. Build bars from identical clock boundaries across stocks, with one consistent feature order. A position in an event list is not a clock time. The fixed stock universe can contain nonconsecutive identifiers.
+
+```python
+from timeseries_config import ModelRegistry
+from aligned_attention import register, pack_panel
+
+registry = register(ModelRegistry(base={}))
+# make_split receives aligned histories, keys, and the bar availability mask.
+# Each row's target is the scalar forecast after the last bar.
+def make_split(x, keys, active):
+    return pack_panel(x, keys, stocks=universe, active=active)
+
+tr = make_split(x_fit, keys_fit, active_fit)
+va = make_split(x_val, keys_val, active_val)
+te = make_split(x_test, keys_test, active_test)
+fit, prediction = registry.train(
+    "ts_forecast", "aligned_attention", tr, y_fit, te,
+    val=(va, y_val), cross_stock=True, batch_size=18, epochs=5,
+    width=32, heads=4, n_layers=1, loss="rmspe",
+)
+result = keys_test.copy()
+result["prediction"] = prediction
+```
+
+The optional module also exposes `train(tr, y_fit, te, val=(va, y_val))` without a registry. Use whole, disjoint time IDs for the three splits. For signed targets use `loss="mse"`. Batch size counts time IDs. A NaN label excludes a row from supervision while keeping its visible features as potential context.
+
+A panel has axes [time ID, bar, stock, feature]. Only the first two axes are flattened for the stock attention pass. Each active stock can see itself and the other active stocks at that bar. An inactive bar has no cross-sectional update and keeps its own imputed history. Each stock then gets a temporal encoder, a variable encoder and one common readout. The encoders use the full completed history for a single forecast at window close. Predictions return in the original key order. No explicit stock embeddings are used.
+
+With `cross_stock=False` each query can see only itself through the same projection modules. With `cross_stock=None` the model bypasses the entire attention adapter. Use the [paired benchmark](../optiver/part6/ci/aligned_benchmark.py) for an example with incomplete panels and held-out time groups.
