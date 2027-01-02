@@ -1,0 +1,50 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[data] swebench_loc: train_A=2000, eval_A=150, probe_B=200, eval_B=400
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 10995.73it/s]
+[feat] tfidf features (2000, 21) in 1s
+[eval] step   0 acc_B=0.310 p_B=0.300 acc_A=0.433 p_A=0.367 wall=136s
+[fsds] step 0 score_seconds=132.964 mean_y_A=0.328 mean_y_B=0.310 po_risk=0.245 var_phi=0.223 po_r2=-0.097 rho=0.000 dr_gap_B_minus_A=0.010 mean_tau_A=0.006 fsds_seconds=12.735 ess_frac=0.804
+[fsds] selected=['svd11', 'code_frac', 'svd12', 'svd8', 'svd13', 'svd10', 'digit_frac', 'svd3']
+[train] step 5 reward=0.359 zero_adv=0.25 wall=306s
+[train] step 10 reward=0.344 zero_adv=0.12 wall=321s
+[eval] step  10 acc_B=0.455 p_B=0.401 acc_A=0.553 p_A=0.436 wall=393s
+[train] step 15 reward=0.500 zero_adv=0.50 wall=411s
+[train] step 20 reward=0.344 zero_adv=0.25 wall=425s
+[eval] step  20 acc_B=0.650 p_B=0.559 acc_A=0.660 p_A=0.537 wall=491s
+[train] step 25 reward=0.641 zero_adv=0.25 wall=507s
+[train] step 30 reward=0.656 zero_adv=0.25 wall=525s
+[eval] step  30 acc_B=0.700 p_B=0.640 acc_A=0.707 p_A=0.630 wall=599s
+[fsds] step 30 score_seconds=65.542 mean_y_A=0.561 mean_y_B=0.615 po_risk=0.266 var_phi=0.257 po_r2=-0.034 rho=0.000 dr_gap_B_minus_A=-0.040 mean_tau_A=-0.042 fsds_seconds=13.025 ess_frac=0.788
+[fsds] selected=['svd15', 'log_mean_option_chars', 'svd5', 'svd6', 'svd8', 'svd9', 'svd2', 'svd14']
+[train] step 35 reward=0.641 zero_adv=0.50 wall=693s
+[train] step 40 reward=0.844 zero_adv=0.50 wall=707s
+[eval] step  40 acc_B=0.698 p_B=0.676 acc_A=0.747 p_A=0.729 wall=775s
+[train] step 45 reward=0.500 zero_adv=1.00 wall=791s
+[train] step 50 reward=0.625 zero_adv=0.75 wall=807s
+[eval] step  50 acc_B=0.750 p_B=0.743 acc_A=0.767 p_A=0.763 wall=884s
+[train] step 55 reward=0.750 zero_adv=1.00 wall=904s
+[train] step 60 reward=0.734 zero_adv=0.88 wall=919s
+[eval] step  60 acc_B=0.780 p_B=0.780 acc_A=0.793 p_A=0.784 wall=998s
+[fsds] step 60 score_seconds=71.113 mean_y_A=0.725 mean_y_B=0.715 po_risk=0.504 var_phi=0.494 po_r2=-0.021 rho=0.000 dr_gap_B_minus_A=-0.045 mean_tau_A=-0.082 fsds_seconds=13.039 ess_frac=0.802
+[fsds] selected=['svd1', 'code_frac', 'svd14', 'svd6', 'svd8', 'svd15', 'svd9', 'svd12']
+[train] step 65 reward=0.797 zero_adv=0.88 wall=1100s
+[train] step 70 reward=0.688 zero_adv=0.75 wall=1114s
+[eval] step  70 acc_B=0.797 p_B=0.789 acc_A=0.740 p_A=0.746 wall=1192s
+[train] step 75 reward=0.625 zero_adv=0.75 wall=1209s
+[train] step 80 reward=0.500 zero_adv=1.00 wall=1223s
+[eval] step  80 acc_B=0.792 p_B=0.789 acc_A=0.773 p_A=0.762 wall=1306s
+[train] step 85 reward=0.328 zero_adv=0.62 wall=1324s
+[train] step 90 reward=0.375 zero_adv=1.00 wall=1340s
+[eval] step  90 acc_B=0.807 p_B=0.796 acc_A=0.773 p_A=0.765 wall=1422s
+[fsds] step 90 score_seconds=78.247 mean_y_A=0.696 mean_y_B=0.742 po_risk=0.447 var_phi=0.436 po_r2=-0.024 rho=0.000 dr_gap_B_minus_A=0.023 mean_tau_A=-0.025 fsds_seconds=12.623 ess_frac=0.716
+[fsds] selected=['svd3', 'log_chars', 'svd12', 'svd7', 'svd5', 'svd13', 'svd6', 'log_mean_option_chars']
+[train] step 95 reward=0.719 zero_adv=0.88 wall=1528s
+[train] step 100 reward=0.625 zero_adv=1.00 wall=1545s
+[eval] step 100 acc_B=0.812 p_B=0.803 acc_A=0.787 p_A=0.777 wall=1729s
+[train] step 105 reward=0.875 zero_adv=1.00 wall=1874s
+[train] step 110 reward=0.875 zero_adv=1.00 wall=1954s
+[eval] step 110 acc_B=0.777 p_B=0.771 acc_A=0.760 p_A=0.754 wall=2280s
+[train] step 115 reward=0.922 zero_adv=0.88 wall=2396s
+[train] step 120 reward=0.484 zero_adv=0.88 wall=2473s
+[eval] step 120 acc_B=0.805 p_B=0.806 acc_A=0.800 p_A=0.790 wall=2530s
+[done] wrote ../results/rlvr/swebench_loc/porisk_seed0.json

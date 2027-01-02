@@ -1,0 +1,8 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 10778.16it/s]
+[eval] stage=base step=0 train_wall=0.000 p:ARC-Challenge=0.427 acc:ARC-Challenge=0.453 p:MMLU-humanities=0.356 acc:MMLU-humanities=0.393 p:SWE-bench-test-loc=0.297 acc:SWE-bench-test-loc=0.313 p:CommonsenseQA=0.475 acc:CommonsenseQA=0.540
+[eval] stage=csqa2arc step=30 train_wall=18.708 p:ARC-Challenge=0.446 acc:ARC-Challenge=0.473 p:MMLU-humanities=0.397 acc:MMLU-humanities=0.393 p:SWE-bench-test-loc=0.318 acc:SWE-bench-test-loc=0.273 p:CommonsenseQA=0.525 acc:CommonsenseQA=0.547
+[eval] stage=arc_e2c step=60 train_wall=43.377 p:ARC-Challenge=0.514 acc:ARC-Challenge=0.513 p:MMLU-humanities=0.409 acc:MMLU-humanities=0.400 p:SWE-bench-test-loc=0.338 acc:SWE-bench-test-loc=0.320 p:CommonsenseQA=0.499 acc:CommonsenseQA=0.487
+[eval] stage=mmlu_stem2hum step=90 train_wall=75.494 p:ARC-Challenge=0.500 acc:ARC-Challenge=0.493 p:MMLU-humanities=0.422 acc:MMLU-humanities=0.420 p:SWE-bench-test-loc=0.519 acc:SWE-bench-test-loc=0.540 p:CommonsenseQA=0.522 acc:CommonsenseQA=0.513
+[eval] stage=swebench_loc step=120 train_wall=141.411 p:ARC-Challenge=0.500 acc:ARC-Challenge=0.507 p:MMLU-humanities=0.418 acc:MMLU-humanities=0.420 p:SWE-bench-test-loc=0.732 acc:SWE-bench-test-loc=0.753 p:CommonsenseQA=0.533 acc:CommonsenseQA=0.533
+[done] wrote /agent/repos/FSDS-FeatureSelection_for_DistributionShift/rlvr_porisk/../results/rlvr_chain/uniform_seed0.json

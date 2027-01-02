@@ -1,0 +1,276 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,array,xcolor,caption}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\input{numbers.tex}
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,
+  backgroundcolor=\color{black!3},keywordstyle=\color{blue!60!black},
+  commentstyle=\color{green!40!black},columns=fullflexible,keepspaces=true}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\tauhat}{\hat\tau}
+\newcommand{\pihat}{\hat\pi}
+\newcommand{\code}[1]{\texttt{#1}}
+\DeclareMathOperator{\Var}{Var}
+
+\title{Explaining an OOD Score with SHAP and Pseudo-Outcome Regression\\[2pt]
+\large A portable implementation note}
+\author{FSDS feature-selection-for-distribution-shift toolkit}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{What this is}
+
+Two batches of tabular data are given: a \emph{reference} batch (the data the model was built on) and a \emph{new} batch (what the model sees now).
+Each row has features $X$ and an outcome $Y$ (for example a fraud label).
+The tool answers one question:
+
+\begin{quote}
+\emph{For which features, and for which kinds of rows, does the relation between $X$ and $Y$ differ between the two batches?}
+\end{quote}
+
+The recipe has three steps. Fit nuisance models, build a doubly-robust \emph{pseudo-outcome} $\phi$, regress $\phi$ on $X$ with a random forest, and explain that forest with \code{shap.TreeExplainer}.
+The single function \code{ood\_shap\_wrapper} does all of it and returns a plain Python \code{dict}.
+It plugs into an existing model registry (Section~\ref{sec:usage}).
+
+\paragraph{How to read the result: three rules.}
+\begin{enumerate}
+  \item Read \code{mean\_shift} first. It is the average outcome shift between batches, with a standard error.
+  \item Read \code{status} second. \code{ok} means a held-out check found shift that varies across rows, so the SHAP ranking carries information. \code{noise} means the ranking is not to be trusted.
+  \item Only if \code{status} is \code{ok}, read \code{shap\_vimp} and \code{shap\_direction}.
+\end{enumerate}
+
+\section{Method}
+
+\subsection{Setting and pseudo-outcome}
+Stack the two batches. Let $W=0$ mark the reference batch and $W=1$ the new batch. Define
+\[
+\mu_w(x)=\E[Y\mid X=x,W=w],\qquad \pi(x)=P(W=1\mid X=x),\qquad
+\tau(x)=\mu_1(x)-\mu_0(x).
+\]
+The function $\tau(x)$ is the \emph{OOD score}: how much the expected outcome of a row with features $x$ moves between batches. The doubly-robust pseudo-outcome is
+\[
+\phi \;=\; \hat\mu_1(X)-\hat\mu_0(X)
+\;+\;\frac{W-\hat\pi(X)}{\hat\pi(X)\,(1-\hat\pi(X))}\bigl(Y-\hat\mu_W(X)\bigr).
+\]
+If either the pair $(\hat\mu_0,\hat\mu_1)$ or $\hat\pi$ is correct, then $\E[\phi\mid X]=\tau(X)$. Identification needs overlap, so $\hat\pi$ is clipped to $[\varepsilon,1-\varepsilon]$ with $\varepsilon=0.01$.
+In the implementation $\phi$ is cross-fitted (2 folds) on the training half, so no row is scored by a nuisance model that saw it.
+
+\subsection{Pseudo-outcome regression}
+Fit a random forest $\tauhat(x)$ of $\phi$ on $X$. For any function $h$,
+\[
+\E\bigl[(\phi-h(X))^2\bigr]
+=\E\bigl[(\phi-\tau(X))^2\bigr]+\E\bigl[(\tau(X)-h(X))^2\bigr],
+\]
+so the held-out squared error against $\phi$ is a valid (shifted by a constant) risk for estimating $\tau$.
+Define the \emph{PO $R^2$} on the held-out half as $1-\E[(\phi-\tauhat)^2]/\Var(\phi)$.
+Its ceiling is $\Var(\tau)/\Var(\phi)$, which is small whenever $\phi$ is noisy, so values of a few percent are normal (Figure~\ref{fig:gate}).
+The \code{status} flag is \code{ok} if the held-out PO $R^2>0$ and \code{noise} otherwise.
+
+\subsection{SHAP on the fitted forest}
+\code{shap.TreeExplainer} decomposes $\tauhat$ exactly:
+\[
+\tauhat(x)=\varphi_0+\sum_{j=1}^{p}\varphi_j(x),\qquad
+\varphi_0=\text{mean of }\tauhat\text{ on the background}.
+\]
+The wrapper reports the global importance $\frac1n\sum_i|\varphi_j(x_i)|$ (\code{shap\_vimp}), its normalised share, and a direction (correlation of $\varphi_j$ with the feature value).
+The additivity error is stored too (at most \nummaxadd{} in our runs).
+
+Two properties matter in practice:
+\begin{itemize}
+  \item SHAP explains the \emph{fitted} forest, not the truth. That is why the \code{status} gate exists.
+  \item The base value $\varphi_0$ is the \emph{average} shift. A uniform shift therefore produces $\varphi\approx 0$, a \code{noise} status, and a non-zero \code{mean\_shift}. This is correct behaviour, and it is the reason \code{mean\_shift} is read first.
+\end{itemize}
+
+\subsection{Second score: who changed}
+The same explainer is applied to $\pihat$ (the batch classifier). It answers a different question. $\tauhat$ reads \emph{concept shift} (same kind of rows, different outcome). $\pihat$ reads \emph{covariate shift} (a different mix of rows). Both are returned.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=7mm and 8mm,
+  box/.style={draw,rounded corners,align=center,minimum height=9mm,fill=blue!6,font=\small},
+  outb/.style={draw,rounded corners,align=center,minimum height=9mm,fill=orange!12,font=\small},
+  arr/.style={-{Latex[length=2mm]},thick}]
+  \node[box] (data) {two batches\\$[X,Y]$, $W\in\{0,1\}$};
+  \node[box,right=of data] (nuis) {nuisances\\$\hat\mu_0,\hat\mu_1,\hat\pi$\\(registry models)};
+  \node[box,right=of nuis] (phi) {pseudo-outcome\\$\phi$ (cross-fit)};
+  \node[box,right=of phi] (tau) {RF regression\\$\hat\tau(x)$};
+  \node[outb,below=of tau] (shap) {\code{shap.TreeExplainer}};
+  \node[outb,left=of shap] (gate) {held-out PO $R^2$\\\code{status}};
+  \node[outb,left=of gate] (dict) {output \code{dict}};
+  \draw[arr] (data)--(nuis);
+  \draw[arr] (nuis)--(phi);
+  \draw[arr] (phi)--(tau);
+  \draw[arr] (tau)--(shap);
+  \draw[arr] (shap)--(gate);
+  \draw[arr] (gate)--(dict);
+\end{tikzpicture}
+\caption{Pipeline. Data are split into a training half and a held-out half. Nuisances and $\tauhat$ are fitted on the training half. SHAP, the gate and \code{mean\_shift} use the held-out half.}
+\end{figure}
+
+\section{Interface}\label{sec:usage}
+
+\begin{lstlisting}[language=Python]
+from OOD_shap_wrapper import ood_shap_wrapper, compact
+
+# df1, df2: 2-D arrays, last column = outcome Y
+res = ood_shap_wrapper(df1, df2,
+                       model_registry=registry,   # optional; default = random forests
+                       model_m="rf_regressor",    # mu_0, mu_1
+                       model_e="rf_classifier",   # pi
+                       model_tau="rf_regressor",  # tau model; MUST be a tree model
+                       feature_names=names)
+
+res["status"], res["mean_shift"], res["mean_shift_se"]
+res["shap_vimp"], res["rank"]
+summary = compact(res, top=5)     # small JSON-able dict for logging
+\end{lstlisting}
+
+\paragraph{Registry contract.} Each registry entry exposes \code{fit(X, Y, seed=...)} and \code{predict(fit, X\_new)}, reached as \code{registry[name]["fit"]} and \code{registry[name]["predict"]}. The classifier's \code{predict} returns $P(\text{class }1)$. The $\tau$ model must be \code{rf\_regressor} or \code{xgb\_regressor}, because \code{TreeExplainer} needs trees. If no registry is passed, a built-in random-forest registry with the same contract is used (150 trees).
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}p{3.6cm}p{11.4cm}@{}}
+\toprule
+key & meaning \\
+\midrule
+\code{status} & \code{ok} if held-out PO $R^2>0$, else \code{noise} \\
+\code{po\_r2}, \code{po\_risk}, \code{var\_phi} & held-out PO $R^2$, squared error against $\phi$, variance of $\phi$ \\
+\code{mean\_shift}, \code{mean\_shift\_se} & mean of $\phi$ on the held-out half and its standard error \\
+\code{shap\_vimp}, \code{shap\_share} & mean $|\text{SHAP}|$ per feature and its normalised share \\
+\code{shap\_direction} & correlation of SHAP value and feature value (sign of the effect) \\
+\code{rank} & feature indices, most important first \\
+\code{shap\_values}, \code{shap\_base\_value} & per-row SHAP matrix and $\varphi_0$ (up to \code{n\_explain} rows) \\
+\code{tau\_hat}, \code{X\_explained} & OOD score for the explained rows and those rows \\
+\code{additivity\_err} & max $|\tauhat-\varphi_0-\sum_j\varphi_j|$ \\
+\code{shap\_pi\_vimp}, \code{shap\_pi\_values} & same objects for $\pihat$ (covariate shift) \\
+\code{feature\_names}, \code{n\_train}, \code{n\_test} & bookkeeping \\
+\bottomrule
+\end{tabular}
+\caption{Keys of the returned dictionary.}
+\end{table}
+
+\section{Reading the output}
+
+\paragraph{Global view.} Figure~\ref{fig:global} is a bar chart of \code{shap\_vimp}. Figure~\ref{fig:bee} shows the same SHAP matrix per row; colour gives the feature value, so it shows \emph{which direction} each feature pushes the OOD score.
+On the running example (linear concept drift, $n_{\text{train}}=\numntrain$, $n_{\text{test}}=\numntest$) the top three features are \numextop{}, the top one holds about \numexshare\% of the total, and the held-out PO $R^2$ is \numexrsq.
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{fig_global.pdf}
+\caption{Global importance of $\tauhat$.}\label{fig:global}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{fig_beeswarm.pdf}
+\caption{Per-row SHAP values (beeswarm).}\label{fig:bee}
+\end{minipage}
+\end{figure}
+
+\paragraph{One row.} Figure~\ref{fig:wf} explains the row with the largest $|\tauhat|$ in the example. Its OOD score is \numwfi{} against a base value of \numwfbase{}. Use this view to answer ``why is \emph{this} case flagged''.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\linewidth]{fig_waterfall.pdf}
+\caption{Waterfall for a single row.}\label{fig:wf}
+\end{figure}
+
+\paragraph{Decision table.}
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\code{mean\_shift} & \code{status} & reading \\
+\midrule
+about 0 & \code{noise} & no evidence of outcome shift \\
+clearly $\ne 0$ & \code{noise} & uniform shift: all rows move together, no feature explains it \\
+any & \code{ok} & shift varies across rows; read \code{shap\_vimp} and \code{shap\_direction} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Evidence}
+
+All numbers in this section are generated by \code{make\_report.py} from the wrapper; none are typed by hand.
+Data are synthetic, with known truly shifted features.
+
+\subsection{Feature selection}
+Selection quality is the F1 of the top-ranked features against the truly shifted set (\numnreps{} replicates per DGP). The ``$\hat\pi$'' column ranks features with the batch-classifier SHAP instead.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+DGP & F1 ($\tauhat$-SHAP) & F1 ($\pihat$-SHAP) & \code{status}=ok \\
+\midrule
+\input{table_selection.tex} \\
+\bottomrule
+\end{tabular}
+\caption{Selection F1 on four synthetic DGPs.}
+\end{table}
+
+On the two concept-drift DGPs the $\pihat$ explanation does not find the shifted features, while $\tauhat$ does (Figure~\ref{fig:two}). On the covariate-shift DGPs both do. This is why both are returned and why they must not be mixed up.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{fig_two_scores.pdf}
+\caption{Share of mean $|\text{SHAP}|$ for $\tauhat$ and $\pihat$ in a concept-drift and a covariate-shift example.}\label{fig:two}
+\end{figure}
+
+\subsection{Controls: does the gate and \texttt{mean\_shift} behave?}
+Three scenarios, \numctrlreps{} replicates each: a heterogeneous shift (coefficients change for some features), no shift, and a uniform shift of $+\numushift$ added to $Y$ in the new batch ($Y$ has standard deviation about 6).
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+scenario & \code{status}=ok & median PO $R^2$ & mean of \code{mean\_shift} & $|z|>2$ \\
+\midrule
+\input{table_controls.tex} \\
+\bottomrule
+\end{tabular}
+\caption{Control scenarios. $z=\text{\code{mean\_shift}}/\text{\code{mean\_shift\_se}}$.}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{fig_gate.pdf}
+\caption{Left: held-out PO $R^2$ per replicate. Right: \code{mean\_shift} with $\pm2$ standard errors.}\label{fig:gate}
+\end{figure}
+
+What the controls show:
+\begin{itemize}
+  \item The PO-$R^2$ gate separates the heterogeneous shift from the other two scenarios in all \numctrlreps{} replicates. \code{ok} never fired without a heterogeneous shift.
+  \item The uniform shift is recovered by \code{mean\_shift} (mean close to the true value) while the gate stays \code{noise}, as the method predicts.
+  \item The $|z|>2$ rule on \code{mean\_shift} is \emph{anti-conservative}: it fires on a fraction of the no-shift replicates well above the nominal 5\%. Treat \code{mean\_shift\_se} as a rough scale and judge \code{mean\_shift} against a business-relevant size, not against $|z|>2$ alone.
+  \item With the same noise, the uniform shift of $\numushift$ is detected in most but not all replicates, so a small average shift can be missed.
+\end{itemize}
+
+\section{Limits and deployment checklist}
+
+\begin{itemize}
+  \item \textbf{Attribution is not causation.} SHAP says which features the fitted OOD score uses. It does not say which feature caused the shift.
+  \item \textbf{Correlated features.} Importance is split among correlated features, and the ranking among them is unstable. Group correlated features before reading the ranking. Group-level SHAP is not implemented.
+  \item \textbf{Path-dependent TreeSHAP.} The default \code{TreeExplainer} uses the tree-path background, not an interventional one.
+  \item \textbf{No null calibration in this lean wrapper.} The only guard is the PO-$R^2$ gate. A label-permutation null and rank-stability checks are in \code{python/porisk\_shap.py} if a stronger guard is needed.
+  \item \textbf{Labels must be mature.} If $Y$ is delayed (fraud labels), the new batch must contain only rows whose label is settled. Immature labels look like a shift.
+  \item \textbf{Graph and time features.} Relational-graph features must be computed point-in-time. Features built from labels, or from the future of the row, leak. Rows that share graph components are not independent, so split train and test by time or by component.
+  \item \textbf{Overlap.} If $\pihat$ is near 0 or 1 for many rows (batches barely overlap), $\phi$ is dominated by the clipped weights and the result is unreliable.
+  \item \textbf{Sample size.} The experiments above use about 1000 rows per half. Smaller samples lower the PO $R^2$ ceiling further.
+  \item \textbf{Validated only on synthetic data here.} Tabular-benchmark results for the underlying method are in the repository reports.
+\end{itemize}
+
+\section*{Reproduce}
+\begin{lstlisting}[language=bash]
+pip install shap scikit-learn numpy matplotlib
+python docs/shap_po_regression/make_report.py --reps 5 --control_reps 20
+cd docs/shap_po_regression && pdflatex shap_po_regression.tex
+\end{lstlisting}
+
+\end{document}

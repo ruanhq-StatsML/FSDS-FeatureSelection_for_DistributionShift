@@ -1,0 +1,8 @@
+scenario,shift,shap_F1,shap_AUC,sig_precision,sig_recall,po_r2,frac_noise,rank_stability,additivity_err,seconds
+synthetic,linear_concept_drift,0.889,0.974,1.0,0.889,0.036,0.0,0.861,0.0,9.352
+synthetic,linear_covariate_shift,1.0,1.0,1.0,0.667,0.268,0.0,0.912,0.0,9.515
+synthetic,nonlinear_concept_drift,1.0,1.0,1.0,0.917,0.131,0.0,0.824,0.0,9.579
+synthetic,nonlinear_covariate_shift,1.0,1.0,1.0,1.0,0.328,0.0,0.852,0.0,9.687
+tabular,linear,0.574,0.76,0.804,0.457,0.327,0.143,0.91,0.0,8.472
+tabular,nonlinear,0.831,0.945,0.786,0.593,0.281,0.0,0.956,0.0,8.688
+tabular,nonlinear_interaction,0.853,0.951,0.862,0.627,0.259,0.0,0.937,0.0,8.533

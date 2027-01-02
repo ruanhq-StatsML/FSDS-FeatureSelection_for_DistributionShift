@@ -1,0 +1,13 @@
+scenario,shift,method,F1,selection_AUC,seconds
+synthetic,linear_concept_drift,porisk_loco_rf,0.733,0.871,3.991
+synthetic,linear_concept_drift,porisk_permucate_rf,0.867,0.98,14.978
+synthetic,linear_concept_drift,rf_domain,0.2,0.576,0.204
+synthetic,linear_covariate_shift,porisk_loco_rf,1.0,1.0,10.088
+synthetic,linear_covariate_shift,porisk_permucate_rf,1.0,1.0,35.686
+synthetic,linear_covariate_shift,rf_domain,1.0,1.0,0.575
+synthetic,nonlinear_concept_drift,porisk_loco_rf,0.95,0.95,5.313
+synthetic,nonlinear_concept_drift,porisk_permucate_rf,1.0,1.0,17.75
+synthetic,nonlinear_concept_drift,rf_domain,0.3,0.594,0.27
+synthetic,nonlinear_covariate_shift,porisk_loco_rf,0.95,0.95,6.976
+synthetic,nonlinear_covariate_shift,porisk_permucate_rf,0.95,0.95,26.56
+synthetic,nonlinear_covariate_shift,rf_domain,1.0,1.0,0.348

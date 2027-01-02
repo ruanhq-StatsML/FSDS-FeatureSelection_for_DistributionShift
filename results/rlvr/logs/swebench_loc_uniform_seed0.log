@@ -1,0 +1,41 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[data] swebench_loc: train_A=2000, eval_A=150, probe_B=200, eval_B=400
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 9580.26it/s]
+[eval] step   0 acc_B=0.302 p_B=0.300 acc_A=0.433 p_A=0.368 wall=120s
+[train] step 5 reward=0.531 zero_adv=0.00 wall=133s
+[train] step 10 reward=0.469 zero_adv=0.38 wall=148s
+[eval] step  10 acc_B=0.430 p_B=0.395 acc_A=0.527 p_A=0.437 wall=204s
+[train] step 15 reward=0.312 zero_adv=0.50 wall=233s
+[train] step 20 reward=0.562 zero_adv=0.25 wall=247s
+[eval] step  20 acc_B=0.615 p_B=0.557 acc_A=0.593 p_A=0.533 wall=306s
+[train] step 25 reward=0.281 zero_adv=0.25 wall=317s
+[train] step 30 reward=0.484 zero_adv=0.38 wall=329s
+[eval] step  30 acc_B=0.728 p_B=0.665 acc_A=0.713 p_A=0.652 wall=384s
+[train] step 35 reward=0.703 zero_adv=0.75 wall=395s
+[train] step 40 reward=0.625 zero_adv=0.62 wall=406s
+[eval] step  40 acc_B=0.777 p_B=0.727 acc_A=0.747 p_A=0.706 wall=461s
+[train] step 45 reward=0.531 zero_adv=0.88 wall=472s
+[train] step 50 reward=0.578 zero_adv=0.50 wall=484s
+[eval] step  50 acc_B=0.770 p_B=0.760 acc_A=0.747 p_A=0.733 wall=538s
+[train] step 55 reward=0.562 zero_adv=0.50 wall=548s
+[train] step 60 reward=0.734 zero_adv=0.88 wall=558s
+[eval] step  60 acc_B=0.792 p_B=0.791 acc_A=0.760 p_A=0.757 wall=612s
+[train] step 65 reward=0.656 zero_adv=0.75 wall=625s
+[train] step 70 reward=0.484 zero_adv=0.88 wall=635s
+[eval] step  70 acc_B=0.807 p_B=0.804 acc_A=0.787 p_A=0.774 wall=691s
+[train] step 75 reward=0.453 zero_adv=0.75 wall=704s
+[train] step 80 reward=0.688 zero_adv=0.75 wall=716s
+[eval] step  80 acc_B=0.807 p_B=0.807 acc_A=0.780 p_A=0.775 wall=770s
+[train] step 85 reward=0.797 zero_adv=0.62 wall=780s
+[train] step 90 reward=0.594 zero_adv=0.75 wall=790s
+[eval] step  90 acc_B=0.805 p_B=0.803 acc_A=0.787 p_A=0.779 wall=844s
+[train] step 95 reward=0.516 zero_adv=0.88 wall=854s
+[train] step 100 reward=0.891 zero_adv=0.88 wall=865s
+[eval] step 100 acc_B=0.797 p_B=0.796 acc_A=0.800 p_A=0.788 wall=919s
+[train] step 105 reward=0.984 zero_adv=0.88 wall=930s
+[train] step 110 reward=0.516 zero_adv=0.88 wall=941s
+[eval] step 110 acc_B=0.800 p_B=0.798 acc_A=0.787 p_A=0.778 wall=994s
+[train] step 115 reward=0.391 zero_adv=0.88 wall=1006s
+[train] step 120 reward=0.953 zero_adv=0.75 wall=1017s
+[eval] step 120 acc_B=0.815 p_B=0.811 acc_A=0.780 p_A=0.782 wall=1071s
+[done] wrote ../results/rlvr/swebench_loc/uniform_seed0.json
