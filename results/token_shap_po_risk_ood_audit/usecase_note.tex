@@ -1,0 +1,40 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,booktabs,hyperref}
+\title{Attachment: multimodal monitoring on OOD-regularized human auditing}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\paragraph{Product framing.}
+Same monitoring loop as \texttt{tokenshap\_porisk.tex}: tokenShap localizes atoms;
+PO-risk ranks spend under budget $B$. Here the action surface is human audit of a
+shifted judge/model pool (source: \texttt{python/ood\_eval/ood\_audit.tex}).
+
+\paragraph{Estimator (unchanged from the source note).}
+\[
+\hat\mu=\frac1N\sum_i f_i+\frac1N\sum_i\frac{\xi_i(Y_i-f_i)}{\pi_i},\qquad
+\pi_i=B\Big[\frac{\alpha}{N}+(1-\alpha)\frac{w_i}{\sum_j w_j}\Big].
+\]
+Source default: $w_i=\hat u_i(1+\lambda\rho_i)$ (residual-sd $\times$ OOD rank).
+
+\paragraph{Monitoring gap.}
+Scalar OOD/sd weights reallocate audits but do not say \emph{which multimodal atoms}
+to repair. Raw PO-risk alone was too noisy as a sampling channel on Arena-scale $B$.
+
+\paragraph{Closed loop.}
+\begin{enumerate}
+\item tokenShap on prompt/response/meta blocks $\Rightarrow s_i$.
+\item RF cross-fitted PO-risk on historical audits $\Rightarrow$ decision value.
+\item $w_i=\mathrm{norm}(s_i)\cdot\mathrm{PO\text{-}risk}_i$; apply $(1+\lambda\rho_i)$
+\emph{once} inside $\pi_i$ (no double tilt).
+\item Tickets = audited items; report MSE of $\hat\mu$, top-20\% OOD audit share,
+precision@$B$, planted-atom hit rate.
+\end{enumerate}
+
+\paragraph{Run.}
+\begin{verbatim}
+python run_tokenshap_porisk_ood_audit.py --n-hist 400 --n-pool 500 --budget 50
+\end{verbatim}
+\end{document}
