@@ -1,19 +1,23 @@
 # ModelRegistry
 
-## Select a neural model from two dictionaries
+## One dictionary for forecasting and post-training
 
 ```python
-from nn_config import TS_MODEL_REGISTRY, POST_TRAIN_REGISTRY, train_ts, post_train
+from nn_config import NN_MODEL_REGISTRY, train, predict
 
-model0 = TS_MODEL_REGISTRY['patchtst']
-fit_obj, Y_pred = train_ts(model0, X_train, Y_train, X_test,
-                           n_layers = 2, activation = 'gelu', seed = 42)
+model0 = NN_MODEL_REGISTRY['ts_forecast']['patchtst']
+fit_obj, Y_pred = train(model0, X_train, Y_train, X_test = X_test,
+                        n_layers = 2, activation = 'gelu', seed = 42)
+Y_new = predict(model0, fit_obj, X_new)
 
-model0 = POST_TRAIN_REGISTRY['sft']
-fit_obj, logits = post_train(model0, train_data, X_new, model = policy, lr = 1e-5)
+model0 = NN_MODEL_REGISTRY['post_train']['sft']
+fit_obj = train(model0, train_data, model = policy, lr = 1e-5)
+logits = predict(model0, fit_obj, prompts)
 ```
 
-Put [nn_config.py](nn_config.py), [timeseries_config.py](timeseries_config.py) and [posttraining_config.py](posttraining_config.py) together. The first file re-exports the two dictionaries and aliases each module's `train` function. Import either implementation directly to use it alone. No weights are downloaded.
+With either family, `train` returns `fit_obj` alone unless you pass `X_test`, in which case it returns `(fit_obj, Y_pred)`. Pass the labels separately for forecasting. For post-training, include them in the prepared batches and pass the policy as `model`. Training updates that policy in place.
+
+Keep [nn_config.py](nn_config.py), [timeseries_config.py](timeseries_config.py) and [posttraining_config.py](posttraining_config.py) together. Each family references the original dictionary. Register a new entry once with `NN_MODEL_REGISTRY[family][name] = entry` using the callbacks below. The original dictionaries, `train_ts` and `post_train` remain available.
 
 | Dictionary | Entry | Input |
 |---|---|---|
@@ -47,8 +51,37 @@ For an ordinary batch, supply `X` as a tensor or keyword dictionary and `Y` as i
 | `rloo` | Fresh on-policy responses, `rewards[B,G]` and a leave-one-out baseline |
 | `grpo` | Group-standardized rewards and per-token clipped ratios using `old_logp` |
 | `gspo` | Group-standardized rewards and one length-normalized clipped ratio per response using `old_logp` |
+| [`te_dpo`](https://arxiv.org/abs/2612.03195) | DPO pairs, squared error of mean chosen-token entropy against `entropy_target`, scaled by `entropy_weight` |
+| [`h_dpo`](https://arxiv.org/abs/2612.30134) | Heteroscedastic DPO pairs, positive frozen `pair_scale[N]` supplied by the caller |
+| [`lcpo`](https://arxiv.org/abs/2612.30352) | DPO pairs, hinge on the batch mean of the level constraint using `gamma` and `penalty` |
+| [`cpw`](https://arxiv.org/abs/2612.30959) | CPW+ loss on DPO pairs with externally calibrated `weights[N]` and `verifier_margin[N]` |
+| [`mpg_dpo`](https://arxiv.org/abs/2611.22210) | DPO on labeled pairs retained by the Boolean `selected[N]` mask. Optional `mpg_select_pair(lcb, ucb)` selects indices from supplied bounds before labeling |
+| [`dapo`](https://arxiv.org/abs/2503.14476) | Token-averaged objective with lower and upper clip widths .20 and .28. Provide varying rewards per group after dynamic sampling and length penalties |
+| [`napo`](https://aclanthology.org/2026.emnlp-main.1821/) | Binary rewards and frozen rollout `entropy[N,T]` in nats. Use the first `early_frac` of valid tokens for all-wrong groups and GRPO for the rest |
+| [`mcpo`](https://arxiv.org/abs/2611.14015) | Margin-credit objective using the top-two probability difference `margin[N,T]`. Preserve the response mean advantage |
+| [`saepo`](https://arxiv.org/abs/2611.29936) | Binary rewards and frozen `sae_features[N,T,D]` from the caller's sparse autoencoder |
+| [`rlpgr`](https://arxiv.org/abs/2612.36261) | Binary rewards and graph-derived token adjustments `pdg_delta[N,T]` from {−.5, 0, .5, 1} |
+| [`prefix_credit`](https://arxiv.org/abs/2612.50673) | On-policy centered update with `descendant_count[N,T]` from the actual sampling tree. Mask the fully shared stem, score counts from 1 to G−1. No `old_logp` needed |
+| `napo_mcpo` | Local combination using both NAPO entropy and MCPO margins |
+| `fsds_rloo_napo` | Local combination using binary rewards, entropy and one historical risk per prompt. See below |
 
-For grouped objectives, flatten response rows in prompt-major order, with `N = B*G` and at least two responses per prompt. `old_logp` matches the label shape. The clipped objectives here contain no explicit reference KL penalty. To use a custom objective, pass its adapter directly, or supply `post_train=POST_TRAIN_REGISTRY` to the existing factory and register it under a fresh name.
+For grouped objectives, supply `rewards[B,G]` and flatten responses in prompt-major order with `N = B*G` and at least two responses per prompt. Each clipped objective requires frozen `old_logp` matching the label shape. The clipped objectives have no explicit reference KL penalty. These are loss adapters for prepared batches. Sampling, calibration, fitting the SAE, building graphs and estimating historical risk remain upstream.
+
+### Reuse an existing post-training registry
+
+```python
+post = NN_MODEL_REGISTRY['post_train']
+extra = reg.as_r_style_dict('post_train')
+post.update({key: value for key, value in extra.items() if key not in post})
+model0 = post['fsds_rloo_napo']
+defaults = model0['model_config']()
+fit_obj = train(model0, train_data, model = policy, lam = 1., eta = 1.,
+                risk_fn = my_fsds_risk_function)
+```
+
+Here `reg` is an existing factory whose adapters have the three post-training callbacks. For an existing dictionary use it directly as `extra`. The example keeps built-in entries on a name collision.
+
+Pass either `po_risk[B]` in each batch or a callback `risk_fn(prompt_id)` that returns one score per prompt in batch order. With the callback, supply `prompt_id[B]` in each batch. Use a frozen historical or cross-fitted score to avoid using a rollout's own outcome in its weight. Mixed groups get leave-one-out advantages, all-wrong groups get `eta` times the negative advantage and all-correct groups get zero. Multiply by `exp(-lam * max(risk, 0))` before applying the clipped objective. These combined methods are configurable experiments.
 
 ## Existing factory API
 

@@ -8,7 +8,39 @@ import torch
 from torch import nn
 
 from nn_config import TS_MODEL_REGISTRY, POST_TRAIN_REGISTRY, train_ts, post_train
+from nn_config import NN_MODEL_REGISTRY, train as train_nn, predict
 from timeseries_config import ModelRegistry, TS_MODEL_REGISTRY as original, train
+
+
+def test_shared_registry(monkeypatch):
+    assert set(NN_MODEL_REGISTRY) == {"ts_forecast", "post_train"}
+    assert NN_MODEL_REGISTRY["ts_forecast"] is TS_MODEL_REGISTRY
+    assert NN_MODEL_REGISTRY["post_train"] is POST_TRAIN_REGISTRY
+    entry = dict(name="constant", fit=lambda X, y, seed: np.mean(y),
+                 predict=lambda fit, X: np.full(len(X), fit))
+    monkeypatch.setitem(TS_MODEL_REGISTRY, "constant", entry)
+    model0 = NN_MODEL_REGISTRY["ts_forecast"]["constant"]
+    fitted = train_nn(model0, X_train=np.ones((2, 3, 1)), y_train=[1, 3])
+    np.testing.assert_equal(predict(model0, fitted, np.ones((1, 3, 1))), [2.])
+
+
+def test_unified_time_series():
+    model0 = NN_MODEL_REGISTRY["ts_forecast"]["itransformer"]
+    X = np.random.default_rng(8).normal(size=(16, 10, 4))
+    Y = X[:12, -1, 0]
+    params = dict(epochs=1, n_layers=2, width=8, heads=2, seed=42)
+    fitted, pred = train_nn(model0, X[:12], Y, X_test=X[12:], **params)
+    _, expected = train_ts(model0, X[:12], Y, X[12:], **params)
+    np.testing.assert_allclose(pred, expected)
+    np.testing.assert_allclose(predict(model0, fitted, X[12:]), pred)
+
+
+@pytest.mark.parametrize("bad", [None, "sft", TS_MODEL_REGISTRY,
+                                dict(fit=None, predict=print),
+                                {**TS_MODEL_REGISTRY["patchtst"], **POST_TRAIN_REGISTRY["sft"]}])
+def test_invalid_entry(bad):
+    with pytest.raises(TypeError, match="NN_MODEL_REGISTRY"):
+        train_nn(bad)
 
 
 def test_time_series_entry():
@@ -51,6 +83,7 @@ def test_direct_and_registry_match(name):
     policy = nn.Linear(4, 2, bias=False)
     nn.init.zeros_(policy.weight)
     other = deepcopy(policy)
+    third = deepcopy(policy)
     batch = examples(name)
     X = torch.eye(4)
     optimizer = torch.optim.SGD(policy.parameters(), lr=.1)
@@ -66,6 +99,13 @@ def test_direct_and_registry_match(name):
     _, out = reg.train("post_train", name, batch, model=other, seed=7, X_test=X,
                        optimizer=torch.optim.SGD(other.parameters(), lr=.1))
     torch.testing.assert_close(out, pred)
+    model0 = NN_MODEL_REGISTRY["post_train"][name]
+    fitted, result = train_nn(model0, batch, X_test=X, model=third, seed=7,
+                              optimizer=torch.optim.SGD(third.parameters(), lr=.1))
+    torch.testing.assert_close(result, pred)
+    torch.testing.assert_close(predict(model0, fitted, X), pred)
+    torch.testing.assert_close(third.weight, policy.weight)
+    assert len(fitted["history"]) == 1
     if name == "rloo":
         # At uniform policy the per-row advantage is reward minus its partner's.
         expected = torch.tensor([1., -1., -3., 3.]) * .1 / 8
@@ -108,6 +148,7 @@ def test_model_fit_and_inference():
     assert len(fitted["history"]) == 2
     out = entry["inference"](fitted, torch.eye(4), generate=True, k=1)
     assert out.shape == (4, 1)
+    torch.testing.assert_close(predict(entry, fitted, torch.eye(4), generate=True, k=1), out)
     custom = ModelRegistry(base={}, post_train=POST_TRAIN_REGISTRY)
     custom["post_train"]["sft"]["name"] = "other"
     assert entry["name"] == "sft"
