@@ -1,0 +1,62 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.86in,top=.9in,bottom=.88in,headheight=18pt,headsep=12pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,hyperref}
+\definecolor{navy}{HTML}{142F49}
+\definecolor{sea}{HTML}{006E68}
+\definecolor{grayblue}{HTML}{456075}
+\hypersetup{pdftitle={When the third feature enters},colorlinks=true,urlcolor=sea}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{sea}\textsc{Conditional feature drift}}
+\fancyhead[R]{\small\color{grayblue}Simulation note \quad January 2027}
+\fancyfoot[L]{\small\color{grayblue}Three-way dependence across batches}
+\fancyfoot[R]{\small\color{sea}\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\subt}[1]{\par\vspace{4pt}{\large\bfseries\color{sea}#1\par}}
+\begin{document}\color{navy}
+{\LARGE\bfseries When the third feature enters\par}
+{\large Localizing one changed relationship among 1,140 candidates\par}
+
+A modeler comparing two batches can check all 190 pairs of 20 features and see exactly the same population distributions. Yet the probability of a positive value in one feature can rise by 40 percentage points in two contexts and fall by the same amount in two others.
+\subt{A change that cancels in every pair}
+Let $A=X_3$, $B=X_{11}$, and $U=X_{17}$ take values in $\{-1,1\}$. Draw $A$, $B$, and the remaining 17 features as independent fair signs. For batch $s=-1$ (reference) or $s=1$ (new), draw $U$ according to
+\[
+ P_s(U=1\mid A=a,B=b)=\frac{1+s\delta ab}{2},
+ \qquad P_s(a,b,u)=\frac{1+s\delta abu}{8}.
+\]
+Summing the joint law over any one of the three signs removes the second term. All three pairs are independent within each batch. The conditional change is $\delta ab$, and $E_s[ABU]=s\delta$. The three signs play symmetric roles in the joint law.
+\begin{center}
+\includegraphics[width=.974\linewidth]{results/three_way_20.pdf}
+\end{center}
+{\small\textbf{Figure 1.} Panels A, C and D use the same 200 matched runs. The forward order completes the block at $X_{17}$ and the reverse order at $X_3$. When $X_{17}$ stays fixed, its second partner enters at step 11 or 17. Either path then gives a held-out gain near $0.1588$, close to $\delta^2=0.16$. The peak locates the completion of the group. Its position alone cannot identify a cause.\par}
+\newpage
+{\LARGE\bfseries What counts as a correct diagnosis?\par}
+\subt{Select one triple, then test it once}
+Each of 500 paired simulations per setting uses 2,400 independent rows per batch for discovery and a further 2,400 per batch for confirmation. For a triple with cell probabilities $p_s(x,y,z)$ and counts $n_{sxyz}$, the three-factor coefficient and estimated variance of its batch difference are
+\[
+ b_s=\tfrac18\sum_{x,y,z}xyz\log p_s(x,y,z),
+ \qquad \widehat{\mathrm{Var}}(\hat b_{+}-\hat b_{-})=\tfrac1{64}\sum_{s,x,y,z}1/n_{sxyz}.
+\]
+The multinomial delta method gives the variance because the signed weights sum to zero. On the pure signal $b_+-b_-=2\operatorname{atanh}(\delta)$. We rank by absolute standardized change and test only the discovery winner on the independent half using a two-sided 5\% normal cutoff. Empty cells preclude a log test for that triple. The comparator uses the standardized change in $E[XYZ]$ throughout.
+\begin{center}
+\small\renewcommand{\arraystretch}{1.15}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Setting & Product & Three-factor & 95\% MC interval & Added / lost\\
+\midrule
+3 pp &25&24&3.2--7.0\%&0 / 1\\
+5 pp &244&245&44.6--53.4\%&2 / 1\\
+8 pp &483&482&94.4--97.7\%&1 / 2\\
+20 or 40 pp, each &500&500&99.2--100\%&0 / 0\\
+8 pp + lower-order changes &12&480&93.9--97.4\%&468 / 0\\
+8 pp + copy, original triple &383&386&73.3--80.7\%&5 / 2\\
+8 pp + copy, either partner &484&486&95.4--98.3\%&2 / 0\\
+\bottomrule
+\end{tabular*}
+\end{center}
+{\small Each entry counts correct selections that also pass confirmation, out of 500. Wilson intervals apply to the three-factor column. Added and lost compare paired successes. A copy of $X_3$ flips its sign with probability 0.02. The last two rows use the same observations.\par}
+\subt{A misleading product}
+An unrelated triple has joint mass $(1+\rho_s xy)(1+m_s z)/8$ with $(\rho,m)$ moving from $(.2,-.3)$ to $(.6,.3)$. The third sign stays independent of the pair. Its product moment with the pair changes from $-.06$ to $+.18$, while the log probability separates into a pair and a marginal term. Without a true triple shift the product alerts in 500/500 runs and the three-factor test in 19/500 (95\% interval 2.4--5.9\%). Under identical independent signs the latter alerts in 24/500 (3.2--7.0\%). With a stable strong interaction it alerts in 23/500 and with a changing pair alone in 20/500.
+\textbf{A stronger baseline.} In 500 fresh runs with the 8 pp signal and that distractor, centering each sign within batch recovered the correct triple 494 times. The log-linear test recovered the same 494. The raw product recovered 17. Centering suffices here because the third sign is independent of the pair.
+\subt{What the curves measure}
+At each step we select two available partners on discovery and fit a three-fold doubly robust pseudo-outcome model. We compare the held-out squared loss of the saturated fit with its additive projection fitted on discovery. This sparse diagnostic can miss changes requiring more partners. The paths are descriptive, the single-winner test is asymptotic, and the batch comparisons are associational. The binary log-linear estimand differs from the kernel Lancaster test of \href{https://arxiv.org/abs/1306.2281}{Sejdinovic, Gretton and Bergsma (2013)}.
+\end{document}
