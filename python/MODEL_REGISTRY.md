@@ -24,7 +24,73 @@ Keep [nn_config.py](nn_config.py), [timeseries_config.py](timeseries_config.py) 
 | `TS_MODEL_REGISTRY` | `name`, `fit`, `predict` | Historical panel `[N, T, D]` and one target per row |
 | `POST_TRAIN_REGISTRY` | `name`, `model_config`, `model_fit`, `inference` | Caller-supplied PyTorch policy and a batch or iterable of batches |
 
-### Post-training example
+### PostTrainer and the four component dictionaries
+
+Run the [complete CPU example](examples/posttraining_demo.py) from the repository root with
+
+```bash
+cd python
+python -m examples.posttraining_demo
+```
+
+The example uses PyTorch, NumPy, SciPy and scikit-learn. It fits the repository's
+[`historical_po_score`](llm_eval/fsds_scores.py) once on two simulated audit waves of
+512 rows each. It then samples 4 short responses per prompt from an 8-token policy.
+It compares RLOO, NAPO, the combined estimator with and without risk, and runs DPO on
+strict preference pairs. It also performs a second update with fresh rollouts.
+Use it to check the calculations. It does not measure the quality of a language model.
+
+```python
+from posttraining_config import PostTrainer
+
+# table maps prompt IDs to historical scores. batch includes precomputed rewards.
+trainer = PostTrainer(policy, method="fsds_rloo_napo", risk_table=table, eta=.5)
+adv = trainer.advantages(batch)
+trainer.fit(batch)
+logits = trainer.inference(X_new)
+print(trainer.step, trainer.history)
+```
+
+Use `risk_fn=my_fsds_risk_function` instead of `risk_table=table` for your own
+callback. A trainer keeps its optimizer, global update count and loss history across
+calls. One mapping is one update. An iterable supplies one batch per update. Use fresh
+on-policy samples for RLOO. A supplied optimizer keeps its own learning rate.
+
+| Argument | Registry | Built-ins and callback signature |
+|---|---|---|
+| `reward` | `REWARD_REGISTRY` | `exact_match`, `negative_abs_error`. A function of `(responses, references)` returns scores `[B,G]` |
+| `preference` | `PREFERENCE_REGISTRY` | `best_worst`, `hard_negative`. A function of `(rewards)` returns a dict of 1-D integer indices `group_id`, `chosen`, `rejected`. The last two indices are local to their group |
+| `advantage` | `ADVANTAGE_REGISTRY` | `reinforce`, `rloo`, `grpo`, `napo`, `rloo_napo`. A function of `(rewards, **context)` receives the valid token mask and optional entropy, and returns `[B,G]` |
+| `risk` | `RISK_REGISTRY` | `none`, `po_risk` or a registered function of `(prompt_id)` returning historical scores `[B]` in the same order |
+
+Pass a key or callable for each component. Each registry is a plain Python dict.
+Register a new function once before constructing the trainer. For example,
+
+```python
+from posttraining_config import RISK_REGISTRY
+
+RISK_REGISTRY["fsds"] = my_fsds_risk_function
+trainer = PostTrainer(policy, method="grpo", reward="exact_match",
+                      advantage="rloo_napo", risk="fsds", eta=.5)
+```
+
+* With `reward="exact_match"`, supply `responses[B,G]` and `references[B]` in the
+  token batch. Omit `reward` to use existing `rewards[B,G]`. The trainer does not
+  perform text decoding. The response order must match the prompt-major token rows.
+* For `dpo`, `simpo`, `te_dpo` or `lcpo`, set `preference="best_worst"` to build
+  pairs from grouped scores. Provide `X`, `Y` and, except for SimPO, a frozen
+  `ref_logp[B*G]` per response. A hard negative is the highest strictly lower score.
+  Tied groups are excluded. A batch with no strict pair raises before the update.
+* Set `risk="po_risk"` to use `batch["po_risk"]` directly. With `risk_table` or a
+  callback, supply `prompt_id[B]`. Use frozen historical scores. Grouped methods
+  weight the advantage after centering. DPO and SimPO weight the pair loss after
+  pair selection. These options preserve the original token and response reductions.
+* For a controlled comparison, keep `method="grpo"` and swap only `advantage` or
+  `risk`, starting each run from a fresh copy of the same policy. The standalone
+  `method="rloo"` uses an on-policy sequence loss. The `fsds_rloo_napo` preset
+  uses the clipped objective and requires a risk source.
+
+### Stateless call with prepared batches
 
 ```python
 import torch

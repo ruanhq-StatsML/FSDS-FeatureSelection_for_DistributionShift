@@ -3,10 +3,16 @@ from collections.abc import Mapping
 
 if __package__:
     from .timeseries_config import TS_MODEL_REGISTRY, train as train_ts
-    from .posttraining_config import POST_TRAIN_REGISTRY, train as post_train
+    from .posttraining_config import (
+        POST_TRAIN_REGISTRY, REWARD_REGISTRY, PREFERENCE_REGISTRY,
+        ADVANTAGE_REGISTRY, RISK_REGISTRY, PostTrainer, train as post_train,
+    )
 else:
     from timeseries_config import TS_MODEL_REGISTRY, train as train_ts
-    from posttraining_config import POST_TRAIN_REGISTRY, train as post_train
+    from posttraining_config import (
+        POST_TRAIN_REGISTRY, REWARD_REGISTRY, PREFERENCE_REGISTRY,
+        ADVANTAGE_REGISTRY, RISK_REGISTRY, PostTrainer, train as post_train,
+    )
 
 NN_MODEL_REGISTRY = {
     "ts_forecast": TS_MODEL_REGISTRY,
@@ -39,4 +45,5 @@ def predict(model0, fit_obj, X_new, **kwargs):
 __all__ = [
     "NN_MODEL_REGISTRY", "train", "predict",
     "TS_MODEL_REGISTRY", "POST_TRAIN_REGISTRY", "train_ts", "post_train",
+    "REWARD_REGISTRY", "PREFERENCE_REGISTRY", "ADVANTAGE_REGISTRY", "RISK_REGISTRY", "PostTrainer",
 ]
