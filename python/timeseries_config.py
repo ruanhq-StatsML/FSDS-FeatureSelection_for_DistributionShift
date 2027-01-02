@@ -6,8 +6,8 @@
     fitted, pred = reg.train("ts_forecast", "my_net", X_train, y_train, X_test)
 
     model = TS_MODEL_REGISTRY["itransformer"]
-    fitted, prediction = train(model, X_train, y_train, X_test, epochs=5)
-    more = model["predict"](fitted, X_new)
+    fitted = train(model, X_train, y_train, n_epoch=5)
+    more = inference(fitted, X_new)
 
 Split windows upstream. Only training histories enter scaling and pretraining.
 Use ModelRegistry(base=..., post_train=...) for task-specific model collections.
@@ -22,7 +22,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-__all__ = ["ModelRegistry", "TS_MODEL_REGISTRY", "train", "correlation_report", "CausalBlock", "CausalAttentionBlock"]
+__all__ = ["ModelRegistry", "TS_MODEL_REGISTRY", "train", "train_epoch", "inference",
+           "correlation_report", "CausalBlock", "CausalAttentionBlock"]
 
 
 def _history_spec(X, indices):
@@ -60,6 +61,8 @@ def _history(X, state):
 
 
 def _panel(X):
+    if torch.is_tensor(X):
+        X = X.detach().float().cpu().numpy()
     a = np.asarray(X, dtype=np.float32)
     if a.ndim == 2:
         a = a[:, :, None]
@@ -69,6 +72,8 @@ def _panel(X):
 
 
 def _target(y, n, loss):
+    if torch.is_tensor(y):
+        y = y.detach().cpu().numpy()
     y = np.asarray(y, dtype=np.float64)
     if y.shape not in ((n,), (n, 1)) or not np.isfinite(y).all():
         raise ValueError("Expected one finite target per window")
@@ -285,7 +290,8 @@ class _Network(nn.Module):
         return self.head(h).squeeze(-1)
 
 
-def _predict(state, X):
+def inference(state, X):
+    """Apply the fitted history selection, scaling and output transform to new windows."""
     a = _transform(state, _history(X, state))
     if state["name"] in ("naive", "seasonal_naive"):
         # Return an observed lag in original target units, with no future values.
@@ -303,6 +309,44 @@ def _predict(state, X):
         raise ValueError("forward must return one scalar per sample with shape [B]")
     y = np.concatenate(out).astype(float) * state["y_scale"] + state["y_mean"]
     return np.exp(y) if state["loss"] == "rmspe" else y
+
+
+def train_epoch(model, X, y, optimizer, *, batch_size=256, log_scale=None, crps_weight=0.):
+    """One pass over [N,T,D] tensors, returning mean loss per sample.
+
+    X and y are in model units. The default is MSE. train() passes log_scale
+    when fitting normalized log targets for the relative-error objective.
+    """
+    device = next(model.parameters()).device
+    X = torch.as_tensor(X, dtype=torch.float32)
+    y = torch.as_tensor(y, dtype=torch.float32)
+    if X.ndim != 3 or min(X.shape) < 1 or y.shape not in ((len(X),), (len(X), 1)):
+        raise ValueError("Expected X [N,T,D] and y [N] or [N,1]")
+    y = y.reshape(-1)
+    model.train()
+    total = torch.zeros((), device=device)
+    for ids in torch.randperm(len(X)).split(batch_size):
+        optimizer.zero_grad(set_to_none=True)
+        xb, yb = X[ids].to(device), y[ids].to(device)
+        if crps_weight:
+            point, aux = model.training_terms(xb, yb)
+        else:
+            point, aux = model(xb), None
+        if point.shape != yb.shape:
+            raise ValueError("forward must return one scalar per sample with shape [B]")
+        residual = point - yb
+        if log_scale is not None:
+            residual = torch.expm1(residual * log_scale)
+        error = residual.square().mean()
+        if aux is not None:
+            error = error + crps_weight * aux
+        if not torch.isfinite(error):
+            raise FloatingPointError("Non-finite loss")
+        error.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 1.)
+        optimizer.step()
+        total += error.detach() * len(ids)
+    return total.item() / len(X)
 
 
 def _candidates(value, field, width):
@@ -366,7 +410,8 @@ def _fit(name, X, Y=None, seed=20270101, *, n_layers=None, layers=None,
     return winner
 
 
-def _fit_one(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
+def _fit_one(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=None,
+         n_epoch=None, optimizer=None, lr_scheduler=None,
          batch_size=256, lr=.002, width=32, heads=4, layers=1, dropout=.1,
          device="cpu", ntree=150, n_jobs=1, patch_len=None, stride=None,
          kernel=3, ridge_alpha=.25, target_channel=None, period=None, indices=None,
@@ -375,6 +420,13 @@ def _fit_one(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
          time_channel=None, query_time=1., source_dir=None, source_config=None,
          pretrain_method=None, pretrain_epochs=1, crps_weight=.1,
          _builder=None, model_kwargs=None):
+    if epochs is not None and n_epoch is not None:
+        raise ValueError("Specify only one of n_epoch and epochs")
+    epochs = n_epoch if n_epoch is not None else (6 if epochs is None else epochs)
+    if isinstance(epochs, bool) or not isinstance(epochs, (int, np.integer)) or epochs < 1:
+        raise ValueError("n_epoch must be a positive integer")
+    if (optimizer is not None or lr_scheduler is not None) and name in ("naive", "seasonal_naive", "ts_ridge", "rf_regressor"):
+        raise ValueError("Optimizer and scheduler options require a torch model")
     if pretrain_method is not None and (pretrain_method != "olio" or name not in ("patchtst", "itransformer")):
         raise ValueError("Use pretrain_method='olio' with patchtst or itransformer")
     if time_channel is not None and name != "ctlite":
@@ -508,35 +560,34 @@ def _fit_one(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
             state["pretrain_losses"] = _olio_pretrain(
                 model, name, data, epochs=pretrain_epochs, batch_size=batch_size,
                 lr=lr, device=device, seed=seed)
-        opt = torch.optim.AdamW(model.parameters(), lr=lr)
+        # Each model (including each grid candidate) owns new optimization state.
+        factory = torch.optim.AdamW if optimizer is None else optimizer
+        if not callable(factory):
+            raise TypeError("Pass an optimizer factory such as torch.optim.AdamW")
+        opt = factory(model.parameters(), lr=lr)
+        if lr_scheduler is not None and not callable(lr_scheduler):
+            raise TypeError("Pass lr_scheduler as a factory taking the new optimizer")
+        schedule = lr_scheduler(opt) if lr_scheduler is not None else None
+        if schedule is not None and (getattr(schedule, "optimizer", opt) is not opt
+                                     or not callable(getattr(schedule, "step", None))):
+            raise ValueError("lr_scheduler must use the same optimizer")
+        state.update(history=[], lr_history=[])
         for epoch in range(1, epochs+1):
-            model.train()
-            for ids in torch.randperm(len(x)).split(batch_size):
-                opt.zero_grad(set_to_none=True)
-                xb, yb = data[ids].to(device), target[ids].to(device)
-                if name == "kgo" and crps_weight:
-                    point, aux = model.training_terms(xb, yb)
-                else:
-                    point, aux = model(xb), None
-                if point.shape != yb.shape:
-                    raise ValueError("forward must return one scalar per sample with shape [B]")
-                residual = point - yb
-                if loss == "rmspe":
-                    residual = torch.expm1(residual * state["y_scale"])
-                error = residual.square().mean()
-                if aux is not None:
-                    error = error + crps_weight * aux
-                if not torch.isfinite(error):
-                    raise FloatingPointError("Non-finite loss")
-                error.backward()
-                nn.utils.clip_grad_norm_(model.parameters(), 1.)
-                opt.step()
+            state["lr_history"].append(float(opt.param_groups[0]["lr"]))
+            score = train_epoch(model, data, target, opt, batch_size=batch_size,
+                                log_scale=state["y_scale"] if loss == "rmspe" else None,
+                                crps_weight=crps_weight if name == "kgo" else 0.)
+            state["history"].append(score)
             if val is not None:
-                pred = _predict(state, xv)
+                pred = inference(state, xv)
                 score = np.mean((pred/yv-1)**2 if loss=="rmspe" else (pred-yv)**2)
                 if score < best:
                     best, best_weights = score, deepcopy(model.state_dict())
                     state["best_epoch"] = epoch
+            if isinstance(schedule, torch.optim.lr_scheduler.ReduceLROnPlateau):
+                schedule.step(float(score))
+            elif schedule is not None:
+                schedule.step()
         if val is not None:
             if best_weights is None:
                 raise FloatingPointError("Non-finite validation loss")
@@ -547,7 +598,7 @@ def _fit_one(name, X, Y=None, seed=20270101, *, loss="mse", val=None, epochs=6,
 
 
 TS_MODEL_REGISTRY = {
-    name: {"name": name, "fit": partial(_fit, name), "predict": _predict}
+    name: {"name": name, "fit": partial(_fit, name), "predict": inference}
     for name in ("naive", "seasonal_naive", "ts_ridge", "rf_regressor",
                  "dlinear", "tcn", "gru", "lstm", "transformer", "patchtst",
                  "itransformer", "transformer_itransformer", "tstruct", "cpformer",
@@ -630,10 +681,10 @@ class ModelRegistry:
         if not callable(build):
             raise TypeError("build must be callable")
         return self.register("ts_forecast", name, fit=partial(_fit, name, _builder=build),
-                             predict=_predict)
+                             predict=inference)
 
     def train(self, family, name, X_train, y_train=None, X_test=None, *,
-              seed=20270101, inference_kwargs=None, **kwargs):
+              seed=None, inference_kwargs=None, **kwargs):
         """Fit one adapter. For post_train pass model= and optional optimizer=."""
         entry = self[family][name]
         if family.lower() != "post_train":
@@ -644,14 +695,27 @@ class ModelRegistry:
             raise ValueError("Post-training expects targets inside train_data. Use X_test= for prompts.")
         if "model" not in kwargs:
             raise TypeError("Pass model= for post_train")
+        if (callable(X_train) or callable(kwargs.get("optimizer"))
+                or any(k in kwargs for k in ("n_epoch", "lr_scheduler", "config"))):
+            if __package__:
+                from .posttraining_config import train as post_train
+            else:
+                from posttraining_config import train as post_train
+            return post_train(entry, X_train, X_test, seed=seed,
+                              inference_kwargs=inference_kwargs, **kwargs)
         fit_kwargs = {"model": kwargs.pop("model")}
         if "optimizer" in kwargs:
             fit_kwargs["optimizer"] = kwargs.pop("optimizer")
-        config = entry["model_config"](seed=seed, **kwargs)
+        config = entry["model_config"](seed=20270101 if seed is None else seed, **kwargs)
         fitted = entry["model_fit"](config, X_train, **fit_kwargs)
         if X_test is None:
             return fitted
         return fitted, entry["inference"](fitted, X_test, **(inference_kwargs or {}))
+
+    def inference(self, family, name, fit_obj, X_new, **kwargs):
+        entry = self[family][name]
+        fn = entry["inference" if family.lower() == "post_train" else "predict"]
+        return fn(fit_obj, X_new, **kwargs)
 
     @classmethod
     def from_file(cls, path, **config):
@@ -702,10 +766,13 @@ class ModelRegistry:
         return models
 
 
-def train(model, X_train, y_train=None, X_test=None, *, seed=20270101,
-          registry=None, indices=None, n_layers=None, adapter_size=None,
-          activation=None, **kwargs):
+def train(method=None, X_train=None, y_train=None, X_test=None, *, n_epoch=None,
+          optimizer=None, lr_scheduler=None, config=None, seed=None, registry=None, **kwargs):
     """Fit an adapter and optionally predict. Pass registry= for merged string keys.
+
+    Neural models accept X [N,T,D], y [N], optimizer(params, lr=...) and
+    lr_scheduler(optimizer) factories. Explicit keywords override config.
+    Fit history holds one training objective and learning rate per epoch.
 
     For the scalar adapters, indices selects lag columns on a wide frame
     (oldest to newest), or channels on a 3-D panel. The two persistence
@@ -722,23 +789,29 @@ def train(model, X_train, y_train=None, X_test=None, *, seed=20270101,
     causal_attention=True adds a masked attention block to tcn or masks
     attention across patchtst patches. Always end the input at forecast time.
     """
-    if isinstance(model, str):
+    if method is None:
+        method = kwargs.pop("model", None)  # previous keyword
+    if isinstance(method, str):
         entries = TS_MODEL_REGISTRY if registry is None else registry
-        if model == "ts_rf" and model not in entries:
-            model = "rf_regressor" if registry is None else "ts_rf_regressor"
-        model = entries[model]
-    if indices is not None:
-        kwargs["indices"] = indices
-    if n_layers is not None:
-        kwargs["n_layers"] = n_layers
-    if adapter_size is not None:
-        kwargs["adapter_size"] = adapter_size
-    if activation is not None:
-        kwargs["activation"] = activation
-    fitted = model["fit"](X_train, y_train, seed=seed, **kwargs)
+        if isinstance(entries, ModelRegistry):
+            entries = entries["ts_forecast"]
+        if method == "ts_rf" and method not in entries:
+            method = "ts_rf_regressor" if "ts_rf_regressor" in entries else "rf_regressor"
+        method = entries[method]
+    options = dict(config or {})
+    if n_epoch is not None or "epochs" in kwargs:
+        options.pop("n_epoch", None)
+        options.pop("epochs", None)
+    options.update(kwargs)
+    for key, value in (("n_epoch", n_epoch), ("optimizer", optimizer),
+                       ("lr_scheduler", lr_scheduler), ("seed", seed)):
+        if value is not None:
+            options[key] = value
+    options.setdefault("seed", 20270101)
+    fitted = method["fit"](X_train, y_train, **options)
     if X_test is None:
         return fitted
-    return fitted, model["predict"](fitted, X_test)
+    return fitted, method["predict"](fitted, X_test)
 
 
 def correlation_report(y, prediction, *, by=None, metrics=None):

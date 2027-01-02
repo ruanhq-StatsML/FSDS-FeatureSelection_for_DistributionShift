@@ -4,8 +4,9 @@ A batch has X (model inputs) and Y (aligned class/token IDs, -100 to ignore).
 For a causal LM, shift labels and mask the prompt before calling train.
 Policy objectives consume frozen rollout statistics. PPO is actor-only.
 """
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from functools import partial
+from numbers import Integral
 import math
 
 import torch
@@ -13,7 +14,7 @@ import torch.nn.functional as F
 
 __all__ = [
     "POST_TRAIN_REGISTRY", "REWARD_REGISTRY", "PREFERENCE_REGISTRY",
-    "ADVANTAGE_REGISTRY", "RISK_REGISTRY", "PostTrainer", "train",
+    "ADVANTAGE_REGISTRY", "RISK_REGISTRY", "PostTrainer", "train", "train_epoch", "inference",
     "my_fsds_risk_function", "mpg_select_pair",
 ]
 
@@ -602,7 +603,8 @@ def _fit(config, train_data, *, model, optimizer = None):
 
 
 @torch.inference_mode()
-def _inference(fit_obj, X_new, *, generate = False, **kwargs):
+def inference(fit_obj, X_new, *, generate = False, **kwargs):
+    """Predict logits or pass generate=True for a generative policy."""
     model = fit_obj["model"].eval()
     if generate:
         if isinstance(X_new, Mapping):
@@ -620,20 +622,85 @@ _DEFAULTS = {
 
 POST_TRAIN_REGISTRY = {
     name: dict(name = name, model_config = partial(_config, name),
-               model_fit = _fit, inference = _inference)
+               model_fit = _fit, inference = inference)
     for name in _DEFAULTS
 }
 
 
-def train(model0, train_data, X_test = None, *, model, seed = 20270101,
-          optimizer = None, inference_kwargs = None, **params):
-    """Same three calls as ModelRegistry.train('post_train', ...)."""
-    config = model0["model_config"](seed = seed, **params)
+def train_epoch(method, train_data, *, model, config = None, optimizer = None,
+                lr_scheduler = None, **params):
+    """Fit one epoch of prepared batches. Step the scheduler once after success."""
+    entry = POST_TRAIN_REGISTRY[method] if isinstance(method, str) else method
+    opts = {**(config or {}), **params}
+    name = opts.pop("name", None)
+    if name is not None and name != entry["name"]:
+        raise ValueError("config name does not match method")
+    # A resolved config can use precomputed per-prompt risk with no callback.
+    if name is not None and "lam" in opts and opts.get("risk_fn") is None:
+        opts.setdefault("risk", "po_risk")
+    opts.setdefault("seed", 20270101)
+    cfg = entry["model_config"](**opts)
+    if optimizer is None and lr_scheduler is not None:
+        optimizer = getattr(lr_scheduler, "optimizer", None)
+        if optimizer is None:
+            optimizer = torch.optim.AdamW(model.parameters(), lr = cfg["lr"], weight_decay = 0.)
+    if callable(optimizer):
+        optimizer = optimizer(model.parameters(), lr = cfg["lr"])
+    if isinstance(optimizer, torch.optim.Optimizer):
+        owned = set(model.parameters())
+        if not any(p in owned for group in optimizer.param_groups for p in group["params"]):
+            raise ValueError("optimizer must update parameters of model")
+    if lr_scheduler is not None:
+        if callable(lr_scheduler):
+            lr_scheduler = lr_scheduler(optimizer)
+        if getattr(lr_scheduler, "optimizer", None) is not optimizer or not callable(getattr(lr_scheduler, "step", None)):
+            raise ValueError("lr_scheduler must use the same optimizer")
+        if isinstance(lr_scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
+            raise ValueError("Metric-based schedulers require a separate validation step")
     options = {} if optimizer is None else {"optimizer": optimizer}
-    fit_obj = model0["model_fit"](config, train_data, model = model, **options)
+    fit_obj = entry["model_fit"](cfg, train_data, model = model, **options)
+    if lr_scheduler is not None:
+        lr_scheduler.step()
+        fit_obj["lr_scheduler"] = lr_scheduler
+    return fit_obj
+
+
+def train(method = None, train_data = None, X_test = None, *, model, model0 = None,
+          n_epoch = 1, optimizer = None, lr_scheduler = None, config = None,
+          seed = None, inference_kwargs = None, **params):
+    """Accept a registry key or entry. Explicit options override config.
+
+    For multiple rollout epochs, supply train_data(epoch, model) with fresh
+    batches for each zero-based epoch. Offline SFT and preference data may
+    be reused. Loss history has one entry per optimizer update.
+    """
+    if (method is None) == (model0 is None):
+        raise TypeError("Pass exactly one method or model0")
+    if not isinstance(n_epoch, Integral) or isinstance(n_epoch, bool) or n_epoch < 1:
+        raise ValueError("n_epoch must be a positive integer")
+    method = method if model0 is None else model0
+    entry = POST_TRAIN_REGISTRY[method] if isinstance(method, str) else method
+    if n_epoch > 1 and not callable(train_data):
+        if isinstance(train_data, Iterator):
+            raise ValueError("For multiple epochs replace the one-shot iterator with a data factory")
+        if entry["name"] not in ("sft", "dpo", "simpo") and entry["name"] not in _PREF_DEFAULTS:
+            raise ValueError("Supply train_data(epoch, model) for fresh rollouts each epoch")
+    if seed is None:
+        seed = (config or {}).get("seed", 20270101)
+    history = []
+    for epoch in range(n_epoch):
+        data = train_data(epoch, model) if callable(train_data) else train_data
+        fit_obj = train_epoch(entry, data, model = model, config = config, seed = seed + epoch,
+                              optimizer = optimizer, lr_scheduler = lr_scheduler, **params)
+        if n_epoch > 1:
+            optimizer = fit_obj["optimizer"]
+            history.extend(fit_obj["history"])
+            lr_scheduler = fit_obj.get("lr_scheduler")
+    if n_epoch > 1:
+        fit_obj.update(history = history, n_epoch = n_epoch)
     if X_test is None:
         return fit_obj
-    Y_pred = model0["inference"](fit_obj, X_test, **(inference_kwargs or {}))
+    Y_pred = entry["inference"](fit_obj, X_test, **(inference_kwargs or {}))
     return fit_obj, Y_pred
 
 

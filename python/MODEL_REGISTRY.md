@@ -1,21 +1,53 @@
 # ModelRegistry
 
-## One dictionary for forecasting and post-training
+## Train and predict
 
 ```python
-from nn_config import NN_MODEL_REGISTRY, train, predict
+from functools import partial
+from torch.optim import AdamW
+from torch.optim.lr_scheduler import StepLR
+from nn_config import train, inference
 
-model0 = NN_MODEL_REGISTRY['ts_forecast']['patchtst']
-fit_obj, Y_pred = train(model0, X_train, Y_train, X_test = X_test,
-                        n_layers = 2, activation = 'gelu', seed = 42)
-Y_new = predict(model0, fit_obj, X_new)
-
-model0 = NN_MODEL_REGISTRY['post_train']['sft']
-fit_obj = train(model0, train_data, model = policy, lr = 1e-5)
-logits = predict(model0, fit_obj, prompts)
+cfg = dict(n_layers=2, batch_size=16, lr=1e-3)
+fit = train("patchtst", X_train, y_train, n_epoch=3,
+            optimizer=AdamW, lr_scheduler=partial(StepLR, step_size=1, gamma=.5),
+            config=cfg)
+Y_pred = inference(fit, X_test)
 ```
 
-With either family, `train` returns `fit_obj` alone unless you pass `X_test`, in which case it returns `(fit_obj, Y_pred)`. Pass the labels separately for forecasting. For post-training, include them in the prepared batches and pass the policy as `model`. Training updates that policy in place.
+For forecasting, pass `X[N,T,D]` and `y[N]`. The trainer creates minibatches of
+shape `[B,T,D]`. It learns scaling from training windows and returns predictions
+in the original units. Use `fit["history"]` and `fit["lr_history"]` for the neural
+model's per-epoch objective and learning rate. A supplied validation set selects
+the best checkpoint. Each architecture candidate gets a fresh optimizer and scheduler.
+The scheduler advances once per epoch. Explicit arguments override `config`.
+The `epochs` keyword is still supported.
+
+To write the loop yourself, import `train_epoch` from `timeseries_config` or
+`nn_config`. Call `train_epoch(model, X, y, optimizer, batch_size=16)` on tensors
+in model units. This runs one shuffled pass and returns its mean loss. For the
+standardized pipeline use `train` and `inference` directly.
+
+```python
+# Existing model registry entries and method keys both work.
+from nn_config import ModelRegistry, POST_TRAIN_REGISTRY
+
+reg = ModelRegistry(base={}, post_train=POST_TRAIN_REGISTRY)
+fit = train(reg["ts_forecast"]["itransformer"], X_train, y_train, n_epoch=3, config=cfg)
+Y_pred = inference(fit, X_test)
+
+# A rollout factory receives (epoch, current_policy) and supplies fresh batches.
+fit = train("rloo", make_rollouts, model=policy, n_epoch=3, config=dict(lr=1e-5))
+logits = inference(fit, prompts)
+```
+
+Post-training uses prepared batches with a caller-owned policy. For multiple
+epochs, SFT and offline pairwise methods also accept reusable batches. Import
+`train_epoch` from `posttraining_config` for one post-training epoch.
+`reg.train(family, name, ...)` and `reg.inference(family, name, fit, X_new)`
+also work with registered callbacks. The original `predict(entry, fit, X_new)`
+continues to support custom return types. Passing `X_test` to `train` returns
+`(fit, Y_pred)`.
 
 Keep [nn_config.py](nn_config.py), [timeseries_config.py](timeseries_config.py) and [posttraining_config.py](posttraining_config.py) together. Each family references the original dictionary. Register a new entry once with `NN_MODEL_REGISTRY[family][name] = entry` using the callbacks below. The original dictionaries, `train_ts` and `post_train` remain available.
 
