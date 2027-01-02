@@ -1,0 +1,68 @@
+name: Part 6 weighting checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [optiver-part6-attribution]
+    paths:
+      - '.github/workflows/optiver-weights.yml'
+      - 'optiver/part6/ci/weight_check.py'
+      - 'python/optiver_rf.py'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  weights:
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [early, late]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: python:optiver
+      OPENBLAS_NUM_THREADS: '1'
+      VIEW: ${{ matrix.view }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /python/joined_bars.py
+            /python/optiver_rf.py
+            /optiver/build_features.py
+            /optiver/sources.json
+            /optiver/part6/src/optiver_attribution/manifest.csv
+            /optiver/part6/ci/weight_check.py
+            /optiver/part6/ci/compare_joined.py
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53160564651
+          name: optiver-part6-paired-inputs
+          path: data
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53238038148
+          name: optiver-part6-joined-bars
+          path: joined
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53238768487
+          name: joined-vs-original
+          path: reference
+      - name: Verify data and vary one weight per fit
+        run: |
+          python -m pip install -q numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1 scikit-learn==1.6.1
+          python -u optiver/part6/ci/weight_check.py "$VIEW"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: part6-weights-${{ matrix.view }}
+          path: weight_scores/
+          if-no-files-found: error
+          retention-days: 30

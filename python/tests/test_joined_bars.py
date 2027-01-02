@@ -130,3 +130,38 @@ def test_coverage_and_signed_flow():
     assert first.high_pressure_rate == pytest.approx(.5)
     assert first.trade_rv == pytest.approx(1e4 * np.log(101/100))
 
+
+
+def test_book_weight_only_changes_levels():
+    from joined_bars import BOOK_LEVELS
+    book = _book((9, 300, 101, 100), (9, 329, 102, 400), (9, 345, 102, 600))
+    default = build_bars(book, _trade(), 96)
+    alt = build_bars(book, _trade(), 96, book_weight="snapshot")
+    assert default.depth.iat[0] == pytest.approx(110)
+    assert alt.depth.iat[0] == pytest.approx(250)
+    assert alt.depth.iat[1] == 500  # carried quote and new quote
+    assert alt.depth.iat[2] == 600
+    pd.testing.assert_frame_equal(default.drop(columns=BOOK_LEVELS),
+                                  alt.drop(columns=BOOK_LEVELS), check_exact=True)
+
+
+def test_pressure_weight_only_changes_means():
+    from joined_bars import PRESSURE_MEANS
+    book = _book((8, 300, 100, 100), (8, 302, 101, 200))
+    trade = _trade((8, 300, 999), (8, 302, 10), (8, 303, 90))
+    a = build_bars(book, trade, 96)
+    b = build_bars(book, trade, 96, pressure_weight="volume")
+    assert a.pressure.iat[0] == pytest.approx((.1 + .45) / 2)
+    assert b.pressure.iat[0] == pytest.approx((10*.1 + 90*.45) / 100)
+    assert b.signed_pressure.iat[0] == pytest.approx((10*.1 - 90*.45) / 100)
+    assert b.volume.iat[0] == 1099
+    pd.testing.assert_frame_equal(a.drop(columns=PRESSURE_MEANS),
+                                  b.drop(columns=PRESSURE_MEANS), check_exact=True)
+    assert build_bars(book, _trade(), 96, pressure_weight="volume").pressure.isna().all()
+    assert build_bars(book, _trade((8, 300, 19)), 96, pressure_weight="volume").pressure.isna().all()
+
+
+@pytest.mark.parametrize("arg", ["book_weight", "pressure_weight"])
+def test_unknown_weight(arg):
+    with pytest.raises(ValueError, match=arg):
+        build_bars(_book(), _trade(), 96, **{arg: "unsupported"})

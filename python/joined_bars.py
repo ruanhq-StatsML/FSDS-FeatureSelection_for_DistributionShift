@@ -15,6 +15,8 @@ KEY = ["stock_id", "time_id", "bar_id"]
 BOOK = ["bid_price1", "ask_price1", "bid_size1", "ask_size1"]
 TRADE = ["price", "size", "order_count"]
 START = {"early": 0, "late": 300}
+BOOK_LEVELS = ["depth", "spread", "imbalance", "mean_obi", "wap_bias"]
+PRESSURE_MEANS = ["pressure", "signed_pressure"]
 FEATURES = [
     "volume", "orders", "avg_size", "depth", "spread", "imbalance", "mean_obi",
     "aligned", "wap_bias", "depth_loss", "pressure", "signed_pressure",
@@ -74,8 +76,14 @@ def _asof(q, tick, lag=0):
     return index, ok
 
 
-def aggregate_book(q, grid):
-    """Integrate piecewise-constant quotes over clock time, including silent bars."""
+def aggregate_book(q, grid, *, weight="duration"):
+    """Average quote levels by seconds or by visible quote segments.
+
+    A segment starts at a quote update or at the left edge of a bar if an
+    earlier quote is still in effect. Return paths and coverage never change.
+    """
+    if weight not in ("duration", "snapshot"):
+        raise ValueError("book_weight must be 'duration' or 'snapshot'")
     t = q["tick"]
     n = len(grid)
     # Split quote lifetimes at the 30s boundaries instead of expanding to seconds.
@@ -84,10 +92,12 @@ def aggregate_book(q, grid):
     pos, ok = _asof(q, edges)
     bar, seconds, ix = edges[ok] // 30, duration[ok], pos[ok]
     mass = np.bincount(bar, weights=seconds, minlength=n).astype(np.int64)
+    weights = seconds if weight == "duration" else np.ones_like(seconds)
+    denominator = mass if weight == "duration" else np.bincount(bar, minlength=n)
 
     def average(values):
-        total = np.bincount(bar, weights=values[ix] * seconds, minlength=n)
-        return np.divide(total, mass, out=np.full(n, np.nan), where=mass > 0)
+        sums = np.bincount(bar, weights=values[ix] * weights, minlength=n)
+        return np.divide(sums, denominator, out=np.full(n, np.nan), where=denominator > 0)
 
     def total(values):
         vals = np.bincount(t // 30, weights=values, minlength=n)
@@ -107,8 +117,14 @@ def aggregate_book(q, grid):
     return stats.loc[mass > 0].copy()
 
 
-def aggregate_trade(trade, q, times, stock_id):
-    """Count every trade second. Pressure uses only the last quote strictly before it."""
+def aggregate_trade(trade, q, times, stock_id, *, weight="equal"):
+    """Average pressure over matched trade seconds, optionally weighted by size.
+
+    The high-pressure rate remains a frequency. Average size is per active
+    second. Flow imbalance always uses signed volume over matched volume.
+    """
+    if weight not in ("equal", "volume"):
+        raise ValueError("pressure_weight must be 'equal' or 'volume'")
     tick = 300 * times.get_indexer(trade.time_id) + trade[SEC].to_numpy()
     v = trade["size"].to_numpy(float)
     px = trade["price"].to_numpy(float)
@@ -131,6 +147,9 @@ def aggregate_trade(trade, q, times, stock_id):
         pressure=pressure, signed_pressure=sign * pressure, aligned=aligned,
         high=np.where(valid, pressure > 1., np.nan), flow=sign * v,
         known_volume=np.where(valid, v, 0.), sq=sq)
+    if weight == "volume":
+        events["weighted"] = pressure * v
+        events["weighted_signed"] = sign * pressure * v
     g = events.groupby(KEY, sort=False, observed=True)
     result = g.agg(
         trade_seconds=(SEC, "size"), matched_seconds=("pressure", "count"),
@@ -139,18 +158,26 @@ def aggregate_trade(trade, q, times, stock_id):
         peak_pressure=("pressure", "max"), high_pressure_rate=("high", "mean"),
         aligned=("aligned", "mean"), flow=("flow", "sum"),
         known_volume=("known_volume", "sum"), sq=("sq", "sum"))
-    denom = result.pop("known_volume")
-    result["flow_imbalance"] = result.pop("flow").abs() / denom.where(denom > 0)
+    denom = result.pop("known_volume").replace(0., np.nan)
+    if weight == "volume":
+        sums = g[["weighted", "weighted_signed"]].sum()
+        result["pressure"] = sums.weighted / denom
+        result["signed_pressure"] = sums.weighted_signed / denom
+    result["flow_imbalance"] = result.pop("flow").abs() / denom
     result["trade_rv"] = np.sqrt(result.pop("sq")).where(result.matched_seconds > 0)
     return result.reset_index()
 
 
-def build_bars(book, trade, stock_id, view="late"):
+def build_bars(book, trade, stock_id, view="late", *,
+               book_weight="duration", pressure_weight="equal"):
     """Return 10 bars per stock/time_id observed in either input in this half.
 
     Only flow totals are zero in silent bars. Unobserved conditional means
     remain NaN. has_book denotes available quotes, including carried quotes.
     book_updates counts fresh quotes and book_seconds records coverage.
+    book_weight="duration" or "snapshot" affects only BOOK_LEVELS.
+    pressure_weight="equal" or "volume" affects only PRESSURE_MEANS.
+    Defaults reproduce the original joined-bars panel exactly.
     """
     start = START[view]
     b = _select(book, stock_id, start, BOOK)
@@ -160,8 +187,8 @@ def build_bars(book, trade, stock_id, view="late"):
                          "time_id": np.repeat(times.to_numpy(), 10),
                          "bar_id": np.tile(np.arange(10), len(times))})
     q = _quotes(b, times)
-    book_bars = aggregate_book(q, grid)
-    trade_bars = aggregate_trade(t, q, times, stock_id)
+    book_bars = aggregate_book(q, grid, weight=book_weight)
+    trade_bars = aggregate_trade(t, q, times, stock_id, weight=pressure_weight)
     bars = (grid.merge(book_bars, how="left", on=KEY, validate="1:1")
                 .merge(trade_bars, how="left", on=KEY, validate="1:1"))
     for col in ["book_seconds", "book_updates", "trade_seconds", "matched_seconds"]:
