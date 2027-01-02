@@ -1,0 +1,11 @@
+{
+  "code_package": "FSDS_UHD_Boruta_v004.zip",
+  "library_file_id": "libfile_5471e0fa89408191afc9be565a762b5d",
+  "sha256": "2f9aa678419b556ed32b1031abe3024e19c1a45bb3a20f6eba12ddcc5fa8bfe6",
+  "manifest": "COMPARE_SHA256SUMS",
+  "scope": "BorutaPy, slow grid, at least 1500000 matrix entries. Includes v003 functionality.",
+  "cache": "boruta_partial.npz",
+  "completed_seed": false,
+  "validation": "Exact importance, RNG and ranking parity on 3 designs after 2 simulated interruptions per design.",
+  "note": "Optional resumable computation. Existing v003 uses identical original budgets and scores, with no BorutaPy substep resume. Only use an idle copy for recovery."
+}
