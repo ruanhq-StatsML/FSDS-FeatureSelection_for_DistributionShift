@@ -2,9 +2,11 @@
 
 **A batch comparison on simulated data.** All 20 individual marginals and all 190 pairwise distributions stay fixed in the pure interaction experiment. A conditional probability still moves by 40 percentage points. Search all 1,140 triples, confirm one on independent observations, and inspect the four contexts where the change occurs.
 
-[Two-page note](Three_Way_Shift.pdf) · [Vector figure](results/three_way_20.pdf) · [All comparisons](results/summary.csv) · [Locked design](PLAN.md)
+[Six-page use case note](Three_Way_Shift.pdf) · [Vector figure](results/three_way_20.pdf) · [All comparisons](results/summary.csv) · [Locked design](PLAN.md)
 
 ![Conditional probabilities, exact recovery and held-out risk paths](results/three_way_20.png)
+
+The note maps the 20 simulated features to a query, catalog and embedding-score example. Page 4 shows the PO-risk paths, page 5 checks a centered baseline, and page 6 proposes a replay protocol. Build the paper with two runs of `pdflatex Three_Way_Shift.tex` from this directory.
 
 ## What changed?
 

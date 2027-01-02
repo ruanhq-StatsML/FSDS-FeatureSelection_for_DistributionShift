@@ -1,62 +1,222 @@
 \documentclass[11pt,letterpaper]{article}
-\usepackage[margin=.86in,top=.9in,bottom=.88in,headheight=18pt,headsep=12pt,footskip=27pt]{geometry}
+\usepackage[margin=.94in,top=.9in,bottom=.88in,headheight=22pt,headsep=12pt,footskip=27pt]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,hyperref}
 \definecolor{navy}{HTML}{142F49}
 \definecolor{sea}{HTML}{006E68}
 \definecolor{grayblue}{HTML}{456075}
-\hypersetup{pdftitle={When the third feature enters},colorlinks=true,urlcolor=sea}
+\hypersetup{pdftitle={When the third feature enters in a 20-feature ranking pipeline},pdfauthor={Heqiao Ruan},colorlinks=true,urlcolor=sea}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\color{sea}\textsc{Conditional feature drift}}
-\fancyhead[R]{\small\color{grayblue}Simulation note \quad January 2027}
-\fancyfoot[L]{\small\color{grayblue}Three-way dependence across batches}
+\fancyhead[R]{\small\color{grayblue}Heqiao Ruan \quad January 2027}
+\fancyfoot[L]{\small\color{grayblue}Research note \quad $\cdot$ \quad A 20-feature ranking example}
 \fancyfoot[R]{\small\color{sea}\thepage}
 \setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
 \newcommand{\subt}[1]{\par\vspace{4pt}{\large\bfseries\color{sea}#1\par}}
 \begin{document}\color{navy}
-{\LARGE\bfseries When the third feature enters\par}
-{\large Localizing one changed relationship among 1,140 candidates\par}
+\definecolor{pale}{HTML}{B3CDCE}
+\definecolor{fade}{HTML}{EFF6F6}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{pale}\leaders\hrule height .5pt\hfill}}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.16}
+\newcommand{\pgt}[2]{\clearpage\phantomsection\pdfbookmark[1]{#2}{p#1}{\LARGE\bfseries\textcolor{sea}{#1}\quad #2\par}\vspace{2pt}}
+\newcommand{\lead}[1]{\textbf{\textcolor{navy}{#1}}\enspace}
+\newcommand{\capn}[2]{\par{\small\color{grayblue}\textbf{#1}\enspace #2\par}}
+\newcommand{\casebox}[1]{\par\medskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{fade}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{navy}#1}}\par\endgroup}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\pdfbookmark[1]{A ranking release under review}{p1}
+{\fontsize{25}{29}\selectfont\bfseries When the third feature enters\par}
+{\Large\color{sea}Localizing a change in a 20-feature ranking pipeline\par}
+{\small Heqiao Ruan \quad $\cdot$ \quad Working paper \quad $\cdot$ \quad January 2027\par}
+\vspace{2pt}
+\casebox{\textbf{Beyond detecting covariate shift,} we can identify which features changed their relationship and show where that change matters, even when every individual feature and every pair look unchanged.}
 
-A modeler comparing two batches can check all 190 pairs of 20 features and see exactly the same population distributions. Yet the probability of a positive value in one feature can rise by 40 percentage points in two contexts and fall by the same amount in two others.
-\subt{A change that cancels in every pair}
-Let $A=X_3$, $B=X_{11}$, and $U=X_{17}$ take values in $\{-1,1\}$. Draw $A$, $B$, and the remaining 17 features as independent fair signs. For batch $s=-1$ (reference) or $s=1$ (new), draw $U$ according to
-\[
- P_s(U=1\mid A=a,B=b)=\frac{1+s\delta ab}{2},
- \qquad P_s(a,b,u)=\frac{1+s\delta abu}{8}.
-\]
-Summing the joint law over any one of the three signs removes the second term. All three pairs are independent within each batch. The conditional change is $\delta ab$, and $E_s[ABU]=s\delta$. The three signs play symmetric roles in the joint law.
+\lead{Abstract.} A search team has two batches of query--item pairs and one investigation slot. Which relationship should it inspect first? We construct a shift that leaves all 20 marginal distributions and all 190 bivariate distributions unchanged. A blind search over 1,140 triples selects a candidate, a separate sample tests it, and a doubly robust pseudo-outcome learner describes the affected contexts. At an eight-percentage-point shift the procedure identified and confirmed the correct triple in 482 of 500 runs. At three points it succeeded only 24 times. A simpler centered moment matched the log-linear method in a fresh experiment with competing lower-order shifts.
+
+\subt{A release that changes who passes a threshold}
+For each candidate the log records a query category $X_3$, a catalog category $X_{11}$ and a flag $X_{17}$ indicating whether an embedding score clears a fixed threshold. Consider two categories, coded $-1$ and $+1$ identically on both sides. A release changes which pairs pass. The aggregate pass rate stays at one half.
+
 \begin{center}
-\includegraphics[width=.974\linewidth]{results/three_way_20.pdf}
+\includegraphics[width=\linewidth,trim=11bp 271bp 11bp 72bp,clip]{results/three_way_20.pdf}
 \end{center}
-{\small\textbf{Figure 1.} Panels A, C and D use the same 200 matched runs. The forward order completes the block at $X_{17}$ and the reverse order at $X_3$. When $X_{17}$ stays fixed, its second partner enters at step 11 or 17. Either path then gives a held-out gain near $0.1588$, close to $\delta^2=0.16$. The peak locates the completion of the group. Its position alone cannot identify a cause.\par}
-\newpage
-{\LARGE\bfseries What counts as a correct diagnosis?\par}
-\subt{Select one triple, then test it once}
-Each of 500 paired simulations per setting uses 2,400 independent rows per batch for discovery and a further 2,400 per batch for confirmation. For a triple with cell probabilities $p_s(x,y,z)$ and counts $n_{sxyz}$, the three-factor coefficient and estimated variance of its batch difference are
-\[
- b_s=\tfrac18\sum_{x,y,z}xyz\log p_s(x,y,z),
- \qquad \widehat{\mathrm{Var}}(\hat b_{+}-\hat b_{-})=\tfrac1{64}\sum_{s,x,y,z}1/n_{sxyz}.
-\]
-The multinomial delta method gives the variance because the signed weights sum to zero. On the pure signal $b_+-b_-=2\operatorname{atanh}(\delta)$. We rank by absolute standardized change and test only the discovery winner on the independent half using a two-sided 5\% normal cutoff. Empty cells preclude a log test for that triple. The comparator uses the standardized change in $E[XYZ]$ throughout.
+\capn{Figure 1.}{A shows conditional pass rates pooled over the held-out rows of 200 simulated runs at 40 percentage points (pp). B shows exact recovery over 500 runs per strength, with pointwise 95\% Wilson intervals. The 40 pp example is deliberately easy to see.}
+
+\casebox{\lead{A specific check.} For two positive category codes, the pass rate moved from 30.0\% to 69.9\%. Holding the query code positive and switching the item code to negative reversed the movement, from 70.1\% to 30.0\%. Replay both kinds of pairs before changing a global threshold.}
+
+The ranking interpretation is illustrative. All observations are synthetic. The experiment measures localization accuracy. Relevance, conversions and the value of a rollback require additional evidence.
+
+\pgt{1}{What disappears in a pairwise audit?}
+Each row represents one candidate at a fixed point in a ranking pipeline. The names below show how a modeler might map the 20 columns to a feature registry. The simulation draws binary signs and imposes no empirical claim about real search traffic.
+
 \begin{center}
-\small\renewcommand{\arraystretch}{1.15}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\small
+\begin{tabular*}{\linewidth}{@{}p{.205\linewidth}@{\extracolsep{\fill}}p{.75\linewidth}@{}}
 \toprule
-Setting & Product & Three-factor & 95\% MC interval & Added / lost\\
+Feature source & Illustrative fields, in column order\\
 \midrule
-3 pp &25&24&3.2--7.0\%&0 / 1\\
-5 pp &244&245&44.6--53.4\%&2 / 1\\
-8 pp &483&482&94.4--97.7\%&1 / 2\\
-20 or 40 pp, each &500&500&99.2--100\%&0 / 0\\
-8 pp + lower-order changes &12&480&93.9--97.4\%&468 / 0\\
-8 pp + copy, original triple &383&386&73.3--80.7\%&5 / 2\\
-8 pp + copy, either partner &484&486&95.4--98.3\%&2 / 0\\
+Query and session\newline $X_1$--$X_6$ &
+$X_1$ returning user, $X_2$ mobile request, \textbf{$X_3$ query category}, $X_4$ short query, $X_5$ recent click, $X_6$ cached query.\\[3pt]
+Item and catalog\newline $X_7$--$X_{13}$ &
+$X_7$ fresh item, $X_8$ in stock, $X_9$ price band, $X_{10}$ image available, \textbf{$X_{11}$ item category}, $X_{12}$ seller tier, $X_{13}$ title length band.\\[3pt]
+Serving and scores\newline $X_{14}$--$X_{20}$ &
+$X_{14}$ cache hit, $X_{15}$ retrieval route, $X_{16}$ lexical match, \textbf{$X_{17}$ embedding pass}, $X_{18}$ freshness boost, $X_{19}$ popularity band, $X_{20}$ fallback route.\\
 \bottomrule
 \end{tabular*}
 \end{center}
-{\small Each entry counts correct selections that also pass confirmation, out of 500. Wilson intervals apply to the three-factor column. Added and lost compare paired successes. A copy of $X_3$ flips its sign with probability 0.02. The last two rows use the same observations.\par}
-\subt{A misleading product}
-An unrelated triple has joint mass $(1+\rho_s xy)(1+m_s z)/8$ with $(\rho,m)$ moving from $(.2,-.3)$ to $(.6,.3)$. The third sign stays independent of the pair. Its product moment with the pair changes from $-.06$ to $+.18$, while the log probability separates into a pair and a marginal term. Without a true triple shift the product alerts in 500/500 runs and the three-factor test in 19/500 (95\% interval 2.4--5.9\%). Under identical independent signs the latter alerts in 24/500 (3.2--7.0\%). With a stable strong interaction it alerts in 23/500 and with a changing pair alone in 20/500.
-\textbf{A stronger baseline.} In 500 fresh runs with the 8 pp signal and that distractor, centering each sign within batch recovered the correct triple 494 times. The log-linear test recovered the same 494. The raw product recovered 17. Centering suffices here because the third sign is independent of the pair.
-\subt{What the curves measure}
-At each step we select two available partners on discovery and fit a three-fold doubly robust pseudo-outcome model. We compare the held-out squared loss of the saturated fit with its additive projection fitted on discovery. This sparse diagnostic can miss changes requiring more partners. The paths are descriptive, the single-winner test is asymptotic, and the batch comparisons are associational. The binary log-linear estimand differs from the kernel Lancaster test of \href{https://arxiv.org/abs/1306.2281}{Sejdinovic, Gretton and Bergsma (2013)}.
+\capn{Table 1.}{The screening code receives columns only. Boldface identifies the truth for evaluation. In the proxy experiment $X_4$ becomes a noisy copy of $X_3$.}
+
+\subt{A population calculation}
+Write $A=X_3$, $B=X_{11}$ and $U=X_{17}$. In the pure experiment, draw $A$, $B$ and the other 17 background features as independent fair signs. For $s=-1$ (reference) or $s=+1$ (new), draw $U$ from
+\[
+ \Prob_s(U=+1\mid A=a,B=b)=\frac{1+s\delta ab}{2},
+ \qquad p_s(a,b,u)=\frac{1+s\delta abu}{8}.
+\]
+Summing $p_s$ over any one sign gives $1/4$ at every value of the remaining pair. All pairs have the same joint law in both batches. Even with unlimited data, a diagnostic that uses only these bivariate population tables cannot distinguish the batches. Every linear partial correlation among the signs is also zero.
+
+\lead{What survives.} The product $ABU$ has expectation $s\delta$. The new-minus-reference change in the conditional pass probability is $\delta ab$. Either partner alone gives zero change. The two together recover the full contrast. With balanced batches, predicting the new batch whenever $ABU=+1$ has accuracy $(1+\delta)/2$, or 70\% at $\delta=.40$.
+
+\lead{Why the triple is the natural unit.} The formula for $p_s$ is symmetric in all three signs. We choose $U$ as the response because the serving team can inspect the score. The statistical pattern gives the same standing to each member of the triple.
+
+\casebox{For a uniform shift of $+0.08$ in every cell, the marginal pass rate rises by eight points. In the constructed example the rate moves by just as much in each cell, yet its average change is zero. Reporting the four signed differences distinguishes these cases.}
+
+\pgt{2}{Choosing one relationship to investigate}
+The ranking team sees batches, feature values and a single investigation budget. The names of the three planted columns stay hidden during selection. The first decision is which triple merits the independent check. The second is whether there is enough evidence to report it.
+
+\subt{The same discovery budget for every method}
+Each replication has 9,600 rows. Within each batch we allocate 2,400 observations to discovery and 2,400 to confirmation. Every method scores all $\binom{20}{3}=1{,}140$ triples on discovery and freezes the winner with the largest absolute standardized difference. Only that winner can trigger a report on confirmation. No runner-up replaces a failed winner.
+
+For each triple $(X,Y,Z)$, denote its eight cell probabilities in batch $s$ by $p_s(x,y,z)$ and its counts by $n_{sxyz}$. The main screen compares the three-factor coefficients of the two marginal tables,
+\[
+ b_s=\frac18\sum_{x,y,z=\pm1}xyz\log p_s(x,y,z),\qquad
+ \widehat{\mathrm{Var}}(\hat b_+-\hat b_-)=
+ \frac1{64}\sum_{s,x,y,z=\pm1}\frac1{n_{sxyz}}.
+\]
+The signed weights sum to zero, removing the common covariance term in the multinomial delta method. In particular, any log probability built entirely from main effects and pair terms has zero three-factor coefficient. For the planted law, $b_+-b_-=2\operatorname{atanh}(\delta)$.
+
+\lead{Decision rule.} On the independent half, divide the estimated difference by its standard error. Report the discovery winner if the absolute statistic reaches 1.96. This is a two-sided asymptotic 5\% test. A triple with an empty cell receives score zero on that split. The method needs adequate cell counts and independent rows.
+
+\subt{Why the choice of estimand matters}
+The simple comparator tracks $r_s=\E_s[XYZ]$. Our follow-up also tracks the centered moment
+\[
+ c_s=\E_s[(X-\E_s X)(Y-\E_s Y)(Z-\E_s Z)].
+\]
+The centered standard error includes the uncertainty in the three estimated means. In the pure example $c_s=r_s=s\delta$. In general, a product mean, a centered moment and a log-linear coefficient can answer different questions. Page 5 shows the practical consequence.
+
+\lead{Why weak signals are hard.} Under the pure model the product has variance $1-\delta^2$ and the batch difference is $2\delta$. Dividing by its discovery standard error gives signal size $\delta\sqrt{4800/(1-\delta^2)}$. At 3 pp this is about 2.08 standard errors. A prespecified triple could look promising and still lose a search against 1,139 competitors.
+
+\casebox{\lead{What the 5\% level covers.} When all candidate nulls hold, conditioning on discovery fixes a single test independent of selection. Reporting whichever method passes, testing several runners-up, or choosing a path after viewing confirmation would require a separate multiplicity plan.}
+
+\capn{Scope.}{These are three-column marginal tables. Marginalizing over the other 17 features can change an interaction. The screen alone does not identify a conditional graph over all 20 columns.}
+
+\pgt{3}{When does the relationship become visible?}
+For an order $k$, the original question at step $j$ compares batches through the law of
+$X_{k(j)}\mid X_{k(1)},\ldots,X_{k(j-1)}$. To keep the fit feasible with binary inputs, we restrict each step to the strongest discovery pair among earlier features that completes a triple with the current response. With fewer than two partners we use all that are available. This restriction can miss higher-order changes.
+
+\subt{Reusing the pseudo-outcome learner}
+Let $T$ indicate the new batch, $Y$ the binary response and $Z$ the chosen inputs. Write $e=\Prob(T=1\mid Z)$ and $m_t=\E(Y\mid T=t,Z)$. The learner uses the score
+\[
+ D=\hat m_1-\hat m_0+
+ \frac{T(Y-\hat m_1)}{\hat e}-
+ \frac{(1-T)(Y-\hat m_0)}{1-\hat e}.
+\]
+With overlap, its conditional mean targets the batch gap if the propensity or both conditional means are correct, ignoring clipping. We use three training folds, binary cell regressions and propensity bounds $[.03,.97]$. No clipping occurred along the reported paths. These five lines show the call once the discovery pair is selected. Indices in Python start at zero.
+\begin{small}
+\begin{verbatim}
+y = (X[:, j] > 0).astype(float)
+Z = (X[:, partners] > 0).astype(float)
+r = dr_response(y, T, Z, dev, splits=3, seed=seed,
+                propensity=Cells(), outcome=Cells(), final=Cells())
+D, fitted = r["phi"], r["direction"]
+\end{verbatim}
+\end{small}
+Project the saturated fit $f$ onto an additive model $g$ using discovery cell frequencies. The held-out PO-risk gain is the mean of $(D-g)^2-(D-f)^2$. For the pure balanced triple the population gap is $\delta AB$, its additive projection is zero and the ideal gain is $\delta^2$.
+
+\begin{center}
+\includegraphics[width=\linewidth,trim=12bp 28bp 12bp 307bp,clip]{results/three_way_20.pdf}
+\end{center}
+\capn{Figure 2.}{Mean gains over 200 runs at 40 pp. C rotates the response. The forward peak occurs at $X_{17}$ (step 17), the reverse peak at $X_3$ (step 18). D fixes $X_{17}$ and starts with zero predictors. The second partner enters at step 11 or 17. Both paths reach 0.1588, near the ideal 0.16.}
+
+\lead{Interpretation.} The last member must complete this constructed relationship. The peak's location reflects the order. The empirical challenge is finding the group without its name. At 8 pp the fixed-response gain reached 0.00589 at step 11 and ended at 0.00580. More eligible partners also give noise more chances to displace a useful pair.
+
+\pgt{4}{How often did the screen find the right triple?}
+\lead{Scoring rule.} A correct diagnosis requires both selecting the planted triple on discovery and passing the confirmation test. An alert on a different triple consumes the investigation slot. Each row uses 500 simulations with matched observations across methods.
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Log-linear screen} & Product & Paired\\
+\cmidrule(lr){2-4}
+Setting & Selected truth & Alerts & Correct & Correct & Added / lost\\
+\midrule
+3 pp  &40&46&24&25&0 / 1\\
+5 pp  &261&256&245&244&2 / 1\\
+8 pp  &482&482&482&483&1 / 2\\
+20 pp &500&500&500&500&0 / 0\\
+40 pp &500&500&500&500&0 / 0\\
+8 pp + competing changes &480&480&480&12&468 / 0\\
+8 pp + noisy copy, exact &386&486&386&383&5 / 2\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 2.}{Main experiment. Paired additions and losses compare correct diagnoses with the uncentered product. At 8 pp, 482/500 gives 96.4\% (95\% Wilson interval 94.4--97.7\%). At 3 pp, 22 of the 46 alerts named the wrong triple.}
+
+\subt{Why a simple comparator gets distracted}
+Give $X_6,X_9,X_{14}$ the law $(1+\rho_s xy)(1+m_s z)/8$ and move $(\rho,m)$ from $(.2,-.3)$ to $(.6,.3)$. The third feature stays independent of the pair in both batches. The mean product nevertheless rises from $-.06$ to $+.18$. Its movement exceeds the $.16$ product change in the true 8 pp block. The raw method spent 488 of 500 investigations on this distractor.
+
+\lead{A stronger check.} After seeing that result, we locked an additional comparison and drew 500 fresh datasets per setting. Centering each sign within batch removes the independent marginal contribution because the centered third sign has mean zero.
+
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Fresh sample, counts out of 500 & Raw & Centered & Log-linear\\
+\midrule
+Identical independent features, alerts &24&24&24\\
+Pair plus independent marginal only, alerts &500&21&19\\
+5 pp, correct &245&245&245\\
+8 pp, correct &492&494&494\\
+8 pp + competing changes, correct &17&494&494\\
+8 pp + copy, exact &378&377&376\\
+8 pp + copy, either partner &491&494&494\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 3.}{The mixed-case successes coincide on all 500 fresh datasets. Both adjusted methods recovered 494/500 (98.8\%, 95\% interval 97.4--99.4\%). The product method correctly detects a change in its own target in the second row. That change is insufficient to diagnose three-way dependence.}
+
+\lead{Decision.} Keep the centered comparator. This example gives no accuracy advantage to the log-linear screen over centering. The PO-risk curves describe the selected relationship, and their incremental contribution to blind detection was not tested.
+
+\pgt{5}{From a statistical alert to a replay}
+Suppose the screen names query category, item category and embedding pass. The immediate decision is which records to inspect. A shift in either direction may signal an improvement, a bug or a change in the population reaching this stage. A pass flag alone cannot distinguish them.
+
+\subt{A proposed investigation for a ranking team}
+\begin{center}
+\small
+\begin{tabular*}{\linewidth}{@{}p{.23\linewidth}@{\extracolsep{\fill}}p{.72\linewidth}@{}}
+\toprule
+Check & What to do with the same query--item pairs\\
+\midrule
+1.\ Rebuild the four cells & Freeze both category dictionaries, join keys, threshold and event time. Compare counts, missing scores and pass rates in all four cells. Sample both directions of change.\\[3pt]
+2.\ Replay the inputs & Hold the scorer fixed and exchange old and new feature snapshots. If the pattern follows the snapshot, inspect the catalog refresh, missing values and category mapping.\\[3pt]
+3.\ Replay the scorer & Hold the input snapshot fixed. Score the identical records with both versions. Compare continuous scores before thresholding and track pass flips by cell. If only one combination differs, inspect version compatibility.\\[3pt]
+4.\ Check impact & If neither replay recovers the pattern, examine retrieval and logging selection. Before a rollout decision, evaluate a fixed relevance set or a randomized release with a prespecified outcome.\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 4.}{This replay protocol is proposed for production use. The reported simulations contain no business outcomes, rescoring experiments or estimates of financial return.}
+
+\subt{When to stop at the group}
+In the main noisy-copy simulation $X_4$ duplicates $X_3$ with a 2\% independent sign flip. The log-linear method confirmed the original triple 386 times, the substitute 100 times and neither 14 times. The proxy carries genuine information. Check their lineage together before assigning ownership to a column.
+
+\lead{Calibration and transfer.} In the main study the log-linear method alerted in 24/500 independent null runs (95\% interval 3.2--7.0\%), 23/500 runs with a stable strong interaction and 20/500 with just a pair changing. Repeated users and temporal clustering call for independent group or time splits and a new calibration study. Sparse cells can invalidate the normal approximation.
+
+\lead{A practical stopping rule.} When two columns are near copies, preserve the group in the incident record. Escalate a single feature only if an independently versioned replay distinguishes the inputs or a data contract identifies the erroneous value.
+
+\subt{Reproduction and context}
+{\small
+The \href{https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/tree/research/three-way-shift-20/examples/three_way_shift_20}{companion repository} includes the plans, hashes, code and individual decisions. Run \texttt{summarize.py} on \texttt{results} and \texttt{recount\_center.py} for the separate follow-up. The main simulation took 28.29 seconds on four processes, the follow-up 3.70 seconds. The paths reuse the first 200 main runs.
+
+The pseudo-outcome construction follows \href{https://arxiv.org/abs/2004.14497}{Kennedy, \emph{Towards Optimal Doubly Robust Estimation of Heterogeneous Causal Effects}}. Here the batch contrast is associational. \href{https://arxiv.org/abs/1306.2281}{Sejdinovic, Gretton and Bergsma, \emph{A Kernel Test for Three-Variable Interactions}}, study the distinct Lancaster interaction target.\par}
 \end{document}
