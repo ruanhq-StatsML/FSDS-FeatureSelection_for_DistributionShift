@@ -1,5 +1,57 @@
 # ModelRegistry
 
+## Select a neural model from two dictionaries
+
+```python
+from nn_config import TS_MODEL_REGISTRY, POST_TRAIN_REGISTRY, train_ts, post_train
+
+model0 = TS_MODEL_REGISTRY['patchtst']
+fit_obj, Y_pred = train_ts(model0, X_train, Y_train, X_test,
+                           n_layers = 2, activation = 'gelu', seed = 42)
+
+model0 = POST_TRAIN_REGISTRY['sft']
+fit_obj, logits = post_train(model0, train_data, X_new, model = policy, lr = 1e-5)
+```
+
+Put [nn_config.py](nn_config.py), [timeseries_config.py](timeseries_config.py) and [posttraining_config.py](posttraining_config.py) together. The first file re-exports the two dictionaries and aliases each module's `train` function. Import either implementation directly to use it alone. No weights are downloaded.
+
+| Dictionary | Entry | Input |
+|---|---|---|
+| `TS_MODEL_REGISTRY` | `name`, `fit`, `predict` | Historical panel `[N, T, D]` and one target per row |
+| `POST_TRAIN_REGISTRY` | `name`, `model_config`, `model_fit`, `inference` | Caller-supplied PyTorch policy and a batch or iterable of batches |
+
+### Post-training example
+
+```python
+import torch
+from posttraining_config import POST_TRAIN_REGISTRY, train
+
+policy = torch.nn.Linear(4, 2)
+X = torch.eye(4)
+train_data = dict(X = X, Y = torch.tensor([0, 1, 1, 0]))
+model0 = POST_TRAIN_REGISTRY['sft']
+fit_obj, logits = train(model0, train_data, X, model = policy, lr = 0.01)
+more_logits = model0['inference'](fit_obj, X)
+```
+
+Each batch causes one in-place optimizer step. By default the adapter creates AdamW with zero weight decay. A supplied optimizer keeps its own learning rate. The result contains `model`, `optimizer`, `config` and a loss `history`. Omitting the test input returns only the fitted object. Inference returns logits by default. Set `inference_kwargs = dict(generate = True, max_new_tokens = 32)` for a policy with a compatible `generate` method.
+
+For an ordinary batch, supply `X` as a tensor or keyword dictionary and `Y` as integer labels. Logits must have shape `[N, C]` or `[N, T, C]` and labels `[N]` or `[N, T]`. Set ignored labels to `-100`. For a causal LM, shift tokens before the call and mask prompt and padding labels. Place inputs on the policy device. The adapters consume prepared data and losses. Sampling, reference scoring, reward estimation and critic training stay with the caller.
+
+| Key | Additional batch fields or structure |
+|---|---|
+| `sft` | Ordinary batch, cross-entropy on valid tokens |
+| `dpo` | Paired `chosen` and `rejected` batches, each with frozen summed response `ref_logp[N]` |
+| `simpo` | Paired `chosen` and `rejected` batches, length-normalized log probabilities |
+| `ppo` | Clipped actor objective with frozen `advantages[N]` or `[N,T]` and per-token `old_logp` |
+| `rloo` | Fresh on-policy responses, `rewards[B,G]` and a leave-one-out baseline |
+| `grpo` | Group-standardized rewards and per-token clipped ratios using `old_logp` |
+| `gspo` | Group-standardized rewards and one length-normalized clipped ratio per response using `old_logp` |
+
+For grouped objectives, flatten response rows in prompt-major order, with `N = B*G` and at least two responses per prompt. `old_logp` matches the label shape. The clipped objectives here contain no explicit reference KL penalty. To use a custom objective, pass its adapter directly, or supply `post_train=POST_TRAIN_REGISTRY` to the existing factory and register it under a fresh name.
+
+## Existing factory API
+
 Use [timeseries_config.py](timeseries_config.py) as a single importable module. The three collections have independent names and share one registration interface. All data construction, business definitions and splitting stay with the caller.
 
 | Collection | Input | Adapter contract |
@@ -57,13 +109,13 @@ state, pred = reg.train("ts_forecast", "history_mlp", X_train, y_train, X_test,
 
 The constructor gets `shape=(T,D)`, `width`, `heads`, `n_layers`, `dropout`, `adapter_size`, `activation` and any extra keys passed as `model_kwargs`. Use the settings relevant to the builder. Output is [B] including B=1. Each registry owns its additions. Duplicate names in a collection are rejected. The module-level `TS_MODEL_REGISTRY` stays unchanged.
 
-For post-training, supply your own adapters. No policy, tokenizer or model weights are downloaded.
+For an additional post-training method, supply your own adapter.
 
 ```python
-reg.register("post_train", "rloo", model_config=make_config,
+reg.register("post_train", "custom_rloo", model_config=make_config,
              model_fit=fit_policy, inference=generate)
 result, texts = reg.train(
-    "post_train", "rloo", records, model=policy, optimizer=optimizer,
+    "post_train", "custom_rloo", records, model=policy, optimizer=optimizer,
     seed=42, learning_rate=1e-6, X_test=prompts,
     inference_kwargs={"tokenizer": tokenizer, "max_new_tokens": 128},
 )
