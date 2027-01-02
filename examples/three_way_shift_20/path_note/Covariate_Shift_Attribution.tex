@@ -50,15 +50,24 @@ Let $T=0$ mark the reference batch and $T=1$ the new batch. The filter follows
 \]
 Averaging over either category cancels the product. All 190 pairwise distributions stay the same, and every linear partial correlation stays zero. The three-way moment $\E[X_3X_{11}X_{17}]$ moves from $-.40$ to $+.40$.
 
-\casebox{\lead{The diagnostic.} Take one feature $X_j$ as the response and compare its conditional distribution given $X_{-j}$ across batches. Here the question is which combinations of inputs predict a change in the filter's pass rate.}
+\subt{From a feature ranking to a conditional shift}
+Given a feature $X_j$ flagged by MMD-LOCO or a random forest domain classifier, use it as the response in our meta-learner. On common support, compare
+\[
+ \mathcal L_{\mathrm{existing}}(X_j\mid X_{-j}=z)
+ \quad\text{and}\quad
+ \mathcal L_{\mathrm{new}}(X_j\mid X_{-j}=z).
+\]
+\casebox{\lead{Which other features reveal the change?} Start with an empty conditioning set. Add one predictor at a time and trace the held-out PO-risk. In this example, changes in the pass rate become visible only when both categories are present.}
 
-\pgt{1}{When does the shift become visible?}
-The top row takes each feature in turn as the response and conditions on the preceding features. The bottom row fixes $X_{17}$ as the response and adds predictors one at a time. Read the bottom row to compare predictive gains on the same held-out observations.
+\pgt{1}{The PO-risk path as features enter}
+\lead{A--B.} In order $k$, compare the two batches for $X_{k(r)}$ given $X_{k(1)},\ldots,X_{k(r-1)}$. The response changes at every step. The signal appears when the last of the three features enters.
+
+\lead{C--D.} Fix the response at $X_{17}$. Add the other features one at a time, using the same held-out rows and pseudo-outcomes throughout. Now risk reductions are comparable across steps.
 \begin{center}
 \includegraphics[width=\linewidth]{fig/PO_Risk_Paths.pdf}
 \end{center}
 \vspace{-8pt}
-\capn{Figure 2.}{Means over 200 simulations per design. In A and B the response changes at each step. In C and D the same pseudo-outcome $D$ estimates the change in pass probability. PO-risk is the mean held-out squared error of predicting $D$. Lower is better.}
+\capn{Figure 2.}{Means over 200 simulations per design. PO-risk is the mean squared error in predicting the pseudo-outcome on held-out rows. Panel D shows the reduction from the intercept-only fit.}
 \begin{center}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
 \toprule
@@ -69,7 +78,7 @@ Reverse & $X_3$ at step 17 & 1.00204 & .84167\\
 \bottomrule
 \end{tabular*}
 \end{center}
-\lead{The order changes which feature enters last.} In both directions, risk falls as soon as the model can compare the query category with the item category. The stable finding is the pair $(X_3,X_{11})$.
+\lead{Read the drop in panel C.} Either category alone gives no gain in the population. Together, $X_3$ and $X_{11}$ predict the direction of the change. Reversing the order moves the drop from step 11 to step 17 and reveals the same interaction.
 
 \pgt{2}{Which features carry the shift?}
 The path suggests a pair. We fit each candidate product by least squares on discovery data and keep the one with the lowest error. We then withhold each feature and measure the rise in held-out PO-risk. The model selected $(X_3,X_{11})$ from 171 pairs in all 200 runs.
