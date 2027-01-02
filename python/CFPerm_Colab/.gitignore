@@ -1,0 +1,6 @@
+code/native/*.so
+code/native/*.so.kernel
+code/__pycache__/
+**/__pycache__/
+*.pyc
+runs/
