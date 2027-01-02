@@ -1,0 +1,138 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.94in,top=.9in,bottom=.88in,headheight=22pt,headsep=12pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,hyperref}
+\definecolor{navy}{HTML}{142F49}
+\definecolor{sea}{HTML}{006E68}
+\definecolor{grayblue}{HTML}{456075}
+\hypersetup{pdftitle={Which relationship shifted? Fine-grained attribution of covariate shift},pdfauthor={Heqiao Ruan},colorlinks=true,urlcolor=sea}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{sea}\textsc{Conditional distribution shift}}
+\fancyhead[R]{\small\color{grayblue}Heqiao Ruan \quad January 2027}
+\fancyfoot[L]{\small\color{grayblue}Research note \quad $\cdot$ \quad A 20-feature use case}
+\fancyfoot[R]{\small\color{sea}\thepage\ / 4}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\subt}[1]{\par\vspace{4pt}{\large\bfseries\color{sea}#1\par}}
+\linespread{1.12}\begin{document}\color{navy}
+\definecolor{pale}{HTML}{B3CDCE}
+\definecolor{fade}{HTML}{EFF6F6}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{pale}\leaders\hrule height .5pt\hfill}}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.16}
+\newcommand{\pgt}[2]{\clearpage\phantomsection\pdfbookmark[1]{#2}{p#1}{\LARGE\bfseries\textcolor{sea}{#1}\quad #2\par}\vspace{2pt}}
+\newcommand{\lead}[1]{\textbf{\textcolor{navy}{#1}}\enspace}
+\newcommand{\capn}[2]{\par{\small\color{grayblue}\textbf{#1}\enspace #2\par}}
+\newcommand{\casebox}[1]{\par\medskip\begingroup\setlength{\fboxsep}{9pt}\noindent\colorbox{fade}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{navy}#1}}\par\endgroup}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\sharebar}[1]{\begingroup\setlength{\fboxsep}{0pt}\makebox[.47\linewidth][l]{\rlap{\color{sea}\rule{.47\linewidth}{10pt}}\color{pale}\rule{#1\linewidth}{10pt}}\endgroup}
+
+\pdfbookmark[1]{Which relationship shifted?}{intro}
+{\fontsize{24.88}{30}\selectfont\bfseries Which relationship shifted?\par}
+{\Large\color{sea}Fine-grained attribution of covariate shift\par}
+\vspace{7pt}
+A ranking system passes half its candidates in both batches. Yet for every 1,000 candidates, about 200 more matching items pass and 200 fewer mismatched items pass. A global test can flag a change in $P(X)$. Which relationship accounts for it?
+
+\begin{center}
+\includegraphics[width=\linewidth]{fig/rates.pdf}
+\end{center}
+\vspace{-5pt}
+\capn{Figure 1.}{Population pass rates in a simulated ranking system. Arrows run from the reference batch to the new batch. Changes are in percentage points (pp).}
+
+\subt{A shift that every pairwise check misses}
+Of 20 binary features, three matter. $X_3$ records the query category, $X_{11}$ the item category and $X_{17}$ whether the candidate passes a filter. Categories take values $-1$ and $+1$ with equal probability. The two categories and the other 17 inputs are mutually independent.
+
+Let $T=0$ mark the reference batch and $T=1$ the new batch. The filter follows
+\[
+ \Prob(X_{17}=+1\mid X_3,X_{11},T)
+ = .50 + .20(2T-1)X_3X_{11}.
+\]
+Averaging over either category cancels the product. All 190 pairwise distributions stay the same, and every linear partial correlation stays zero. The three-way moment $\E[X_3X_{11}X_{17}]$ moves from $-.40$ to $+.40$.
+
+\casebox{\lead{The diagnostic.} Take one feature $X_j$ as the response and compare its conditional distribution given $X_{-j}$ across batches. Here the question is which combinations of inputs predict a change in the filter's pass rate.}
+
+\pgt{1}{When does the shift become visible?}
+The top row takes each feature in turn as the response and conditions on the preceding features. The bottom row fixes $X_{17}$ as the response and adds predictors one at a time. Read the bottom row to compare predictive gains on the same held-out observations.
+\begin{center}
+\includegraphics[width=\linewidth]{fig/PO_Risk_Paths.pdf}
+\end{center}
+\vspace{-8pt}
+\capn{Figure 2.}{Means over 200 simulations per design. In A and B the response changes at each step. In C and D the same pseudo-outcome $D$ estimates the change in pass probability. PO-risk is the mean held-out squared error of predicting $D$. Lower is better.}
+\begin{center}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Order & Predictor completing the pair & Risk before & Risk after\\
+\midrule
+Forward & $X_{11}$ at step 11 & 1.00176 & .84167\\
+Reverse & $X_3$ at step 17 & 1.00204 & .84167\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\lead{The order changes which feature enters last.} In both directions, risk falls as soon as the model can compare the query category with the item category. The stable finding is the pair $(X_3,X_{11})$.
+
+\pgt{2}{Which features carry the shift?}
+The path suggests a pair. We fit each candidate product by least squares on discovery data and keep the one with the lowest error. We then withhold each feature and measure the rise in held-out PO-risk. The model selected $(X_3,X_{11})$ from 171 pairs in all 200 runs.
+
+\subt{The two features tie for first}
+\begin{center}
+\renewcommand{\arraystretch}{1.40}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Feature withheld & Conditional VIMP & Refit loss increase\\
+\midrule
+Query category $X_3$ & \textbf{.31901} & .16043\\
+Item category $X_{11}$ & \textbf{.31901} & .16048\\
+Both together & .31901 & .16046\\
+Any one of the 17 other inputs & .00000 & .00000\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 1.}{Mean increase in held-out PO-risk. Conditional variable importance (VIMP) holds the model fixed and redraws the indicated features from their conditional law. The last column refits the final regression without them. Both keep the same pseudo-outcome.}
+
+\subt{Why the scores overlap}
+Write $Z=X_{-17}$. The change in pass probability from the reference batch to the new batch is
+\[
+ d(Z)=.40\,X_3X_{11}.
+\]
+Given either feature alone, the best prediction of the change is zero. Dropping either feature therefore costs $\E[d^2]=.16$ in population risk. Redrawing either feature reverses the predicted sign half the time, costing $\tfrac12(.80)^2=.32$. Redrawing both also reverses the sign half the time.
+
+\casebox{\lead{One interaction explains both rankings.} Giving each feature half the credit would obscure the finding. A modeler needs to inspect how the filter combines the two categories.}
+
+\vfill
+{\small\color{grayblue}\textbf{Estimation.} Each run used 4,800 discovery rows and 4,800 independent evaluation rows, balanced by batch. For $Y=\mathbf{1}\{X_{17}=+1\}$ we used a doubly robust pseudo-outcome with three-fold cross-fitting, batch means $\hat m_t$ and known batch probability $1/2$,
+\[
+D=\hat m_1-\hat m_0+2T(Y-\hat m_1)-2(1-T)(Y-\hat m_0).
+\]
+}
+
+\pgt{3}{Which candidates gained or lost?}
+Split candidates according to whether the query and item categories match. Each query category contains both a gain and a loss. Averaging within a query category would hide both changes.
+
+\begin{center}
+\includegraphics[width=.99\linewidth]{fig/cells.pdf}
+\end{center}
+\vspace{-5pt}
+\capn{Figure 3.}{Held-out changes in pass rates over 200 simulations. Each cell shows the change in percentage points above the reference and new pass rates.}
+
+\subt{Pass rates rise for matches and fall for mismatches}
+\begin{center}
+\renewcommand{\arraystretch}{1.36}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Query and item & Mean rows & Change (pp) & 95\% MC interval (pp)\\
+\midrule
+Same category & 2,398 & $+39.88$ & $[+39.62,+40.13]$\\
+Different categories & 2,402 & $-39.83$ & $[-40.10,-39.55]$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\capn{Table 2.}{The discovery sample determined the groups before evaluation. Intervals describe Monte Carlo uncertainty in the mean across runs.}
+
+\casebox{\lead{Where to look first.} Compare filter scores for matching and mismatched pairs separately. A single threshold adjustment cannot reverse both changes. The batch comparison locates a change in the matching pattern. It cannot establish what caused it.}
+
+\vfill
+{\small\color{grayblue}\href{https://github.com/ruanhq-StatsML/FSDS-FeatureSelection_for_DistributionShift/tree/6fedff26171695723dd640b6fcd25fa54683815f/examples/three_way_shift_20}{Simulation code and results}\quad $\cdot$\quad
+\href{https://arxiv.org/abs/2004.14497}{Kennedy, doubly robust estimation}\quad $\cdot$\quad
+\href{https://doi.org/10.1186/1471-2105-9-307}{Strobl et al., conditional VIMP}\par}
+\end{document}
