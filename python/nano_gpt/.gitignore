@@ -1,0 +1,9 @@
+data/mix/
+out/speedrun/
+out/finance_gen_mix/
+out/*.pk
+out/**/ckpt.pt
+out/*_demo.json
+__pycache__/
+
+out/nano_gpt.pk

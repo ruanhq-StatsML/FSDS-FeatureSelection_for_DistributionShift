@@ -1,0 +1,107 @@
+{
+  "mode": "dry_run",
+  "method": "weighted_sft",
+  "n": 64,
+  "backend": "heuristic",
+  "reward": {
+    "r_base_mean": 0.7262013547091797,
+    "r_cal_mean": 0.5,
+    "r_syn_mean": 0.4465393267651437,
+    "r_syn_std": 0.24438838117860975,
+    "invariance_mean": 0.7996031746031746,
+    "concept_penalty": 0.39550042392051954,
+    "finance_weight_mass": 0.7095796233321469,
+    "finance_weight_mass_raw": 0.7095796233321545,
+    "sample_weight_mean": 0.9999999999989999,
+    "sample_weight_std": 1.3089523935019942,
+    "backend": "heuristic",
+    "report": {
+      "p_tree": 0.012345679012345678,
+      "p_rrisk": 0.037037037037037035,
+      "benign": false,
+      "concept": true,
+      "strength": 0.4394449154672439,
+      "refresh": false,
+      "top_features": [
+        [
+          "f9",
+          0.3155795010980911
+        ],
+        [
+          "f22",
+          0.20882953285603337
+        ],
+        [
+          "f18",
+          0.16464401982679128
+        ],
+        [
+          "f12",
+          0.1340778455107237
+        ],
+        [
+          "f14",
+          0.0521682956543396
+        ]
+      ],
+      "weights": {},
+      "sample_weights_mean": 1.0
+    }
+  },
+  "finance_weight_mass": 0.7095796233321469,
+  "finance_weight_mass_raw": 0.7095796233321545,
+  "finance_weight_mass_no_penalty": 0.9215859900331623,
+  "finance_mass_delta": -0.2120063667010078,
+  "n_pairs": 30,
+  "pairs_preview": [
+    {
+      "prompt": "Summarize the market move.",
+      "chosen": "FX: USD/CNH rallied to 40.129 on FOMC minutes; volatility rose 2.4%.",
+      "rejected": "Bank lending standards rose; commercial real estate exposure is neutral.",
+      "margin": 1.0583832192068217,
+      "source_win": "finance",
+      "source_lose": "finance"
+    },
+    {
+      "prompt": "Summarize the market move.",
+      "chosen": "FX: USD/CNH jumped to 145.532 on CPI print; volatility rose 2.4%.",
+      "rejected": "Bank lending standards fell; commercial real estate exposure is dovish.",
+      "margin": 1.0453433359043875,
+      "source_win": "finance",
+      "source_lose": "finance"
+    },
+    {
+      "prompt": "Summarize the market move.",
+      "chosen": "FX: USD/CNH rallied to 30.512 on FOMC minutes; volatility rose 3.8%.",
+      "rejected": "Bank lending standards stabilized; commercial real estate exposure is neutral.",
+      "margin": 0.9742835347385669,
+      "source_win": "finance",
+      "source_lose": "finance"
+    },
+    {
+      "prompt": "Summarize the market move.",
+      "chosen": "Risk report: VaR stabilized to 25.55; stress test loss 1.9% under CPI print.",
+      "rejected": "Everyone went home happy after visiting the quiet forest.",
+      "margin": 0.625258364963752,
+      "source_win": "finance",
+      "source_lose": "stories"
+    },
+    {
+      "prompt": "Summarize the market move.",
+      "chosen": "Risk report: VaR fell to 68.30; stress test loss 1.0% under CPI print.",
+      "rejected": "Everyone went home happy after visiting the quiet forest.",
+      "margin": 0.6198051900531654,
+      "source_win": "finance",
+      "source_lose": "stories"
+    }
+  ],
+  "pair_finance_win_rate": 0.6666666666666666,
+  "toy_weighted_sft_loss": 0.6195564817505357,
+  "seconds": 0.003771021000034125,
+  "concept": true,
+  "benign": false,
+  "strength": 0.4394449154672439,
+  "config_backend": "heuristic",
+  "finance_ratio": 0.55,
+  "shift": "concept"
+}
