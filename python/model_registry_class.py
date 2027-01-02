@@ -87,22 +87,41 @@ class ModelRegistry:
         self.mlp_max_coef_reg = float(mlp_max_coef_reg)
         self.mlp_max_coef_clf = float(mlp_max_coef_clf)
     def make_rf_regression(self):
-        def fit(X, Y, seed = None):
-            s = _rng_seed(seed)
+        def fit(X, Y, seed = None, sample_weight = None, **rf_params):
             Xa = np.asarray(X, dtype = float)
             Ya = np.asarray(Y, dtype = float).ravel()
+
+            # For a panel, estimate one median per time slot and factor.
+            med = None
+            if Xa.ndim == 3:
+                med = np.nanmedian(Xa, axis = 0)
+                if not np.isfinite(med).all():
+                    raise ValueError("Missing training data for a time slot and factor")
+                Xa = np.where(np.isnan(Xa), med, Xa).reshape(len(Xa), -1)
+
             n, p = Xa.shape
-            return RandomForestRegressor(
+            params = dict(
                 n_estimators = int(self.ntree),
                 max_features = max(1, round(p/3)),
                 min_samples_leaf = round(np.sqrt(n)/2),
-                random_state = s,
+                random_state = _rng_seed(seed),
                 n_jobs = (self.nthread if self.nthread > 1 else None)
-            ).fit(Xa, Ya)
+            )
+            params.update(rf_params)
+            fit_obj = RandomForestRegressor(**params).fit(Xa, Ya, sample_weight = sample_weight)
+            if med is not None:
+                fit_obj.bar_median_ = med
+            return fit_obj
+
         def predict(fit_obj, X_new):
-            prediction = np.asarray(fit_obj.predict(np.asarray(X_new, dtype = float)),
-                dtype = float).ravel()
-            return prediction
+            Xa = np.asarray(X_new, dtype = float)
+            if hasattr(fit_obj, "bar_median_"):
+                med = fit_obj.bar_median_
+                if Xa.shape[1:] != med.shape:
+                    raise ValueError("Check window size and number of features")
+                Xa = np.where(np.isnan(Xa), med, Xa).reshape(len(Xa), -1)
+            return np.asarray(fit_obj.predict(Xa), dtype = float).ravel()
+
         return ModelAdapter(name = 'rf_regressor', fit = fit, predict = predict)
     #Binary:
     def make_rf_classification(self):

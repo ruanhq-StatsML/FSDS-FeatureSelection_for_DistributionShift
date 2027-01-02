@@ -6,7 +6,9 @@ on:
     paths:
       - '.github/workflows/optiver-weights.yml'
       - 'optiver/part6/ci/weight_check.py'
-      - 'python/optiver_rf.py'
+      - 'python/benchmark_config.py'
+      - 'optiver/part6/examples/run_rf.py'
+      - 'python/tests/test_benchmark_config.py'
 permissions:
   actions: read
   contents: read
@@ -29,7 +31,10 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /python/joined_bars.py
-            /python/optiver_rf.py
+            /python/benchmark_config.py
+            /python/model_registry_class.py
+            /python/tests/test_benchmark_config.py
+            /optiver/part6/examples/run_rf.py
             /optiver/build_features.py
             /optiver/sources.json
             /optiver/part6/src/optiver_attribution/manifest.csv
@@ -56,11 +61,29 @@ jobs:
           run-id: 53238768487
           name: joined-vs-original
           path: reference
-      - name: Verify data and vary one weight per fit
+      - name: Verify the registry example on the fixed test cohort
         run: |
-          python -m pip install -q numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1 scikit-learn==1.6.1
-          python -u optiver/part6/ci/weight_check.py "$VIEW"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+          python -m pip install -q numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1 scikit-learn==1.6.1 xgboost-cpu==2.1.4 pytest==8.4.2
+          python -m pytest -q python/tests/test_benchmark_config.py
+          PYTHONPATH=python:optiver/part6/examples python - <<'PY'
+          import os
+          import pandas as pd
+          import numpy as np
+          from run_rf import run_rf
+          view = os.environ["VIEW"]
+          _, p = run_rf(pd.read_parquet(f"joined/{view}.parquet"),
+                        pd.read_parquet(f"data/{view}.parquet"), weighted = True)
+          ref = pd.read_parquet(f"reference/{view}_full.parquet")
+          np.testing.assert_array_equal(p[["stock_id","time_id"]], ref[["stock_id","time_id"]])
+          np.testing.assert_array_equal(p.Y, ref.target * 1e4)
+          np.testing.assert_allclose(p.Y_pred, ref.weighted_rf_20270101, rtol=1e-10)
+          print("REPRODUCED", view, len(p), np.sqrt(np.mean((p.Y_pred / p.Y - 1)**2)))
+          PY
+      - name: Run all four fits on request
+        if: github.event_name == 'workflow_dispatch'
+        run: python -u optiver/part6/ci/weight_check.py "$VIEW"
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: part6-weights-${{ matrix.view }}
           path: weight_scores/

@@ -15,7 +15,7 @@ import pyarrow.parquet as pq
 
 from build_features import download, SOURCE, BOOK, TRADE
 from joined_bars import KEY, FEATURES, BOOK_LEVELS, PRESSURE_MEANS, build_bars
-from optiver_rf import fit_rf
+from benchmark_config import MODEL_REGISTRY, RF_CONFIG, train
 from compare_joined import compare
 
 SEED = 20270101
@@ -78,13 +78,15 @@ def run(view):
     # Each row here changes at most one weighting decision.
     treatments = {"default": ([], "rmspe"), "mse": ([], "mse"),
                   "snapshot": (BOOK_LEVELS, "rmspe"), "volume": (PRESSURE_MEANS, "rmspe")}
+    model0 = MODEL_REGISTRY["rf_regressor"]
     for name, (replace, loss) in treatments.items():
         frame = base[FEATURES].copy()
         if replace:
             frame[replace] = alt[replace]
         x = frame.to_numpy(np.float32).reshape(len(d), 10, 21)
-        model = fit_rf(x[fit], y[fit], loss=loss, seed=SEED)
-        results[name] = model.predict(x[test])
+        fit_obj, Y_pred = train(model0, x[fit], y[fit], x[test],
+                                weighted = (loss == "rmspe"), seed = SEED, **RF_CONFIG)
+        results[name] = Y_pred
         if name == "default":
             np.testing.assert_allclose(results[name], ref[f"weighted_rf_{SEED}"], rtol=1e-10)
         print("FITTED", view, name, flush=True)
